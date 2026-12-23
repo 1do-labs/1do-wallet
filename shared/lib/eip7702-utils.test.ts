@@ -1,6 +1,7 @@
 import {
   getEip7702DelegationAddress,
   getOneDo7702Delegate,
+  getOneDoPostQuantum7702Delegate,
   isOneDo7702SupportedChain,
   isOneDo7702DelegationCode,
   ONE_DO_7702_DELEGATE,
@@ -9,7 +10,6 @@ import {
 describe('eip7702-utils', () => {
   it('recognizes 1Do EIP-7702 delegation code', () => {
     const code = `0xef0100${ONE_DO_7702_DELEGATE.slice(2).toLowerCase()}`;
-
     expect(getEip7702DelegationAddress(code)).toBe(
       ONE_DO_7702_DELEGATE.toLowerCase(),
     );
@@ -30,5 +30,11 @@ describe('eip7702-utils', () => {
     expect(getOneDo7702Delegate('0x1')).toBe(ONE_DO_7702_DELEGATE);
     expect(isOneDo7702SupportedChain('0x1')).toBe(true);
     expect(isOneDo7702SupportedChain('eip155:1')).toBe(false);
+  });
+
+  it('reads the Hegota post-quantum delegate from the manifest', () => {
+    expect(getOneDoPostQuantum7702Delegate('0x2a0f1895')).toBe(
+      '0x4B2129d9bE1802c28569E6e0b5924A227c1d15FE',
+    );
   });
 });

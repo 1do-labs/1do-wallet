@@ -38,8 +38,8 @@ function renderComponent(
     metamask: {
       selectedNetworkClientId: chainId === '0x1' ? 'mainnet' : 'sepolia',
       networkConfigurationsByChainId: {
-        [MOCK_CHAIN_ID]: {
-          chainId: MOCK_CHAIN_ID,
+        [chainId]: {
+          chainId,
           name: 'Sepolia',
           nativeCurrency: 'ETH',
           defaultRpcEndpointIndex: 0,
@@ -202,6 +202,15 @@ describe('SmartAccountHeaderButton', () => {
       isActive: false,
       isChecking: false,
     });
+  });
+
+  it('opens PQ settings on Hegota without upgrading the EOA', () => {
+    renderComponent('0x2a0f1895');
+    fireEvent.click(screen.getByTestId('smart-account-header-button'));
+    expect(mockNavigate).toHaveBeenCalledWith(
+      `/multichain-smart-account/${MOCK_ADDRESS}`,
+    );
+    expect(mockUpgradeAccount).not.toHaveBeenCalled();
   });
 
   it('activates the Smart account on mainnet', async () => {

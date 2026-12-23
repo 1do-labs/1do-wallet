@@ -1195,7 +1195,7 @@
       },
       "packages": {
         "@metamask/superstruct": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/utils>@scure/base": true,
         "nock>debug": true,
         "@metamask/utils>pony-cause": true,
@@ -1207,7 +1207,7 @@
         "webpack>eslint-scope": true
       }
     },
-    "viem>@noble/hashes": {
+    "@noble/hashes": {
       "globals": {
         "TextDecoder": true,
         "TextEncoder": true,

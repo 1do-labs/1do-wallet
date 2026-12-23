@@ -1,3 +1,5 @@
+import { PostQuantumAppConfirmation } from '../../../pages/confirmations/confirmation/components/post-quantum-app-confirmation';
+import { PostQuantumPaymentConfirmation } from '../../../pages/confirmations/confirmation/components/post-quantum-payment-confirmation';
 import ConfirmationNetworkSwitch from '../../../pages/confirmations/confirmation/components/confirmation-network-switch';
 import {
   AvatarIcon,
@@ -31,6 +33,8 @@ import { Skeleton } from '../../component-library/skeleton';
 import { Delineator } from '../../ui/delineator';
 
 export const safeComponentList = {
+  PostQuantumPaymentConfirmation,
+  PostQuantumAppConfirmation,
   a: 'a',
   AccountListItem,
   ActionableMessage,

@@ -1256,7 +1256,7 @@
         "@metamask/scure-bip39": true,
         "@metamask/utils": true,
         "viem>@scure/bip32>@noble/curves": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/utils>@scure/base": true
       }
     },
@@ -1617,7 +1617,7 @@
       "packages": {
         "@metamask/base-controller": true,
         "@metamask/controller-utils": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/phishing-controller>ethereum-cryptography": true,
         "webpack-cli>fastest-levenshtein": true,
         "punycode": true
@@ -1656,7 +1656,7 @@
         "@metamask/base-controller": true,
         "@metamask/profile-sync-controller>@metamask/keyring-controller": true,
         "ethereum-cryptography>@noble/ciphers": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "browserify>buffer": true,
         "@metamask/profile-sync-controller>siwe": true
       }
@@ -1855,7 +1855,7 @@
       },
       "packages": {
         "@metamask/superstruct": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/utils>@scure/base": true,
         "browserify>buffer": true,
         "nock>debug": true,
@@ -1871,7 +1871,7 @@
       },
       "packages": {
         "@metamask/superstruct": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/utils>@scure/base": true,
         "browserify>buffer": true,
         "nock>debug": true,
@@ -1900,7 +1900,7 @@
     },
     "viem>@scure/bip32>@noble/curves": {
       "packages": {
-        "viem>@noble/hashes": true
+        "@noble/hashes": true
       }
     },
     "ethereum-cryptography>@noble/curves": {
@@ -1961,7 +1961,7 @@
         "TextEncoder": true
       },
       "packages": {
-        "viem>@noble/hashes": true
+        "@noble/hashes": true
       }
     },
     "viem>@noble/curves": {
@@ -1969,7 +1969,14 @@
         "TextEncoder": true
       },
       "packages": {
-        "viem>@noble/hashes": true
+        "@noble/hashes": true
+      }
+    },
+    "@noble/hashes": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true,
+        "crypto": true
       }
     },
     "@metamask/scure-bip39>@noble/hashes": {
@@ -2046,13 +2053,6 @@
     },
     "@metamask/phishing-controller>ethereum-cryptography>@noble/hashes": {
       "globals": {
-        "TextEncoder": true,
-        "crypto": true
-      }
-    },
-    "viem>@noble/hashes": {
-      "globals": {
-        "TextDecoder": true,
         "TextEncoder": true,
         "crypto": true
       }
@@ -2245,13 +2245,13 @@
     "viem>@scure/bip32": {
       "packages": {
         "viem>@scure/bip32>@noble/curves": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/utils>@scure/base": true
       }
     },
     "viem>@scure/bip39": {
       "packages": {
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/utils>@scure/base": true
       }
     },
@@ -2261,7 +2261,7 @@
         "console.log": true
       },
       "packages": {
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/controller-utils>@spruceid/siwe-parser>apg-js": true
       }
     },
@@ -2271,7 +2271,7 @@
         "console.log": true
       },
       "packages": {
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/controller-utils>@spruceid/siwe-parser>apg-js": true
       }
     },
@@ -2844,7 +2844,7 @@
     },
     "eth-lattice-keyring>gridplus-sdk>bs58check": {
       "packages": {
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "bs58": true
       }
     },
@@ -3279,7 +3279,7 @@
       },
       "packages": {
         "ethereum-cryptography>@noble/curves": true,
-        "viem>@noble/hashes": true
+        "@noble/hashes": true
       }
     },
     "@ethereumjs/tx>ethereum-cryptography": {
@@ -4155,7 +4155,6 @@
         "ethereum-cryptography>@noble/ciphers": true,
         "eth-lattice-keyring>gridplus-sdk>ox>@noble/curves": true,
         "@noble/hashes": true,
-        "viem>@noble/hashes": true,
         "viem>@scure/bip32": true,
         "viem>@scure/bip39": true,
         "eth-lattice-keyring>gridplus-sdk>ox>abitype": true,
@@ -4172,7 +4171,7 @@
       },
       "packages": {
         "viem>@noble/curves": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "viem>abitype": true
       }
     },
@@ -5277,7 +5276,7 @@
       },
       "packages": {
         "viem>@noble/curves": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "viem>abitype": true,
         "viem>isows": true,
         "viem>ox": true

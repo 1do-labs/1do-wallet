@@ -14,7 +14,19 @@ jobs:
   post-merge-validation-tracker:
     runs-on: ubuntu-latest
     steps:
+      - name: Check Google Sheets integration
+        id: sheets
+        shell: bash
+        env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GCP_RLS_SHEET_ACCOUNT_BASE64 }}
+        run: |
+          if [[ -n "$GOOGLE_CREDENTIALS" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Google Sheets integration is not configured. No sheet changes made." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Run post-merge validation
+        if: steps.sheets.outputs.enabled == 'true'
         uses: MetaMask/github-tools/.github/actions/post-merge-validation@v1
         with:
           repo: ${{ github.repository }}

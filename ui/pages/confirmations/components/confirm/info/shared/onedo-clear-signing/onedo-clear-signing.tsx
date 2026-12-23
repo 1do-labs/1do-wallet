@@ -208,7 +208,10 @@ const OneDoWalletNativeTransferClearSigningSection = ({
   const oneDoClearSigningInfo = getOneDoTransactionClearSigning(
     currentConfirmation,
     {
-      allowWalletNativeTransferCalldata: isOneDo7702DelegationCode(targetCode),
+      allowWalletNativeTransferCalldata: isOneDo7702DelegationCode(
+        targetCode,
+        currentConfirmation?.chainId,
+      ),
     },
   );
 

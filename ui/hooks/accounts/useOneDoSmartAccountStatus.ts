@@ -3,7 +3,10 @@ import { TransactionMeta } from '@metamask/transaction-controller';
 import { Hex } from '@metamask/utils';
 import { useSelector } from 'react-redux';
 import { IN_PROGRESS_TRANSACTION_STATUSES } from '../../../shared/constants/transaction';
-import { ONE_DO_7702_DELEGATE } from '../../../shared/lib/eip7702-utils';
+import {
+  ONE_DO_7702_DELEGATE,
+  getOneDo7702Delegate,
+} from '../../../shared/lib/eip7702-utils';
 import { getTransactions } from '../../selectors';
 import { isAtomicBatchSupported } from '../../store/controller-actions/transaction-controller';
 import { useEIP7702Account } from '../../pages/confirmations/hooks/useEIP7702Account';
@@ -53,7 +56,7 @@ export function getPendingOneDoUpgradeTransaction({
         IN_PROGRESS_TRANSACTION_STATUSES.includes(transaction.status) &&
         transaction.txParams?.authorizationList?.some(
           ({ address: authorizationAddress }) =>
-            isSameAddress(authorizationAddress, ONE_DO_7702_DELEGATE),
+            isSameAddress(authorizationAddress, getOneDo7702Delegate(chainId)),
         )
       );
     })
@@ -80,6 +83,10 @@ export async function getOneDoSmartAccountIsActive({
     }
   }
 
+  const delegate = getOneDo7702Delegate(chainId);
+  if (!delegate) {
+    return false;
+  }
   const support = await isAtomicBatchSupported({
     address,
     chainIds: [chainId],
@@ -88,11 +95,8 @@ export async function getOneDoSmartAccountIsActive({
     ({ chainId: supportedChainId }) => supportedChainId === chainId,
   );
   return (
-    isSameAddress(
-      currentChainSupport?.delegationAddress,
-      ONE_DO_7702_DELEGATE,
-    ) ||
-    isSameAddress(await getDelegationAddress(address), ONE_DO_7702_DELEGATE)
+    isSameAddress(currentChainSupport?.delegationAddress, delegate) ||
+    isSameAddress(await getDelegationAddress(address), delegate)
   );
 }
 

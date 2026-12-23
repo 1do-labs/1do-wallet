@@ -6,14 +6,23 @@ import {
 } from '@metamask/transaction-controller';
 import { Hex } from '@metamask/utils';
 
+import { runtimeManifestForChain } from './onedo-runtime/deployment-manifest';
+
 export const EIP_7702_REVOKE_ADDRESS =
   '0x0000000000000000000000000000000000000000';
 
 export const ONE_DO_7702_DELEGATE =
   '0x90B7a4042238509789279546f4bB9886933Ae5a7' as Hex;
 
+export const getOneDoPostQuantum7702Delegate = (chainId?: string) =>
+  chainId && /^0x[0-9a-f]+$/iu.test(chainId)
+    ? runtimeManifestForChain(chainId).postQuantumDelegate?.address
+    : undefined;
+
 export const getOneDo7702Delegate = (chainId?: string) =>
-  chainId && /^0x[0-9a-f]+$/iu.test(chainId) ? ONE_DO_7702_DELEGATE : undefined;
+  chainId && /^0x[0-9a-f]+$/iu.test(chainId)
+    ? runtimeManifestForChain(chainId).accountImplementation.address
+    : undefined;
 
 export const isOneDo7702SupportedChain = (chainId?: string) =>
   Boolean(getOneDo7702Delegate(chainId));
@@ -22,7 +31,10 @@ export const EIP_7702_DELEGATION_PREFIX = '0xef0100';
 
 export const isOneDo7702UpgradeAuthorization = (
   authorizationAddress?: string,
-) => authorizationAddress?.toLowerCase() === ONE_DO_7702_DELEGATE.toLowerCase();
+  chainId?: string,
+) =>
+  authorizationAddress?.toLowerCase() ===
+  runtimeManifestForChain(chainId).accountImplementation.address.toLowerCase();
 
 export const getEip7702DelegationAddress = (code?: string | null) => {
   if (
@@ -37,8 +49,11 @@ export const getEip7702DelegationAddress = (code?: string | null) => {
   return `0x${code.slice(EIP_7702_DELEGATION_PREFIX.length)}` as Hex;
 };
 
-export const isOneDo7702DelegationCode = (code?: string | null) =>
-  isOneDo7702UpgradeAuthorization(getEip7702DelegationAddress(code));
+export const isOneDo7702DelegationCode = (
+  code?: string | null,
+  chainId?: string,
+) =>
+  isOneDo7702UpgradeAuthorization(getEip7702DelegationAddress(code), chainId);
 
 export type EIP7702TransactionParams = {
   address: Hex;

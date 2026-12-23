@@ -3531,6 +3531,68 @@
   "popularNetworks": {
     "message": "Popular networks"
   },
+  "postQuantumWalletAccountKey": { "message": "Account key" },
+  "postQuantumWalletBackupExportError": {
+    "message": "Could not export the backup. Check your password and saved keys."
+  },
+  "postQuantumWalletBackupExported": {
+    "message": "Encrypted backup download requested. Keep the file and wallet password safe and verify recovery before deployment."
+  },
+  "postQuantumWalletBackupImportError": {
+    "message": "Could not restore the backup. Check the file, its password and that existing keys and counters are preserved. The maximum file size is 5 MB."
+  },
+  "postQuantumWalletBackupImported": {
+    "message": "Encrypted keys restored. Check their public keys against your records. Rotate previously used keys before signing again."
+  },
+  "postQuantumWalletBackupWarning": {
+    "message": "Use disposable test accounts only. Your recovery phrase cannot restore these keys. Keep an encrypted backup and its wallet password separately. Use the export password. A nonempty vault only accepts a larger backup preserving every key, binding and signature count or increasing the count. Password-change migration is not integrated. Old backups may undercount signing requests. Rotate restored keys before further use and never sign from parallel copies."
+  },
+  "postQuantumWalletBindAccount": { "message": "Verify and bind contract" },
+  "postQuantumWalletBindError": {
+    "message": "Could not bind. Check your password, Hegota network and contract public key."
+  },
+  "postQuantumWalletBound": {
+    "message": "On-chain public key verified and key bound to contract."
+  },
+  "postQuantumWalletContractAddress": {
+    "message": "Deployed Hegota post-quantum contract address"
+  },
+  "postQuantumWalletCreateError": {
+    "message": "Could not create the key. Check the password and try again."
+  },
+  "postQuantumWalletCreateKey": {
+    "message": "Create post-quantum key"
+  },
+  "postQuantumWalletCreateSessionKey": {
+    "message": "Create Session Pay key"
+  },
+  "postQuantumWalletCreated": {
+    "message": "Post-quantum key saved in the encrypted local vault."
+  },
+  "postQuantumWalletDescription": {
+    "message": "Create an experimental leanSPHINCS key protected by your wallet password. This prepares a separate key and does not upgrade or change this account."
+  },
+  "postQuantumWalletExportBackup": {
+    "message": "Download encrypted key backup"
+  },
+  "postQuantumWalletImportBackup": {
+    "message": "Restore encrypted key backup"
+  },
+  "postQuantumWalletLoadError": {
+    "message": "Could not load keys. Check your wallet password and try again."
+  },
+  "postQuantumWalletLoadKeys": { "message": "Load saved keys" },
+  "postQuantumWalletPassword": {
+    "message": "Wallet password"
+  },
+  "postQuantumWalletSelectKey": { "message": "Select account key" },
+  "postQuantumWalletSessionKey": { "message": "Session key" },
+  "postQuantumWalletSessionKeyCreated": {
+    "message": "Session Pay key saved in the encrypted local vault."
+  },
+  "postQuantumWalletTitle": {
+    "message": "Post-quantum wallet (Hegota devnet)"
+  },
   "preferencesAndDisplay": {
     "message": "Preferences and display"
   },

@@ -14,10 +14,32 @@ jobs:
   flaky-test-report:
     runs-on: ubuntu-latest
     steps:
-      - name: Generate flaky test report
-        uses: MetaMask/github-tools/.github/actions/flaky-test-report@v1
+      - name: Report recurring failures on this repository
+        uses: actions/github-script@v7
         with:
-          repository: ${{ github.event.repository.name }}
-          workflow-id: main.yml
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          slack-webhook-flaky-tests: ${{ secrets.SLACK_WEBHOOK_METAMASK_EXTENSION }}
+          script: |
+            const { owner, repo } = context.repo;
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: 'main.yml', branch: context.payload.repository.default_branch,
+              status: 'completed', per_page: 20,
+            });
+            const runs = data.workflow_runs.filter(run => ['failure', 'success'].includes(run.conclusion));
+            const totals = new Map();
+            for (const run of runs) {
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+                owner, repo, run_id: run.id, per_page: 100,
+              });
+              for (const job of jobs) {
+                if (!['success', 'failure'].includes(job.conclusion)) continue;
+                const row = totals.get(job.name) || { failed: 0, runs: 0 };
+                row.runs += 1;
+                if (job.conclusion === 'failure') row.failed += 1;
+                totals.set(job.name, row);
+              }
+            }
+            const rows = [...totals].filter(([, row]) => row.failed > 0)
+              .sort((a, b) => b[1].failed - a[1].failed)
+              .map(([name, row]) => [name, String(row.failed), String(row.runs)]);
+            core.summary.addHeading('Main workflow job failures').addRaw('Completed runs reviewed: ' + runs.length);
+            if (rows.length) core.summary.addTable([['Job', 'Failures', 'Runs'], ...rows]);
+            await core.summary.write();

@@ -12,6 +12,41 @@ describe('exportAsFile', () => {
   });
 
   describe('when showSaveFilePicker is supported', () => {
+    it('downloads without a picker when user activation may have expired', async () => {
+      const showSaveFilePicker = mockShowSaveFilePicker();
+      windowSpy.mockImplementation(() => ({
+        showSaveFilePicker,
+        Blob: global.Blob,
+      }));
+      const click = jest
+        .spyOn(global.HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(() => undefined);
+      const append = jest.spyOn(document.body, 'appendChild');
+
+      try {
+        await exportAsFile(
+          'backup.json',
+          '{"encryptedVault":"ciphertext"}',
+          ExportableContentType.JSON,
+          { useFilePicker: false },
+        );
+
+        expect(showSaveFilePicker).not.toHaveBeenCalled();
+        expect(click).toHaveBeenCalledTimes(1);
+        const anchor = append.mock.calls[0][0];
+        expect(anchor.download).toBe('backup.json');
+        expect(anchor.href).toBe(
+          `data:application/json;Base64,${Buffer.from(
+            '{"encryptedVault":"ciphertext"}',
+          ).toString('base64')}`,
+        );
+        expect(document.body.contains(anchor)).toBe(false);
+      } finally {
+        click.mockRestore();
+        append.mockRestore();
+      }
+    });
+
     it('uses .json file extension when content type is JSON', async () => {
       const showSaveFilePicker = mockShowSaveFilePicker();
       const filename = 'test.json';

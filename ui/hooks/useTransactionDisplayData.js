@@ -105,6 +105,7 @@ export function useTransactionDisplayData(transactionGroup) {
   const primaryValue = primaryTransaction.txParams?.value;
   const isOneDoSmartAccountUpgrade = isOneDo7702UpgradeAuthorization(
     initialTransaction.txParams?.authorizationList?.[0]?.address,
+    initialTransaction.chainId,
   );
 
   let prefix = '-';

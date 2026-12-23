@@ -241,12 +241,8 @@ async function defineAndRunBuildTasks() {
     composeSeries(
       clean,
       styleTasks.dev,
-      composeParallel(
-        scriptTasks.dev,
-        staticTasks.dev,
-        manifestTasks.dev,
-        reload,
-      ),
+      staticTasks.dev,
+      composeParallel(scriptTasks.dev, manifestTasks.dev, reload),
     ),
   );
 
@@ -256,12 +252,8 @@ async function defineAndRunBuildTasks() {
     composeSeries(
       clean,
       styleTasks.dev,
-      composeParallel(
-        scriptTasks.testDev,
-        staticTasks.dev,
-        manifestTasks.testDev,
-        reload,
-      ),
+      staticTasks.dev,
+      composeParallel(scriptTasks.testDev, manifestTasks.testDev, reload),
     ),
   );
 
@@ -271,11 +263,8 @@ async function defineAndRunBuildTasks() {
     composeSeries(
       clean,
       styleTasks.prod,
-      composeParallel(
-        scriptTasks.dist,
-        staticTasks.prod,
-        manifestTasks.scriptDist,
-      ),
+      staticTasks.prod,
+      composeParallel(scriptTasks.dist, manifestTasks.scriptDist),
       zip,
     ),
   );
@@ -286,7 +275,8 @@ async function defineAndRunBuildTasks() {
     composeSeries(
       clean,
       styleTasks.prod,
-      composeParallel(scriptTasks.prod, staticTasks.prod, manifestTasks.prod),
+      staticTasks.prod,
+      composeParallel(scriptTasks.prod, manifestTasks.prod),
       zip,
     ),
   );
@@ -300,7 +290,8 @@ async function defineAndRunBuildTasks() {
     composeSeries(
       clean,
       styleTasks.prod,
-      composeParallel(scriptTasks.test, staticTasks.prod, manifestTasks.test),
+      staticTasks.prod,
+      composeParallel(scriptTasks.test, manifestTasks.test),
       zip,
     ),
   );

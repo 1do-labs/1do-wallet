@@ -65,13 +65,13 @@ jobs:
     if: needs.check-feature-flag-registry.outputs.has-drift == 'true'
     uses: MetaMask/github-tools/.github/workflows/create-pr-feature-flag-registry-drift.yml@main
     with:
-      repository: metamask-extension
+      repository: ${{ github.event.repository.name }}
       registry-file-path: test/e2e/feature-flags/feature-flag-registry.ts
       registry-artifact-name: updated-registry
       report-artifact-name: drift-report
       workflow-run-url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
       pr-title-prefix: 'test: Sync Feature Flag Registry'
-      pr-label: 'team-qa,no-changelog'
+      pr-label: ''
     secrets:
       github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -83,9 +83,12 @@ jobs:
     environment: default-branch
     steps:
       - name: Send Slack notification
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK_FEATURE_FLAG_DRIFT }}
+        if: env.SLACK_WEBHOOK != ''
         uses: MetaMask/github-tools/.github/actions/feature-flag-drift-slack-noti@v1
         with:
-          title: MetaMask Extension
+          title: 1Do Wallet
           slack-webhook: ${{ secrets.SLACK_WEBHOOK_FEATURE_FLAG_DRIFT }}
           workflow-run-url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
           pr-url: ${{ needs.create-drift-pr.outputs.pr-url || '' }}

@@ -14,10 +14,23 @@ jobs:
     name: Remove RCA-needed Labels
     runs-on: ubuntu-latest
     steps:
+      - name: Check Google Sheets integration
+        id: sheets
+        shell: bash
+        env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GCP_RLS_SHEET_ACCOUNT_BASE64 }}
+          SHEET_ID: ${{ vars.RCA_SPREADSHEET_ID }}
+        run: |
+          if [[ -n "$GOOGLE_CREDENTIALS" && -n "$SHEET_ID" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Google Sheets integration is not configured. No sheet changes made." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Remove RCA-needed label
+        if: steps.sheets.outputs.enabled == 'true'
         uses: MetaMask/github-tools/.github/actions/remove-rca-needed-label-sheets@v1
         with:
-          spreadsheet-id: '1Y16QEnDwZuR3DAQIe3T5LTWy1ye07GNYqxIei_cMg24'
+          spreadsheet-id: ${{ vars.RCA_SPREADSHEET_ID }}
           sheet-name: 'Form Responses 1'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           google-application-creds-base64: ${{ secrets.GCP_RLS_SHEET_ACCOUNT_BASE64 }}

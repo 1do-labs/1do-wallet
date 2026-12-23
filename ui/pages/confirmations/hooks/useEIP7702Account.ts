@@ -6,6 +6,8 @@ import {
   TransactionType,
 } from '@metamask/transaction-controller';
 import { Hex } from '@metamask/utils';
+import { keccak256 } from 'viem';
+import { runtimeManifestForChain } from '../../../../shared/lib/onedo-runtime/deployment-manifest';
 import {
   isAccountUpgraded,
   EIP_7702_REVOKE_ADDRESS,
@@ -68,12 +70,25 @@ export function useEIP7702Account(
   );
 
   const upgradeAccount = useCallback(
-    async (address: Hex, upgradeContractAddress: Hex) => {
+    async (address: Hex, upgradeContractAddress: Hex, publicKey?: string) => {
+      const enrollment = runtimeManifestForChain(chainId).postQuantumDelegate;
+      const isPq =
+        enrollment &&
+        upgradeContractAddress.toLowerCase() ===
+          enrollment.address.toLowerCase();
+      if (
+        isPq &&
+        (enrollment.account.toLowerCase() !== address.toLowerCase() ||
+          enrollment.publicKey.toLowerCase() !== publicKey?.toLowerCase())
+      ) {
+        throw new Error('Post-quantum account or key mismatch');
+      }
       const configuredDelegate = getOneDo7702Delegate(chainId);
       if (
-        !configuredDelegate ||
-        configuredDelegate.toLowerCase() !==
-          upgradeContractAddress.toLowerCase()
+        !isPq &&
+        (!configuredDelegate ||
+          configuredDelegate.toLowerCase() !==
+            upgradeContractAddress.toLowerCase())
       ) {
         throw new Error('1Do smart accounts are not available on this network');
       }
@@ -93,6 +108,15 @@ export function useEIP7702Account(
       );
       if (!runtimeCode || runtimeCode === '0x') {
         throw new Error('1Do runtime is not deployed on this network');
+      }
+      if (isPq) {
+        if (keccak256(runtimeCode as Hex) !== enrollment.codeHash) {
+          throw new Error('Post-quantum implementation mismatch');
+        }
+        const existingCode = await getCode(address, networkClientId);
+        if (existingCode !== '0x') {
+          throw new Error('This test enrollment requires an undelegated EOA');
+        }
       }
 
       const transactionMeta = (await dispatch(

@@ -1,5 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, win32 } from 'node:path';
+import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 
@@ -9,7 +10,11 @@ if (!existsSync(join(sourceExtension, 'manifest.json'))) {
   throw new Error('Extension not built. Run yarn build:test:dev first.');
 }
 
-const windowsRoot = '/mnt/c/Temp/1do-wallet-mcp';
+// This test is also run from native Windows. Keep the old WSL location when
+// available, but never require WSL or `wslpath` on a Windows checkout.
+const windowsRoot = process.platform === 'win32'
+  ? join(process.env.TEMP ?? tmpdir(), '1do-wallet-mcp')
+  : '/mnt/c/Temp/1do-wallet-mcp';
 const windowsExtension = join(windowsRoot, 'dist-chrome');
 const windowsProfile = join(windowsRoot, 'chrome-profile');
 mkdirSync(windowsRoot, { recursive: true });
@@ -17,6 +22,7 @@ rmSync(windowsExtension, { recursive: true, force: true });
 cpSync(sourceExtension, windowsExtension, { recursive: true });
 
 const toWindowsPath = (value) => {
+  if (process.platform === 'win32') return win32.normalize(value);
   const result = spawnSync('wslpath', ['-w', value], { encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`wslpath failed: ${result.stderr}`);
   return result.stdout.trim();

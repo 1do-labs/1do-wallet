@@ -139,6 +139,7 @@ __metadata:
     "@metamask/transaction-controller": "patch:@metamask/transaction-controller@npm%3A64.2.0#~/.yarn/patches/@metamask-transaction-controller-npm-64.2.0-540bc2a651.patch"
     "@metamask/utils": "npm:^11.11.0"
     "@ngraveio/bc-ur": "npm:^1.1.13"
+    "@noble/hashes": "npm:1.8.0"
     "@octokit/rest": "npm:^22.0.1"
     "@octokit/types": "npm:^16.0.0"
     "@open-rpc/meta-schema": "npm:^1.14.6"

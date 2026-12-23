@@ -20,13 +20,14 @@ const ExtensionForContentType = {
  * @param {string} filename - The name of the file to export.
  * @param {string} data - The data to export.
  * @param {ExportableContentType} contentType - The content type of the file to export.
+ * @param {{ useFilePicker?: boolean }} options - Disable the picker after asynchronous work that may consume user activation.
  */
-export async function exportAsFile(filename, data, contentType) {
+export async function exportAsFile(filename, data, contentType, options = {}) {
   if (!ExtensionForContentType[contentType]) {
     throw new Error(`Unsupported file type: ${contentType}`);
   }
 
-  if (supportsShowSaveFilePicker()) {
+  if (options.useFilePicker !== false && supportsShowSaveFilePicker()) {
     // Preferred method for downloads
     await saveFileUsingFilePicker(filename, data, contentType);
   } else {

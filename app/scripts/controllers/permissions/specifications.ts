@@ -149,6 +149,9 @@ export const unrestrictedMethods = Object.freeze([
   'net_listening',
   'net_peerCount',
   'net_version',
+  // The handler enforces origin permission, a bound key and explicit approval.
+  'onedo_signPayment',
+  'onedo_signApp',
   'personal_ecRecover',
   'personal_sign',
   'wallet_addEthereumChain',

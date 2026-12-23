@@ -3531,6 +3531,66 @@
   "popularNetworks": {
     "message": "热门网络"
   },
+  "postQuantumWalletAccountKey": { "message": "账户密钥" },
+  "postQuantumWalletBackupExportError": {
+    "message": "无法导出备份，请检查钱包密码与已保存密钥。"
+  },
+  "postQuantumWalletBackupExported": {
+    "message": "已请求下载加密备份。请妥善保管文件与钱包密码，并在部署前验证恢复。"
+  },
+  "postQuantumWalletBackupImportError": {
+    "message": "无法恢复备份，请检查文件和密码，确认已保留原有密钥、绑定和签名计数。文件最大为 5 MB。"
+  },
+  "postQuantumWalletBackupImported": {
+    "message": "已恢复加密密钥。请与记录核对公钥，已用密钥再次签名前应先轮换。"
+  },
+  "postQuantumWalletBackupWarning": {
+    "message": "仅用于可丢弃的测试账户。助记词无法恢复这些密钥。请将加密备份与钱包密码分开保管。请使用导出时的钱包密码。已有密钥时只能导入增加了新密钥的完整备份，原密钥和绑定必须保留，签名计数不得减少。密码变更迁移尚未接入。旧备份可能低估签名请求次数，恢复后继续使用前应轮换已用密钥，切勿在多个副本中并行签名。"
+  },
+  "postQuantumWalletBindAccount": { "message": "验证并绑定合约" },
+  "postQuantumWalletBindError": {
+    "message": "无法绑定。请检查密码、Hegotá 网络及合约公钥。"
+  },
+  "postQuantumWalletBound": { "message": "链上公钥已核对，密钥已绑定合约。" },
+  "postQuantumWalletContractAddress": {
+    "message": "已部署的 Hegotá 抗量子合约地址"
+  },
+  "postQuantumWalletCreateError": {
+    "message": "无法创建密钥，请检查密码后重试。"
+  },
+  "postQuantumWalletCreateKey": {
+    "message": "创建抗量子密钥"
+  },
+  "postQuantumWalletCreateSessionKey": {
+    "message": "创建 Session Pay 密钥"
+  },
+  "postQuantumWalletCreated": {
+    "message": "抗量子密钥已保存在本地加密密钥库中。"
+  },
+  "postQuantumWalletDescription": {
+    "message": "创建由钱包密码保护的实验性 leanSPHINCS 密钥。此操作只会准备一个独立密钥，不会升级或更改当前账户。"
+  },
+  "postQuantumWalletExportBackup": {
+    "message": "下载加密密钥备份"
+  },
+  "postQuantumWalletImportBackup": {
+    "message": "恢复加密密钥备份"
+  },
+  "postQuantumWalletLoadError": {
+    "message": "无法加载密钥，请检查钱包密码后重试。"
+  },
+  "postQuantumWalletLoadKeys": { "message": "加载已保存密钥" },
+  "postQuantumWalletPassword": {
+    "message": "钱包密码"
+  },
+  "postQuantumWalletSelectKey": { "message": "选择账户密钥" },
+  "postQuantumWalletSessionKey": { "message": "会话密钥" },
+  "postQuantumWalletSessionKeyCreated": {
+    "message": "Session Pay 密钥已保存在本地加密密钥库中。"
+  },
+  "postQuantumWalletTitle": {
+    "message": "抗量子钱包（Hegota 开发网）"
+  },
   "preferencesAndDisplay": {
     "message": "偏好与显示"
   },

@@ -1,17 +1,23 @@
 import { omit, pick } from 'lodash';
 import { ApprovalType } from '@metamask/controller-utils';
+import { PQ_APP_APPROVAL } from '../../../../../shared/lib/onedo-runtime/post-quantum-app-rpc';
+import { PQ_PAYMENT_APPROVAL } from '../../../../../shared/lib/onedo-runtime/post-quantum-payment-rpc';
 import {
   rejectPendingApproval,
   resolvePendingApproval,
   setNewNetworkAdded,
   addNetwork,
 } from '../../../../store/actions';
+import postQuantumApp from './post-quantum-app';
+import postQuantumPayment from './post-quantum-payment';
 import switchEthereumChain from './switch-ethereum-chain';
 import success from './success';
 import error from './error';
 import { TEMPLATED_CONFIRMATION_APPROVAL_TYPES } from './types';
 
 const APPROVAL_TEMPLATES = {
+  [PQ_PAYMENT_APPROVAL]: postQuantumPayment,
+  [PQ_APP_APPROVAL]: postQuantumApp,
   [ApprovalType.SwitchEthereumChain]: switchEthereumChain,
   // Use ApprovalType from utils controller
   [ApprovalType.ResultSuccess]: success,

@@ -88,12 +88,25 @@ import {
   requestPermittedChainsPermissionIncremental,
   getCaip25PermissionFromLegacyPermissions,
 } from '@metamask/chain-agnostic-permission';
+import { PQ_SESSION_APP_DEPLOYMENT } from '../../shared/lib/onedo-runtime/post-quantum-app-rpc';
+
+import { PQ_PAYMENT_DEPLOYMENTS } from '../../shared/lib/onedo-runtime/post-quantum-payment-rpc';
+
 import {
   findAtomicBatchSupportForChain,
   checkEip7702Support,
 } from '../../shared/lib/eip7702-support-utils';
 import { createEIP7702UpgradeTransaction } from '../../shared/lib/eip7702-utils';
+import { runtimeManifestForChain } from '../../shared/lib/onedo-runtime/deployment-manifest';
 import { verifyOneDoRuntimeDeployment } from '../../shared/lib/onedo-runtime/verify-deployment';
+
+import {
+  HEGOTA_CHAIN_ID,
+  parsePostQuantumDigest,
+  prepareOwnerProof,
+  readPostQuantumAccountPublicKey,
+} from '../../shared/lib/onedo-runtime/post-quantum';
+
 import { captureException } from '../../shared/lib/local-error-log';
 import {
   CHAIN_IDS,
@@ -156,6 +169,20 @@ import {
   // eslint-disable-next-line import-x/no-restricted-paths
 } from '../../ui/contexts/hardware-wallets';
 import { onStreamClosed } from '../../shared/lib/stream-utils';
+import { PostQuantumAppRequests } from './lib/post-quantum-app-requests';
+import {
+  bindPostQuantumSessionKey,
+  createPostQuantumKey,
+  bindPostQuantumAccountKey,
+  listPostQuantumKeys,
+  exportPostQuantumVault,
+  importPostQuantumVault,
+  removePostQuantumKey,
+  signWithPostQuantumKey,
+} from './lib/post-quantum-vault';
+
+import { PostQuantumPaymentRequests } from './lib/post-quantum-payment-requests';
+
 import { OneDoRuntimeMcpInit } from './messenger-client-init/onedo-runtime-mcp-init';
 import { connectOneDoRuntimeMcpNativeHost } from './controllers/onedo-runtime-mcp-native';
 
@@ -748,7 +775,9 @@ export default class MetamaskController extends EventEmitter {
         controller: this.oneDoRuntimeMcpController,
       });
     } catch (error) {
-      if (error?.message !== 'native_messaging_unavailable') throw error;
+      if (error?.message !== 'native_messaging_unavailable') {
+        throw error;
+      }
     }
 
     // ensure isClientOpenAndUnlocked is updated when memState updates
@@ -1525,6 +1554,26 @@ export default class MetamaskController extends EventEmitter {
       getCode: this.getCode.bind(this),
       verifyOneDoRuntimeDeployment:
         this.verifyOneDoRuntimeDeployment.bind(this),
+
+      createPostQuantumKey: this.createPostQuantumKey.bind(this),
+
+      bindPostQuantumAccountKey: this.bindPostQuantumAccountKey.bind(this),
+
+      approvePostQuantumApp: (id, password) =>
+        this.getPostQuantumAppRequests().approve(id, password),
+      approvePostQuantumPayment: (id, password) =>
+        this.getPostQuantumPaymentRequests().approve(id, password),
+
+      listPostQuantumKeys: this.listPostQuantumKeys.bind(this),
+
+      exportPostQuantumVault: this.exportPostQuantumVault.bind(this),
+
+      importPostQuantumVault: this.importPostQuantumVault.bind(this),
+
+      signWithPostQuantumKey: this.signWithPostQuantumKey.bind(this),
+
+      removePostQuantumKey: this.removePostQuantumKey.bind(this),
+
       isAppEnabled: this.isAppEnabled.bind(this),
 
       // primary keyring management
@@ -4354,6 +4403,11 @@ export default class MetamaskController extends EventEmitter {
       createEip1193MethodMiddleware({
         ...this.setupCommonMiddlewareHooks(origin),
 
+        requestPostQuantumApp: (input) =>
+          this.getPostQuantumAppRequests().request(origin, input),
+        requestPostQuantumPayment: (input) =>
+          this.getPostQuantumPaymentRequests().request(origin, input),
+
         // Miscellaneous
         // Permission-related
         getAccounts: this.getPermittedAccounts.bind(this, origin),
@@ -5257,11 +5311,247 @@ export default class MetamaskController extends EventEmitter {
     });
   }
 
+  async createPostQuantumKey(password, purpose) {
+    if (!this.keyringController.state.isUnlocked) {
+      throw new Error('wallet_locked');
+    }
+
+    await this.verifyPassword(password);
+
+    return await createPostQuantumKey(password, purpose);
+  }
+
+  getPostQuantumAppRequests() {
+    if (!this.postQuantumAppRequests) {
+      this.postQuantumAppRequests = new PostQuantumAppRequests({
+        sessionApp: PQ_SESSION_APP_DEPLOYMENT,
+        bindSessionKey: (password, keyId, binding) =>
+          bindPostQuantumSessionKey(password, keyId, binding),
+        provider: () =>
+          this.networkController.getNetworkClientById(
+            this.networkController.state.selectedNetworkClientId,
+          ).provider,
+
+        networkId: () => this.networkController.state.selectedNetworkClientId,
+
+        deployment: (wallet) => PQ_PAYMENT_DEPLOYMENTS[wallet],
+
+        permittedAccounts: (origin) => this.getPermittedAccounts(origin),
+
+        isUnlocked: () => this.keyringController.state.isUnlocked,
+
+        verifyPassword: (password) => this.verifyPassword(password),
+
+        keys: (password) => listPostQuantumKeys(password),
+        createSessionKey: (password) =>
+          createPostQuantumKey(password, 'session'),
+
+        sign: (password, keyId, digest, options) =>
+          signWithPostQuantumKey(password, keyId, digest, options),
+
+        requestApproval: (request) =>
+          this.approvalController.addAndShowApprovalRequest(request),
+
+        isPending: (id) => this.approvalController.hasRequest({ id }),
+
+        accept: (id, signature) =>
+          this.approvalController.acceptRequest(id, signature),
+
+        id: () => nanoid(),
+      });
+    }
+
+    return this.postQuantumAppRequests;
+  }
+
+  getPostQuantumPaymentRequests() {
+    if (!this.postQuantumPaymentRequests) {
+      this.postQuantumPaymentRequests = new PostQuantumPaymentRequests({
+        provider: () =>
+          this.networkController.getNetworkClientById(
+            this.networkController.state.selectedNetworkClientId,
+          ).provider,
+
+        networkId: () => this.networkController.state.selectedNetworkClientId,
+
+        deployment: (wallet) => PQ_PAYMENT_DEPLOYMENTS[wallet],
+
+        permittedAccounts: (origin) => this.getPermittedAccounts(origin),
+
+        isUnlocked: () => this.keyringController.state.isUnlocked,
+
+        verifyPassword: (password) => this.verifyPassword(password),
+
+        keys: (password) => listPostQuantumKeys(password),
+
+        sign: (password, keyId, digest, options) =>
+          signWithPostQuantumKey(password, keyId, digest, options),
+
+        requestApproval: (request) =>
+          this.approvalController.addAndShowApprovalRequest(request),
+
+        isPending: (id) => this.approvalController.hasRequest({ id }),
+
+        accept: (id, signature) =>
+          this.approvalController.acceptRequest(id, signature),
+
+        id: () => nanoid(),
+      });
+    }
+
+    return this.postQuantumPaymentRequests;
+  }
+
+  async listPostQuantumKeys(password) {
+    if (!this.keyringController.state.isUnlocked) {
+      throw new Error('wallet_locked');
+    }
+
+    await this.verifyPassword(password);
+
+    return await listPostQuantumKeys(password);
+  }
+
+  async exportPostQuantumVault(password) {
+    if (!this.keyringController.state.isUnlocked) {
+      throw new Error('wallet_locked');
+    }
+
+    await this.verifyPassword(password);
+
+    return await exportPostQuantumVault(password);
+  }
+
+  async importPostQuantumVault(password, backupJson) {
+    if (!this.keyringController.state.isUnlocked) {
+      throw new Error('wallet_locked');
+    }
+
+    await this.verifyPassword(password);
+
+    return await importPostQuantumVault(password, backupJson);
+  }
+
+  async bindPostQuantumAccountKey(password, keyId, address) {
+    if (!this.keyringController.state.isUnlocked) {
+      throw new Error('wallet_locked');
+    }
+
+    await this.verifyPassword(password);
+
+    const { provider } = this.networkController.getNetworkClientById(
+      this.networkController.state.selectedNetworkClientId,
+    );
+
+    const publicKey = await readPostQuantumAccountPublicKey(provider, address);
+
+    return await bindPostQuantumAccountKey(password, keyId, address, publicKey);
+  }
+
+  async signWithPostQuantumKey(password, keyId, digest, options = {}) {
+    if (!this.keyringController.state.isUnlocked) {
+      throw new Error('wallet_locked');
+    }
+
+    await this.verifyPassword(password);
+
+    if (Number(this.#getGlobalChainId()) !== HEGOTA_CHAIN_ID) {
+      throw new Error('post_quantum_hegota_only');
+    }
+
+    const signingDigest = parsePostQuantumDigest(digest);
+
+    const networkId = this.networkController.state.selectedNetworkClientId;
+
+    const { provider } = this.networkController.getNetworkClientById(networkId);
+
+    const owner =
+      options.purpose === 'account'
+        ? await prepareOwnerProof(
+            provider,
+
+            {
+              wallet: options.walletAddress,
+
+              hash: options.authorizationHash,
+
+              chainId: HEGOTA_CHAIN_ID,
+
+              keyEpoch: BigInt(options.keyEpoch),
+            },
+
+            digest,
+
+            options.ecdsaSignature,
+          )
+        : undefined;
+
+    if (owner?.signature) {
+      if (
+        this.networkController.state.selectedNetworkClientId !== networkId ||
+        Number(this.#getGlobalChainId()) !== HEGOTA_CHAIN_ID
+      ) {
+        throw new Error('post_quantum_network_changed');
+      }
+
+      // A validated ECDSA proof needs no PQ vault access or signing request.
+
+      return { signature: owner.signature };
+    }
+
+    const result = await signWithPostQuantumKey(
+      password,
+
+      keyId,
+
+      signingDigest,
+
+      {
+        ...options,
+
+        purpose: owner ? 'account' : 'session',
+
+        expectedPublicKey: owner?.publicKey,
+      },
+    );
+
+    if (
+      this.networkController.state.selectedNetworkClientId !== networkId ||
+      Number(this.#getGlobalChainId()) !== HEGOTA_CHAIN_ID
+    ) {
+      throw new Error('post_quantum_network_changed');
+    }
+
+    const proof = `0x${Buffer.from(result.signature).toString('hex')}`;
+
+    return {
+      publicKey: result.publicKey,
+
+      signature: owner ? owner.assemble(proof) : proof,
+
+      requestCount: result.requestCount,
+    };
+  }
+
+  async removePostQuantumKey(password, keyId) {
+    if (!this.keyringController.state.isUnlocked) {
+      throw new Error('wallet_locked');
+    }
+
+    await this.verifyPassword(password);
+
+    return await removePostQuantumKey(password, keyId);
+  }
+
   async verifyOneDoRuntimeDeployment(networkClientId) {
     const { provider } =
       this.networkController.getNetworkClientById(networkClientId);
 
-    return await verifyOneDoRuntimeDeployment(provider);
+    const chainId = await provider.request({ method: 'eth_chainId' });
+    return await verifyOneDoRuntimeDeployment(
+      provider,
+      runtimeManifestForChain(chainId),
+    );
   }
 
   async isAppEnabled(address, app, networkClientId) {

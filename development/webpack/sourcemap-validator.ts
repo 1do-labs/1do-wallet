@@ -427,24 +427,12 @@ export async function validateBundle({
           continue;
         }
 
-        // A generated bundle may contain the marker from another module while
-        // this position maps to a source file with no marker. That is a valid
-        // sparse/chained mapping, not a corrupted source map.
-        if (!sourceContent.includes(TARGET_STRING)) {
-          continue;
-        }
-
         const sourceLines = sourceContent.split('\n');
         const sourceLineIndex = origLine - 1;
         const sourceLine = sourceLines[sourceLineIndex];
         const column = origColumn;
         const portion = sourceLine ? sourceLine.slice(column) : '';
-        // Chained maps can point at a nearby generated statement in the same
-        // source file after SWC minification. The source file is still valid
-        // when it contains the sampled expression elsewhere.
-        const foundValidSource =
-          portion.includes(TARGET_STRING) ||
-          sourceContent.includes(TARGET_STRING);
+        const foundValidSource = portion.includes(TARGET_STRING);
 
         if (!foundValidSource) {
           valid = false;

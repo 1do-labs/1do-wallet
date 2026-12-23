@@ -4,6 +4,7 @@ import {
   TransactionType,
 } from '@metamask/transaction-controller';
 import { useDispatch } from 'react-redux';
+import { HEGOTA_RUNTIME } from '../../../../shared/lib/onedo-runtime/deployment-manifest';
 import {
   addTransactionAndRouteToConfirmationPage,
   getCode,
@@ -56,6 +57,10 @@ function runHook({
               },
             ],
           },
+          '0x2a0f1895': {
+            defaultRpcEndpointIndex: 0,
+            rpcEndpoints: [{ networkClientId: 'hegota' }],
+          },
           '0x1': {
             defaultRpcEndpointIndex: 0,
             rpcEndpoints: [{ networkClientId: 'mainnet' }],
@@ -95,6 +100,24 @@ describe('useEIP7702Account', () => {
     } as unknown as ReturnType<typeof useConfirmationNavigationMock>);
     getCodeMock.mockResolvedValue(CODE_MOCK);
     verifyOneDoRuntimeDeploymentMock.mockResolvedValue({ status: 'trusted' });
+  });
+
+  it('rejects a different EOA, key or implementation for a pinned PQ enrollment', async () => {
+    const pin = HEGOTA_RUNTIME.postQuantumDelegate;
+    if (!pin) {
+      throw new Error('Missing Hegota delegate fixture');
+    }
+    const { upgradeAccount } = runHook({ chainId: '0x2a0f1895' });
+    await expect(
+      upgradeAccount(ADDRESS_MOCK, pin.address, pin.publicKey),
+    ).rejects.toThrow('account or key mismatch');
+    await expect(
+      upgradeAccount(pin.account, pin.address, '0xab'),
+    ).rejects.toThrow('account or key mismatch');
+    await expect(
+      upgradeAccount(pin.account, pin.address, pin.publicKey),
+    ).rejects.toThrow('implementation mismatch');
+    expect(addTransactionAndRouteToConfirmationPageMock).not.toHaveBeenCalled();
   });
 
   describe('isUpgraded', () => {

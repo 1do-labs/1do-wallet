@@ -25,6 +25,7 @@ import {
   useOneDoSmartAccountStatus,
 } from '../../../hooks/accounts/useOneDoSmartAccountStatus';
 import { isOneDo7702SupportedChain } from '../../../../shared/lib/eip7702-utils';
+import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 
 /* eslint-disable @metamask/design-tokens/color-no-hex */
@@ -162,6 +163,18 @@ export const SmartAccountHeaderButton = ({
   }, [isActive, isChecking, onStatusChange]);
 
   const onClick = useCallback(async () => {
+    // Hegota direct accounts manage their PQ keys on this settings page.
+    // Opening it must not request an EOA delegation upgrade.
+    if (
+      address &&
+      isSupportedKeyring &&
+      Number(currentChainId) === HEGOTA_CHAIN_ID
+    ) {
+      navigate(
+        `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(address)}`,
+      );
+      return;
+    }
     if (
       !address ||
       !isSupportedKeyring ||
@@ -201,6 +214,7 @@ export const SmartAccountHeaderButton = ({
     }
   }, [
     address,
+    currentChainId,
     isSupportedKeyring,
     isSupportedNetwork,
     pending,

@@ -58,6 +58,7 @@ import {
 import { isInternalAccountInPermittedAccountIds } from '@metamask/chain-agnostic-permission';
 import { AccountGroupId, AccountWalletId } from '@metamask/account-api';
 import { SerializedUR } from '@metamask/eth-qr-keyring';
+import type { PostQuantumKeyMetadata } from '../../shared/lib/onedo-runtime/post-quantum';
 import { toHardwareWalletError } from '../contexts/hardware-wallets/rpcErrorUtils';
 import { HardwareWalletType } from '../contexts/hardware-wallets/types';
 import { captureException } from '../../shared/lib/local-error-log';
@@ -5527,6 +5528,80 @@ export async function getCode(address: Hex, networkClientId: string) {
   ]);
 }
 
+export async function createPostQuantumKey(
+  password: string,
+  purpose: 'account' | 'session',
+): Promise<PostQuantumKeyMetadata> {
+  return await submitRequestToBackground('createPostQuantumKey', [
+    password,
+    purpose,
+  ]);
+}
+
+export async function listPostQuantumKeys(
+  password: string,
+): Promise<PostQuantumKeyMetadata[]> {
+  return await submitRequestToBackground('listPostQuantumKeys', [password]);
+}
+
+export async function exportPostQuantumVault(
+  password: string,
+): Promise<string> {
+  return await submitRequestToBackground('exportPostQuantumVault', [password]);
+}
+
+export async function importPostQuantumVault(
+  password: string,
+  backupJson: string,
+): Promise<PostQuantumKeyMetadata[]> {
+  return await submitRequestToBackground('importPostQuantumVault', [
+    password,
+    backupJson,
+  ]);
+}
+
+export async function bindPostQuantumAccountKey(
+  password: string,
+  keyId: string,
+  address: Hex,
+): Promise<PostQuantumKeyMetadata> {
+  return await submitRequestToBackground('bindPostQuantumAccountKey', [
+    password,
+    keyId,
+    address,
+  ]);
+}
+
+export async function signWithPostQuantumKey(
+  password: string,
+  keyId: string,
+  digest: Hex,
+  options:
+    | { chainId?: number; purpose: 'session' }
+    | {
+        chainId?: number;
+        purpose: 'account';
+        walletAddress: Hex;
+        authorizationHash: Hex;
+        keyEpoch: string;
+        ecdsaSignature?: Hex;
+      },
+) {
+  return await submitRequestToBackground('signWithPostQuantumKey', [
+    password,
+    keyId,
+    digest,
+    options,
+  ]);
+}
+
+export async function removePostQuantumKey(password: string, keyId: string) {
+  return await submitRequestToBackground('removePostQuantumKey', [
+    password,
+    keyId,
+  ]);
+}
+
 export async function verifyOneDoRuntimeDeployment(
   networkClientId: string,
 ): Promise<RuntimeDeploymentStatus> {
@@ -5648,4 +5723,20 @@ export function removeDeferredDeepLink(): ThunkAction<
       logErrorWithMessage(error);
     }
   };
+}
+
+/**
+ * Confirm a pending wallet-owned payment. Password stays in the UI/background channel.
+ * @param id - The pending approval identifier.
+ * @param password - The local vault password.
+ */
+export async function approvePostQuantumPayment(
+  id: string,
+  password: string,
+): Promise<void> {
+  return submitRequestToBackground('approvePostQuantumPayment', [id, password]);
+}
+
+export async function approvePostQuantumApp(id: string, password: string) {
+  return submitRequestToBackground('approvePostQuantumApp', [id, password]);
 }

@@ -3,7 +3,10 @@ import { BigNumber } from '@ethersproject/bignumber';
 import { utils as ethersUtils } from 'ethers';
 import type { TransactionMeta } from '@metamask/transaction-controller';
 
-import { ONE_DO_7702_DELEGATE } from '../../../../shared/lib/eip7702-utils';
+import {
+  ONE_DO_7702_DELEGATE,
+  isOneDo7702UpgradeAuthorization,
+} from '../../../../shared/lib/eip7702-utils';
 import { isOneDoRuntimeAccessUpdateTransaction } from '../../../../shared/lib/onedo-runtime-access';
 import type { SignatureRequestType } from '../types/confirm';
 
@@ -1990,9 +1993,12 @@ function parseRuntimeExecutionRows(
 }
 
 const hasOneDoDelegationContext = (transaction?: TransactionMeta) =>
-  isSameAddress(transaction?.delegationAddress, ONE_DO_7702_DELEGATE) ||
+  isOneDo7702UpgradeAuthorization(
+    transaction?.delegationAddress,
+    transaction?.chainId,
+  ) ||
   transaction?.txParams?.authorizationList?.some(({ address }) =>
-    isSameAddress(address, ONE_DO_7702_DELEGATE),
+    isOneDo7702UpgradeAuthorization(address, transaction?.chainId),
   );
 
 const parseWalletNativeTransferExecution = (
@@ -2125,7 +2131,7 @@ export const getOneDoTransactionClearSigning = (
   const walletAddress = transactionSender;
   const isAccountRuntimeTarget =
     isSameAddress(targetAddress, walletAddress) ||
-    isSameAddress(targetAddress, ONE_DO_7702_DELEGATE);
+    isOneDo7702UpgradeAuthorization(targetAddress, transaction?.chainId);
   if (!isAccountRuntimeTarget) {
     return undefined;
   }

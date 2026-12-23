@@ -1,3 +1,4 @@
+import { Messenger } from '@metamask/messenger';
 import {
   OneDoRuntimeMcpController,
   controllerName,
@@ -32,11 +33,15 @@ export const OneDoRuntimeMcpInit = ({
   provider: Provider;
 }) => {
   const controller = new OneDoRuntimeMcpController({ provider });
+  const messenger = new Messenger({
+    namespace: controllerName,
+    parent: controllerMessenger,
+  });
   // These actions are intentionally local to the Runtime MCP bridge. The
   // generated root messenger action union does not include this optional
   // integration yet, so registration is kept at this narrow boundary.
   const register = (name: string, handler: RuntimeMcpActionHandler) =>
-    controllerMessenger.registerActionHandler(name as never, handler as never);
+    messenger.registerActionHandler(name as never, handler as never);
   register(
     `${controllerName}:getAccounts`,
     controller.getAccounts.bind(controller),
