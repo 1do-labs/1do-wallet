@@ -1,0 +1,27 @@
+diff --git a/src/buildtime/generator.js b/src/buildtime/generator.js
+index 8865936..9fe9711 100644
+--- a/src/buildtime/generator.js
++++ b/src/buildtime/generator.js
+@@ -6 +6 @@ const {
+-  sources: { ConcatSource },
++  sources: { ConcatSource, ReplaceSource },
+@@ -7,0 +8 @@ const {
++const { diffChars } = require('diff')
+@@ -199 +200,16 @@ exports.wrapGenerator = ({ excludes, runChecks, PROGRESS }) => {
+-          return new ConcatSource(before, source, after)
++          const mappedSource = new ReplaceSource(originalGeneratedSource)
++          let offset = 0
++          for (const change of diffChars(originalGeneratedSource.source().toString(), source)) {
++            if (change.removed) {
++              mappedSource.replace(offset, offset + change.value.length - 1, '')
++              offset += change.value.length
++            } else if (change.added) {
++              mappedSource.insert(offset, change.value)
++            } else {
++              offset += change.value.length
++            }
++          }
++          if (mappedSource.source().toString() !== source) {
++            throw Error('LavaMoatPlugin: source map edits changed transformed module source')
++          }
++          return new ConcatSource(before, mappedSource, after)

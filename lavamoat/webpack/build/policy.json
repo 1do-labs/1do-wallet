@@ -333,7 +333,8 @@
         "@lavamoat/webpack>@lavamoat/aa": true,
         "browserify>browser-resolve": true,
         "@lavamoat/webpack>lavamoat-core": true,
-        "webpack": true
+        "webpack": true,
+        "@lavamoat/webpack>diff": true
       }
     },
     "webpack-dev-server>bonjour-service>multicast-dns>dns-packet>@leichtgewicht/ip-codec": {
