@@ -332,9 +332,9 @@
         "@lavamoat/webpack>@babel/parser": true,
         "@lavamoat/webpack>@lavamoat/aa": true,
         "browserify>browser-resolve": true,
+        "@lavamoat/webpack>diff": true,
         "@lavamoat/webpack>lavamoat-core": true,
-        "webpack": true,
-        "@lavamoat/webpack>diff": true
+        "webpack": true
       }
     },
     "webpack-dev-server>bonjour-service>multicast-dns>dns-packet>@leichtgewicht/ip-codec": {
@@ -1343,6 +1343,11 @@
     "tailwindcss>didyoumean": {
       "globals": {
         "didYouMean": "write"
+      }
+    },
+    "@lavamoat/webpack>diff": {
+      "globals": {
+        "setTimeout": true
       }
     },
     "webpack-dev-server>bonjour-service>multicast-dns>dns-packet": {
@@ -3754,11 +3759,6 @@
       },
       "packages": {
         "yazl>buffer-crc32": true
-      }
-    },
-    "@lavamoat/webpack>diff": {
-      "globals": {
-        "setTimeout": true
       }
     }
   }
