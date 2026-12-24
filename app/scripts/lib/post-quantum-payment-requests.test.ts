@@ -155,3 +155,25 @@ it('rejects extra fields, unsupported chains, bearer payments and unbounded inte
     expect(() => parsePaymentRequest({ ...request, ...change })).toThrow();
   }
 });
+
+it('accepts explicit gift and bearer claim requests while retaining strict payment fields', () => {
+  const zero = '0x0000000000000000000000000000000000000000';
+  expect(
+    parsePaymentRequest({
+      ...request,
+      purpose: 'gift',
+      value: '0',
+      asset: request.to,
+    }).purpose,
+  ).toBe('gift');
+  expect(
+    parsePaymentRequest({ ...request, purpose: 'redpacket', to: zero }).to,
+  ).toBe(zero);
+  for (const change of [
+    { purpose: 'other' },
+    { purpose: 'gift', asset: zero },
+    { purpose: 'redpacket', value: '0' },
+  ]) {
+    expect(() => parsePaymentRequest({ ...request, ...change })).toThrow();
+  }
+});

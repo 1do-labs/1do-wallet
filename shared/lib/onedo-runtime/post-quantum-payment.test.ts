@@ -103,6 +103,24 @@ describe('post-quantum ERC-8112 payment authorization', () => {
   });
 });
 
+describe('NFT gift authorization', () => {
+  it('uses ERC-8114 fields for NFT gifts including token ID zero', () => {
+    const gift = buildPostQuantumPaymentAuthorization({
+      ...payment,
+      purpose: 'gift',
+      value: 0n,
+    });
+    expect(gift.typedData.domain.name).toBe('ERC8114 NFT Transfer');
+    expect(gift.typedData.primaryType).toBe('NFTTransferWithSig');
+    expect(gift.typedData.message).toHaveProperty('tokenId', 0n);
+    expect(gift.authorizationHash).toBe(hashTypedData(gift.typedData));
+    expect(gift.authorizationHash).not.toBe(
+      buildPostQuantumPaymentAuthorization({ ...payment, value: 0n })
+        .authorizationHash,
+    );
+  });
+});
+
 describe('payment state preflight', () => {
   const key = `0x${'12'.repeat(40)}` as const;
   const zero = '0x0000000000000000000000000000000000000000' as const;

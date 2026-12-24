@@ -45,16 +45,22 @@ export function PostQuantumPaymentConfirmation({
 
   const [error, setError] = useState('');
 
+  const nft = payment.purpose === 'gift';
+  const bearer = /^0x0{40}$/iu.test(payment.to);
+  const transferLabel = payment.purpose
+    ? ({ gift: 'NFT gift', redpacket: 'redpacket' } as const)[payment.purpose]
+    : 'payment';
   const rows = [
+    ['Authorization', transferLabel],
     ['Website', origin],
     ['Network', `Hegotá Devnet-0 (${payment.chainId})`],
 
     ['Paying account', payment.wallet],
-    ['Recipient', payment.to],
+    ['Recipient', bearer ? 'Anyone holding the claim link' : payment.to],
 
     ['Asset contract (zero address means ETH)', payment.asset],
 
-    ['Amount in smallest units', payment.value],
+    [nft ? 'NFT token ID' : 'Amount in smallest units', payment.value],
     ['Payment nonce', payment.nonce],
 
     [
@@ -94,7 +100,9 @@ export function PostQuantumPaymentConfirmation({
 
   return (
     <Box flexDirection={BoxFlexDirection.Column} gap={3} padding={4}>
-      <Text variant={TextVariant.HeadingSm}>Confirm post-quantum payment</Text>
+      <Text variant={TextVariant.HeadingSm}>
+        Confirm post-quantum {transferLabel}
+      </Text>
 
       {rows.map(([label, value]) => (
         <Box key={label}>
@@ -103,6 +111,14 @@ export function PostQuantumPaymentConfirmation({
         </Box>
       ))}
 
+      {bearer && (
+        <div role="alert">
+          <Text>
+            Anyone holding the claim link can receive this asset. Share it only
+            with the intended recipient.
+          </Text>
+        </div>
+      )}
       <Text>
         The website can submit this payment after signing. A signing request is
         consumed even if settlement fails.
@@ -128,7 +144,7 @@ export function PostQuantumPaymentConfirmation({
         onClick={confirm}
         data-testid="pq-payment-confirm"
       >
-        {busy ? 'Signing…' : 'Sign payment'}
+        {busy ? 'Signing…' : `Sign ${transferLabel}`}
       </Button>
     </Box>
   );

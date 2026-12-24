@@ -53,3 +53,25 @@ it('renders a far-future deadline without crashing', () => {
   );
   expect(screen.getByText(/seconds since Unix epoch/u)).toBeInTheDocument();
 });
+
+for (const purpose of ['gift', 'redpacket'] as const) {
+  it(`shows the ${purpose} type and bearer warning`, () => {
+    jest.mocked(approvePostQuantumPayment).mockClear();
+    render(
+      <PostQuantumPaymentConfirmation
+        approvalId="id"
+        origin="https://claims.example"
+        payment={{ ...payment, purpose, to: payment.asset }}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Anyone holding the claim link',
+    );
+    expect(
+      screen.getByText(
+        purpose === 'gift' ? 'NFT token ID' : 'Amount in smallest units',
+      ),
+    ).toBeInTheDocument();
+    expect(approvePostQuantumPayment).not.toHaveBeenCalled();
+  });
+}

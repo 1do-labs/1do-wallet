@@ -5,10 +5,12 @@ import {
   type PostQuantumPayment,
 } from './post-quantum-payment';
 
+export const PQ_TRANSFER_METHOD = 'onedo_signTransfer';
 export const PQ_PAYMENT_METHOD = 'onedo_signPayment';
 export const PQ_PAYMENT_APPROVAL = 'onedo_postQuantumPayment';
 
 export type PaymentRequest = {
+  purpose?: 'redpacket' | 'gift';
   chainId: number;
   wallet: Address;
   asset: Address;
@@ -64,6 +66,12 @@ export function parsePaymentRequest(input: unknown): PaymentRequest {
     'nonce',
     'deadline',
   ];
+  if ('purpose' in source) {
+    if (source.purpose !== 'gift' && source.purpose !== 'redpacket') {
+      throw new Error('invalid_transfer_purpose');
+    }
+    names.push('purpose');
+  }
   if (
     Object.keys(source).length !== names.length ||
     names.some((name) => !(name in source))
@@ -83,10 +91,13 @@ export function parsePaymentRequest(input: unknown): PaymentRequest {
     throw new Error('post_quantum_hegota_only');
   }
   buildPostQuantumPaymentAuthorization(paymentWithEpoch(request, 0n));
-  if (BigInt(request.value) === 0n || BigInt(request.deadline) === 0n) {
+  if (
+    (request.purpose !== 'gift' && BigInt(request.value) === 0n) ||
+    BigInt(request.deadline) === 0n
+  ) {
     throw new Error('payment_requires_value_and_expiry');
   }
-  if (/^0x0{40}$/iu.test(request.to)) {
+  if (!request.purpose && /^0x0{40}$/iu.test(request.to)) {
     throw new Error('payment_requires_explicit_recipient');
   }
   return request;

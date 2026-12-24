@@ -301,3 +301,12 @@ Runtime 部署验证器的可信、未部署、不可信和 RPC 不可用路径�
 - EIP-7702 工具：[shared/lib/eip7702-utils.ts](../shared/lib/eip7702-utils.ts)
 - Runtime App 注册表：[ui/components/multichain/account-overview/runtime-app-registry.ts](../ui/components/multichain/account-overview/runtime-app-registry.ts)
 - Clear Signing：[ui/pages/confirmations/utils/onedo-clear-signing.ts](../ui/pages/confirmations/utils/onedo-clear-signing.ts)
+
+
+## PQ 转账授权 RPC
+
+`onedo_signPayment` 保持 ERC-8112 定向付款语义。`onedo_signTransfer` 显式要求 purpose 为 redpacket 或 gift，用于红包或 ERC-8114 NFT 赠送。字段为 chainId、wallet、asset、to、value、nonce、deadline、purpose，全部整数使用十进制字符串。gift 的 value 表示 tokenId，允许 tokenId 为零。钱包按用途构造不同的 EIP-712 domain 和类型，并绑定 keyEpoch 生成 leanSPHINCS 摘要。
+
+确认页显示来源、链、账户、算法、授权用途、资产、收款人和金额或 tokenId。零收款地址会显示持授权者可领取的提醒。用户确认签名后，实际发送仍需单独核对 Gas 付款账户和交易。签名计数及加密备份继续由现有 PQ 密钥管理流程维护。
+
+普通 7702 继续走原来的 EIP-712 确认，不会调用 PQ RPC。相关回归覆盖转账字段、NFT tokenId 为零、nonce、有效期、来源授权及确认页。真实测试使用隔离的钱包资料目录，不影响日常浏览器钱包。

@@ -136,6 +136,7 @@ export const MESSAGE_TYPE = {
   ETH_SIGN_TYPED_DATA_V3: 'eth_signTypedData_v3',
   ETH_SIGN_TYPED_DATA_V4: 'eth_signTypedData_v4',
   GET_PROVIDER_STATE: 'metamask_getProviderState',
+  ONEDO_SIGN_TRANSFER: 'onedo_signTransfer',
   ONEDO_SIGN_PAYMENT: 'onedo_signPayment',
   ONEDO_SIGN_APP: 'onedo_signApp',
   PERSONAL_SIGN: 'personal_sign',

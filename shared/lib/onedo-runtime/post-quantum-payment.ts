@@ -17,6 +17,7 @@ import {
 
 /** ERC-8112 fields presented to the user before creating a payment signature. */
 export type PostQuantumPayment = {
+  purpose?: 'redpacket' | 'gift';
   chainId: number;
   wallet: Address;
   asset: Address;
@@ -30,6 +31,7 @@ export type PostQuantumPayment = {
 const UINT256_MAX = 2n ** 256n - 1n;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const NONCE_ABI = parseAbi([
+  'function nftTransferNonce(address asset,uint256 tokenId) view returns (uint256)',
   'function tokenTransferNonce(address asset,address to) view returns (uint256)',
 ]);
 
@@ -76,8 +78,14 @@ export async function preflightPostQuantumPayment(
           to: payment.wallet,
           data: encodeFunctionData({
             abi: NONCE_ABI,
-            functionName: 'tokenTransferNonce',
-            args: [payment.asset, payment.to],
+            functionName:
+              payment.purpose === 'gift'
+                ? 'nftTransferNonce'
+                : 'tokenTransferNonce',
+            args:
+              payment.purpose === 'gift'
+                ? [payment.asset, payment.value]
+                : [payment.asset, payment.to],
           }),
         },
         'latest',
@@ -93,7 +101,8 @@ export async function preflightPostQuantumPayment(
   }
   const nonce = decodeFunctionResult({
     abi: NONCE_ABI,
-    functionName: 'tokenTransferNonce',
+    functionName:
+      payment.purpose === 'gift' ? 'nftTransferNonce' : 'tokenTransferNonce',
     data: nonceResult as Hex,
   });
   if (nonce !== payment.nonce) {
@@ -108,7 +117,7 @@ export async function preflightPostQuantumPayment(
   ) {
     throw new Error('post_quantum_payment_invalid_block');
   }
-  if (payment.deadline !== 0n && BigInt(block.timestamp) > payment.deadline) {
+  if (payment.deadline !== 0n && BigInt(block.timestamp) >= payment.deadline) {
     throw new Error('post_quantum_payment_expired');
   }
   if (
@@ -151,30 +160,37 @@ export function buildPostQuantumPaymentAuthorization(
       throw new Error('invalid_payment_integer');
     }
   }
+  if (
+    payment.purpose === 'gift' &&
+    payment.asset.toLowerCase() === ZERO_ADDRESS
+  ) {
+    throw new Error('invalid_nft_asset');
+  }
+  const nft = payment.purpose === 'gift';
   const wallet = getAddress(payment.wallet);
   const typedData = {
     domain: {
-      name: 'ERC8112 Token Transfer',
+      name: nft ? 'ERC8114 NFT Transfer' : 'ERC8112 Token Transfer',
       version: '1',
       chainId: payment.chainId,
       verifyingContract: wallet,
     },
     types: {
-      TokenTransferWithSig: [
+      [nft ? 'NFTTransferWithSig' : 'TokenTransferWithSig']: [
         { name: 'wallet', type: 'address' },
         { name: 'asset', type: 'address' },
         { name: 'to', type: 'address' },
-        { name: 'value', type: 'uint256' },
+        { name: nft ? 'tokenId' : 'value', type: 'uint256' },
         { name: 'nonce', type: 'uint256' },
         { name: 'deadline', type: 'uint256' },
       ],
     },
-    primaryType: 'TokenTransferWithSig',
+    primaryType: nft ? 'NFTTransferWithSig' : 'TokenTransferWithSig',
     message: {
       wallet,
       asset: getAddress(payment.asset),
       to: getAddress(payment.to),
-      value: payment.value,
+      [nft ? 'tokenId' : 'value']: payment.value,
       nonce: payment.nonce,
       deadline: payment.deadline,
     },
