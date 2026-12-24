@@ -25,3 +25,8 @@ index 8865936..9fe9711 100644
 +            throw Error('LavaMoatPlugin: source map edits changed transformed module source')
 +          }
 +          return new ConcatSource(before, mappedSource, after)
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -51,0 +52 @@
++    "diff": "8.0.2",

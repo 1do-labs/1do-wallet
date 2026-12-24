@@ -3755,6 +3755,11 @@
       "packages": {
         "yazl>buffer-crc32": true
       }
+    },
+    "@lavamoat/webpack>diff": {
+      "globals": {
+        "setTimeout": true
+      }
     }
   }
 }
