@@ -91,9 +91,8 @@ export function getMinimizers() {
   const TerserPlugin: typeof TerserPluginType = require('terser-webpack-plugin');
   return [
     new TerserPlugin({
-      // use SWC to minify (about 7x faster than Terser)
-      minify: TerserPlugin.swcMinify,
-      // TerserPlugin passes this option to SWC, which does not accept it.
+      // Terser preserves mappings for inlined error constructors across chunks.
+      minify: TerserPlugin.terserMinify,
       extractComments: false,
       // do not minify snow.
       exclude: /snow\.prod/u,

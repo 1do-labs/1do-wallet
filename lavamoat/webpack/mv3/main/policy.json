@@ -1004,7 +1004,7 @@
         "@metamask/scure-bip39": true,
         "@metamask/utils": true,
         "viem>@scure/bip32>@noble/curves": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/utils>@scure/base": true
       }
     },
@@ -1263,7 +1263,7 @@
       },
       "packages": {
         "@metamask/superstruct": true,
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/utils>@scure/base": true,
         "buffer": true,
         "nock>debug": true,
@@ -1293,7 +1293,7 @@
     },
     "viem>@scure/bip32>@noble/curves": {
       "packages": {
-        "viem>@noble/hashes": true
+        "@noble/hashes": true
       }
     },
     "@ethereumjs/tx>@ethereumjs/util>ethereum-cryptography>@noble/curves": {
@@ -1326,6 +1326,13 @@
       },
       "packages": {
         "@metamask/eth-sig-util>ethereum-cryptography>@noble/hashes": true
+      }
+    },
+    "@noble/hashes": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true,
+        "crypto": true
       }
     },
     "@metamask/scure-bip39>@noble/hashes": {
@@ -1366,13 +1373,6 @@
     "@metamask/eth-ledger-bridge-keyring>@metamask/keyring-sdk>ethereum-cryptography>@noble/hashes": {
       "globals": {
         "TextEncoder": true
-      }
-    },
-    "viem>@noble/hashes": {
-      "globals": {
-        "TextDecoder": true,
-        "TextEncoder": true,
-        "crypto": true
       }
     },
     "@popperjs/core": {
@@ -1539,7 +1539,7 @@
         "console.log": true
       },
       "packages": {
-        "viem>@noble/hashes": true,
+        "@noble/hashes": true,
         "@metamask/controller-utils>@spruceid/siwe-parser>apg-js": true
       }
     },
@@ -2372,7 +2372,7 @@
       },
       "packages": {
         "ethereum-cryptography>@noble/curves": true,
-        "viem>@noble/hashes": true
+        "@noble/hashes": true
       }
     },
     "@ethereumjs/tx>ethereum-cryptography": {
@@ -4152,6 +4152,16 @@
       "globals": {
         "crypto": true,
         "msCrypto": true
+      }
+    },
+    "viem": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true
+      },
+      "packages": {
+        "@noble/hashes": true,
+        "viem>abitype": true
       }
     },
     "web-vitals": {

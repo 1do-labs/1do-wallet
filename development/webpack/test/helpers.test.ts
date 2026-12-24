@@ -18,6 +18,16 @@ describe('./utils/helpers.ts', () => {
     assert.strictEqual(nothing, undefined);
   });
 
+  it('uses Terser to preserve source maps during minification', () => {
+    const TerserPlugin = require('terser-webpack-plugin');
+    const [minimizer] = helpers.getMinimizers();
+    assert.strictEqual(
+      minimizer.options.minimizer.implementation,
+      TerserPlugin.terserMinify,
+    );
+    assert.strictEqual(minimizer.options.extractComments, false);
+  });
+
   describe('logStats', () => {
     const getStatsMock = (
       stats: 'normal' | 'none',

@@ -302,7 +302,6 @@ Runtime 部署验证器的可信、未部署、不可信和 RPC 不可用路径�
 - Runtime App 注册表：[ui/components/multichain/account-overview/runtime-app-registry.ts](../ui/components/multichain/account-overview/runtime-app-registry.ts)
 - Clear Signing：[ui/pages/confirmations/utils/onedo-clear-signing.ts](../ui/pages/confirmations/utils/onedo-clear-signing.ts)
 
-
 ## PQ 转账授权 RPC
 
 `onedo_signPayment` 保持 ERC-8112 定向付款语义。`onedo_signTransfer` 显式要求 purpose 为 redpacket 或 gift，用于红包或 ERC-8114 NFT 赠送。字段为 chainId、wallet、asset、to、value、nonce、deadline、purpose，全部整数使用十进制字符串。gift 的 value 表示 tokenId，允许 tokenId 为零。钱包按用途构造不同的 EIP-712 domain 和类型，并绑定 keyEpoch 生成 leanSPHINCS 摘要。
