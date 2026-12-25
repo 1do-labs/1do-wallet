@@ -197,6 +197,83 @@ function managementAction(app: Address, data: Hex) {
   }
   return rows;
 }
+
+/**
+ * Describe canonical management calldata using the same schemas as signing.
+ * @param app - Pinned Hegota application address.
+ * @param data - Exact inner application calldata.
+ * @param wallet - Account whose order is being cancelled.
+ */
+export function managementApprovalRows(
+  app: Address,
+  data: Hex,
+  wallet: Address,
+) {
+  const validated = managementAction(app, data);
+  const target = PQ_MANAGED_APPS.find((item) => item.address === app);
+  if (!target) {
+    throw new Error('unsupported_app_deployment');
+  }
+  const { functionName, args } = decodeFunctionData({ abi: target.abi, data });
+  if (functionName === 'resetWill') {
+    return [
+      ['Application', target.name],
+      ['Action', 'Reset Will'],
+      [
+        'Effect',
+        'Invalidate every plan for the current Will version, including plans not stored by 1Do. This does not transfer assets.',
+      ],
+    ];
+  }
+  if (!functionName.startsWith('cancelSigned')) {
+    return validated;
+  }
+  const primaryType = functionName.slice('cancelSigned'.length);
+  const schema = schemas[primaryType];
+  const message = object(args?.[0]);
+  const orderHash = hashTypedData({
+    domain: {
+      name: schema.name,
+      version: '1',
+      chainId: HEGOTA_CHAIN_ID,
+      verifyingContract: wallet,
+    },
+    types: { [primaryType]: schema.fields },
+    primaryType,
+    message,
+  });
+  const labels: Record<string, string> = {
+    tokenIn: 'Sell token',
+    tokenOut: 'Receive token',
+    amountIn: 'Sell amount (smallest units)',
+    amountOut: 'Receive amount (smallest units)',
+    erc20: 'Token address',
+    tokenAmount: 'Token amount (smallest units)',
+    nativeAmount: 'ETH amount (wei)',
+    nft: 'NFT collection',
+    tokenId: 'Token ID',
+    giveNft: 'Sell NFT collection',
+    giveTokenId: 'Sell token ID',
+    wantNft: 'Receive NFT collection',
+    wantTokenId: 'Receive token ID',
+    expiry: 'Order expiry (Unix seconds)',
+    nonce: 'Order nonce',
+  };
+  return [
+    ['Application', target.name],
+    ['Action', 'Cancel order'],
+    ['Order type', primaryType],
+    ['Order hash', orderHash],
+    ...Object.entries(message).map(([name, value]) => [
+      labels[name] ?? name,
+      String(value),
+    ]),
+    [
+      'Effect',
+      'Cancel this order without transferring assets. Other orders remain unchanged.',
+    ],
+  ];
+}
 function buyerAction(app: Address, data: Hex) {
   const target = PQ_BUYER_APPS.find((item) => item.address === app);
   if (!target) {
@@ -699,7 +776,7 @@ export function appApprovalRows(request: PostQuantumAppApproval): string[][] {
   } else if (request.kind === 'manage-app') {
     rows.push(
       ['Application address', request.app],
-      ...managementAction(request.app, request.data),
+      ...managementApprovalRows(request.app, request.data, request.wallet),
       ['Expires at', request.deadline],
     );
   } else if (request.kind === 'buyer-execution') {

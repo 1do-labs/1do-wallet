@@ -8,6 +8,8 @@ import {
   isOneDo7702UpgradeAuthorization,
 } from '../../../../shared/lib/eip7702-utils';
 import { isOneDoRuntimeAccessUpdateTransaction } from '../../../../shared/lib/onedo-runtime-access';
+import { managementApprovalRows } from '../../../../shared/lib/onedo-runtime/post-quantum-app-rpc';
+import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import type { SignatureRequestType } from '../types/confirm';
 
 export { ONE_DO_7702_DELEGATE };
@@ -541,6 +543,7 @@ const getExecuteWithSigContextRows = (
   typedData: ExecuteWithSigTypedDataPayload,
   message: Record<string, unknown>,
 ): {
+  title?: string;
   rows: OneDoClearSigningRow[];
   advancedRows?: OneDoClearSigningRow[];
   warning?: string;
@@ -555,7 +558,7 @@ const getExecuteWithSigContextRows = (
   }
 
   if (
-    isAddress(call.target) &&
+    !isAddress(call.target) ||
     !isSameAddress(call.target, message.target as string)
   ) {
     return {
@@ -575,13 +578,73 @@ const getExecuteWithSigContextRows = (
   }
 
   if (
-    call.value !== undefined &&
+    call.value === undefined ||
     formatValue(call.value) !== formatValue(message.value)
   ) {
     return {
       rows: [],
       warning:
         'Provided call data context value does not match the signed native value.',
+    };
+  }
+
+  // Business labels are derived only from a canonical self-call preimage.
+  // Metadata supplied alongside EIP-712 is never trusted as an intent label.
+  if (
+    Number(typedData.domain?.chainId) === HEGOTA_CHAIN_ID &&
+    isSameAddress(message.wallet as string, message.target as string) &&
+    formatValue(message.value) === '0'
+  ) {
+    try {
+      const parsed = ACCOUNT_RUNTIME_INTERFACE.parseTransaction({
+        data: call.data,
+      });
+      const canonical = isSameHex(
+        ACCOUNT_RUNTIME_INTERFACE.encodeFunctionData(parsed.name, parsed.args),
+        call.data,
+      );
+      if (!canonical) {
+        throw new Error('Noncanonical Runtime call');
+      }
+      if (parsed.name !== 'executeRuntimeApp') {
+        const existing = parseRuntimeExecutionRows(
+          call.data,
+          message.wallet as string,
+        );
+        if (existing) {
+          return {
+            rows: withoutRows(existing.rows, ['Wallet']),
+            advancedRows: existing.advancedRows,
+            warning: existing.warning,
+          };
+        }
+      }
+      if (parsed.name === 'executeRuntimeApp' && canonical) {
+        const app = parsed.args.app as `0x${string}`;
+        const inner = parsed.args.data as `0x${string}`;
+        const rows = managementApprovalRows(
+          app,
+          inner,
+          message.wallet as `0x${string}`,
+        );
+        const action = rows.find(([label]) => label === 'Action')?.[1];
+        const titles: Record<string, string> = {
+          'Reset Will': 'Reset Will on 1Do',
+          'Cancel order': 'Cancel order on 1Do',
+        };
+        return {
+          title: action ? titles[action] : undefined,
+          rows: rows.map(([label, value]) => row(label, value)),
+          advancedRows: [addressRow('App logic', app)],
+        };
+      }
+    } catch {
+      // Unknown or noncanonical calldata keeps the generic warning below.
+    }
+    return {
+      rows: [],
+      warning:
+        'The wallet cannot decode this management call as a supported 1Do action. Check the target and call data hash.',
     };
   }
 
@@ -593,14 +656,21 @@ const getExecuteWithSigContextRows = (
         warning?: string;
       }
     | undefined;
-  if (isAddress(message.wallet) && isAddress(message.target)) {
-    runtimeRows = parseRuntimeExecutionRows(call.data, message.wallet);
+  if (isSameAddress(message.wallet as string, message.target as string)) {
+    runtimeRows = parseRuntimeExecutionRows(
+      call.data,
+      message.wallet as string,
+    );
   }
 
   return {
     rows: withoutRows(runtimeRows?.rows, ['Wallet']),
     advancedRows: runtimeRows?.advancedRows,
-    warning: runtimeRows?.warning,
+    warning:
+      runtimeRows?.warning ??
+      (runtimeRows
+        ? undefined
+        : 'The wallet cannot identify the underlying action from this call data.'),
   };
 };
 
@@ -1016,7 +1086,11 @@ export const getOneDoTypedDataClearSigning = (
         { path: 'dataHash', type: 'bytes32' },
         { path: 'nonce' },
         { path: 'deadline' },
-      ])
+      ]) ||
+      !isSameAddress(
+        message.wallet as string,
+        domain.verifyingContract as string,
+      )
     ) {
       return undefined;
     }
@@ -1025,7 +1099,7 @@ export const getOneDoTypedDataClearSigning = (
 
     return withDescriptor(
       {
-        title: '1Do signed execution',
+        title: context.title ?? '1Do signed execution',
         subtitle: 'ERC-7730 clear signing',
         rows: [
           addressRow('Wallet', message.wallet),
@@ -1034,7 +1108,11 @@ export const getOneDoTypedDataClearSigning = (
           dateRow('Deadline', message.deadline),
           ...context.rows,
         ],
-        advancedRows: context.advancedRows,
+        advancedRows: [
+          row('Execution nonce', message.nonce),
+          row('Call data hash', message.dataHash),
+          ...(context.advancedRows ?? []),
+        ],
         warning: context.warning,
       },
       DESCRIPTORS.executeWithSig,

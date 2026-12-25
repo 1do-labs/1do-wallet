@@ -55,9 +55,9 @@ describe('LavaMoat transformed module source maps', () => {
         });
         assert.equal(position.source, 'fixture.js');
         assert.equal(position.line, 2);
-        assert.ok(
-          consumer.sourceContentFor('fixture.js').includes('new Error'),
-        );
+        const content = consumer.sourceContentFor('fixture.js');
+        assert.ok(content, 'transformed modules retain their source content');
+        assert.ok(content.includes('new Error'));
       } finally {
         consumer.destroy();
       }

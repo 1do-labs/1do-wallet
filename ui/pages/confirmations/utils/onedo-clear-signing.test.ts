@@ -6,6 +6,7 @@ import {
 } from '@metamask/transaction-controller';
 
 import type { SignatureRequestType } from '../types/confirm';
+import managementVectors from '../../../../shared/lib/onedo-runtime/runtime-management-vectors.json';
 import {
   DESCRIPTORS,
   getTrustedOneDoClearSigningDescriptor,
@@ -80,6 +81,141 @@ const flashmanInterface = new Interface([
 ]);
 
 describe('1Do clear signing utilities', () => {
+  const managementConfirmation = (payload: unknown) =>
+    ({
+      msgParams: { from: WALLET_ADDRESS, data: JSON.stringify(payload) },
+    }) as SignatureRequestType;
+
+  it('preserves the existing token-pull summary on Hegota', () => {
+    const vector = managementVectors[0];
+    const data = accountRuntimeInterface.encodeFunctionData(
+      'executeWithTokenPull',
+      [MAKER_WALLET_ADDRESS, '0x', TOKEN_IN_ADDRESS, 1000],
+    );
+    const info = getOneDoTypedDataClearSigning(
+      managementConfirmation({
+        ...vector,
+        message: { ...vector.message, dataHash: ethersUtils.keccak256(data) },
+        clearSigningContext: {
+          call: { ...vector.clearSigningContext.call, data },
+        },
+      }),
+    );
+    expect(info?.rows).toContainEqual(
+      expect.objectContaining({
+        label: 'Seller',
+        value: MAKER_WALLET_ADDRESS,
+      }),
+    );
+    expect(info?.advancedRows).toContainEqual(
+      expect.objectContaining({
+        label: 'Max token pull',
+        value: '1000 raw units',
+      }),
+    );
+  });
+
+  for (const vector of managementVectors) {
+    it(`displays verified ${vector.name} intent for an ordinary account`, () => {
+      const result = getOneDoTypedDataClearSigning(
+        managementConfirmation(vector),
+      );
+      expect(result?.warning).toBeUndefined();
+      expect(result?.title).toBe(
+        vector.name === 'resetWill'
+          ? 'Reset Will on 1Do'
+          : 'Cancel order on 1Do',
+      );
+      expect(result?.rows).toContainEqual(
+        expect.objectContaining({
+          label: 'Action',
+          value: vector.name === 'resetWill' ? 'Reset Will' : 'Cancel order',
+        }),
+      );
+      expect(result?.rows).toContainEqual(
+        expect.objectContaining({
+          label: 'Effect',
+          value: expect.stringContaining(
+            vector.name === 'resetWill' ? 'every plan' : 'without transferring',
+          ),
+        }),
+      );
+      if (vector.orderHash) {
+        expect(result?.rows).toContainEqual(
+          expect.objectContaining({
+            label: 'Order hash',
+            value: vector.orderHash,
+          }),
+        );
+      }
+      expect(result?.advancedRows).toContainEqual(
+        expect.objectContaining({ label: 'Execution nonce', value: '9' }),
+      );
+    });
+  }
+
+  it('keeps business labels hidden when calldata context is missing or mismatched', () => {
+    const vector = managementVectors[0];
+    for (const context of [
+      undefined,
+      { call: { ...vector.clearSigningContext.call, data: '0x1234' } },
+      {
+        call: {
+          ...vector.clearSigningContext.call,
+          target: MAKER_WALLET_ADDRESS,
+        },
+      },
+      { call: { ...vector.clearSigningContext.call, value: '1' } },
+      { call: { data: vector.clearSigningContext.call.data } },
+    ]) {
+      const info = getOneDoTypedDataClearSigning(
+        managementConfirmation({ ...vector, clearSigningContext: context }),
+      );
+      expect(info?.warning).toBeTruthy();
+      expect(info?.rows.some(({ label }) => label === 'Action')).toBe(false);
+    }
+  });
+
+  it('does not label an external target, wrong chain or noncanonical calldata as a management action', () => {
+    const vector = managementVectors[0];
+    for (const payload of [
+      { ...vector, domain: { ...vector.domain, chainId: 1 } },
+      {
+        ...vector,
+        message: { ...vector.message, target: MAKER_WALLET_ADDRESS },
+        clearSigningContext: {
+          call: {
+            ...vector.clearSigningContext.call,
+            target: MAKER_WALLET_ADDRESS,
+          },
+        },
+      },
+      ...['0x1234', `${vector.clearSigningContext.call.data}00`].map(
+        (data) => ({
+          ...vector,
+          message: { ...vector.message, dataHash: ethersUtils.keccak256(data) },
+          clearSigningContext: {
+            call: { ...vector.clearSigningContext.call, data },
+          },
+        }),
+      ),
+    ]) {
+      const info = getOneDoTypedDataClearSigning(
+        managementConfirmation(payload),
+      );
+      expect(info?.warning).toBeTruthy();
+      expect(info?.rows.some(({ label }) => label === 'Action')).toBe(false);
+    }
+    expect(
+      getOneDoTypedDataClearSigning(
+        managementConfirmation({
+          ...vector,
+          message: { ...vector.message, wallet: MAKER_WALLET_ADDRESS },
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
   for (const vector of walletNativeTransferVectors) {
     it(`matches the ${vector.primaryType} protocol vector and clear signing view`, () => {
       const digestTypes = Object.fromEntries(

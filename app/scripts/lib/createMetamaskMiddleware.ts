@@ -11,6 +11,7 @@ import {
   type GetPendingNonce,
   type GetPendingTransactionByHash,
 } from './middleware/pending';
+import { createOneDoWalletMiddleware } from './middleware/onedo-clear-signing';
 
 type Options = Parameters<typeof createWalletMiddleware>[0] & {
   version: string;
@@ -39,7 +40,7 @@ export default function createMetamaskMiddleware({
         web3_clientVersion: `1Do/v${version}`,
       }),
       /* eslint-enable @typescript-eslint/naming-convention */
-      createWalletMiddleware({
+      createOneDoWalletMiddleware({
         getAccounts,
         processTransaction,
         processTypedMessage,

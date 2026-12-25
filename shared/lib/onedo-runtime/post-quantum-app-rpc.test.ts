@@ -5,13 +5,41 @@ import {
   it as itApp,
 } from '@jest/globals';
 import { encodeFunctionData, parseAbi } from 'viem';
+import managementVectors from './runtime-management-vectors.json';
 import {
   PQ_MANAGED_APPS,
   PQ_BUYER_APPS,
   appApprovalRows,
   appRequestDigest,
   parseAppRequest,
+  managementApprovalRows,
 } from './post-quantum-app-rpc';
+
+describeApp('management clear signing', () => {
+  for (const vector of managementVectors) {
+    itApp(`displays the same ${vector.name} intent for a PQ account`, () => {
+      const rows = managementApprovalRows(
+        vector.app as `0x${string}`,
+        vector.inner as `0x${string}`,
+        vector.message.wallet as `0x${string}`,
+      );
+      expectApp(rows).toContainEqual([
+        'Action',
+        vector.name === 'resetWill' ? 'Reset Will' : 'Cancel order',
+      ]);
+      expectApp(rows.filter(([label]) => label === 'Order hash')).toStrictEqual(
+        vector.orderHash ? [['Order hash', vector.orderHash]] : [],
+      );
+      expectApp(() =>
+        managementApprovalRows(
+          vector.app as `0x${string}`,
+          `${vector.inner}00` as `0x${string}`,
+          vector.message.wallet as `0x${string}`,
+        ),
+      ).toThrow('invalid_management_data');
+    });
+  }
+});
 
 const appRequest = {
   kind: 'app',
@@ -75,7 +103,7 @@ describeApp('structured PQ application request', () => {
       const parsed = parseAppRequest(input);
       expectApp(
         appApprovalRows({ ...parsed, keyEpoch: '0', accountPublicKey: '0xab' }),
-      ).toContainEqual(['nonce', '4']);
+      ).toContainEqual(['Order nonce', '4']);
       expectApp(() => parseAppRequest({ ...input, data: `${data}00` })).toThrow(
         Error,
       );

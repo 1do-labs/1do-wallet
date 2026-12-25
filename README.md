@@ -2,38 +2,25 @@
 
 1Do Wallet 是 1Do Runtime 的浏览器钱包实现，支持 ERC-7702 账户激活、Runtime App 授权和钱包签名确认。
 
-## Runtime MCP 新手接入
+## 钱包与 MCP 接入
 
-想让钱包 Agent 使用 1Do Runtime，请先阅读 Core 仓库的
-[Runtime MCP Agent 接入指南](https://github.com/1do-labs/1do-core/blob/main/docs/runtime-mcp-agent-setup.zh.md)。
+1Do Wallet 支持普通 ERC-7702 账户与独立 leanSPHINCS 抗量子账户共存。普通账户使用 ECDSA，抗量子账户通过钱包专用 RPC 签名，由账户 ERC-1271 验证。两类账户分别管理密钥和授权。
 
-Runtime MCP 可以连接任意兼容 EIP-1193、EIP-712 和相应 Runtime 接口的外部钱包 MCP，不限定 1Do Wallet。上层 Agent 同时调用钱包 MCP 和 1Do Runtime MCP：钱包 MCP 负责账户、签名、确认和广播，Runtime MCP 负责 Runtime 状态、ERC-7702 准备、Faucet、App 和 Relayer。
+用户只需安装一个 [evm-wallet-agent](https://github.com/1do-labs/evm-wallet-agent) MCP，并设置 `EVM_WALLET_RUNTIMES=1do` 启用可选适配器。旧云端 MCP 已退役，不需要注册第二个入口。默认的通用 EVM 钱包能力仍可独立使用。
 
-### 新人测试流程
+1. 使用 Node.js 24、Corepack 和仓库指定的 Yarn 版本构建测试扩展。
+2. 在独立浏览器资料中安装扩展，使用专用测试钱包。
+3. 1Do 适配器只在 Hegotá Devnet-0 测试，链 ID 为 `705632405`。准备少量测试 ETH。
+4. 调用 `onedo_runtime_status` 检查账户，再使用 `*_prepare` 预览和 `*_request` 获取本机确认链接。
+5. 在钱包中核对账户、链、资产、金额、授权有效期和业务用途，签名与发送交易分别确认。
+6. 以成功回执及业务数据库同步结果判断完成。同步失败时保留交易哈希，重试同步，避免重复付款。
+7. 抗量子签名后导出最新加密备份。备份和解锁密码不交给网页或模型。
 
-正常使用时只需在 Agent 的 MCP 设置中添加 Runtime MCP 地址；curl、JSON-RPC
-和 session 调试命令只用于开发者排查连接问题。
+普通外部钱包可以通过 EIP-1193 与 EIP-712 参与相应流程。抗量子签名还需实现对应 RPC、密钥管理及确认页面，仅使用同一种算法并不保证钱包互通。实验性同地址 PQ 委托仍保留原 EOA 权限，尚未开放 MCP 钱包写入。
 
-1. 使用 Node.js 24 和本仓库构建 1Do Wallet：`yarn install && yarn build:test`。
-2. 在浏览器中安装测试构建，并连接测试钱包。
-3. 切换到 Sepolia，先领取少量测试 ETH 作为 Gas。
-4. 在同一个上层 Agent 中添加钱包 MCP 和 1Do Runtime MCP。
-5. 让 Agent 调用 `wallet.get_account`、`wallet.get_code` 和 `runtime_app.list` 检查会话。
-6. 让 Agent 调用 `testnet.faucet.list_assets`、`testnet.faucet.check_eligibility` 和 `testnet.faucet.claim`；交易由钱包 MCP 确认并广播。
-7. 未激活时调用 `wallet.prepare_7702_authorization` 或 `activation.prepare`，交给钱包 MCP 签名，再调用 `activation.verify` 或 `relayer.submit`。
-8. 对 Runtime App 调用对应的 `prepare`、`verify` 和 `submit` 工具，逐笔确认钱包展示的目标、资产、金额、nonce 和 chain ID。
+接入与工具说明见 [单入口指南](https://github.com/1do-labs/1do-core/blob/main/docs/runtime-mcp-getting-started.zh.md)。可重复的钱包验收、隔离配置和加密备份要求见 [钱包验收指南](https://github.com/1do-labs/1do-core/blob/main/docs/wallet-acceptance.md)。实际交易范围及限制见 [验证记录](https://github.com/1do-labs/1do-core/blob/main/docs/wallet-chain-closure.md)。闪电贷保留为固定测试辅助合约的演示功能。
 
-1Do Runtime MCP 不接收私钥，也不会代替钱包 MCP 签名。测试网 Faucet 只支持固定部署地址和固定额度，不能用于主网资产或任意 mint。
-
-1Do Wallet 网站：[1do.io](https://www.1do.io/)。Runtime MCP 的完整工具清单、云端 HTTP 配置和测试网流程见上面的接入指南。
-
-Windows 开发和 Chrome Playwright 验证请参考 Core 仓库的
-[Windows 开发与验证流程](https://github.com/1do-labs/1do-core/blob/main/docs/windows-development.zh.md)。
-
-1Do Wallet 支持 Firefox、Google Chrome 和 Chromium 浏览器。开发 Runtime MCP 或钱包集成时，请以
-[1Do Runtime MCP 接入指南](https://github.com/1do-labs/1do-core/blob/main/docs/runtime-mcp-getting-started.zh.md) 为准。
-
-本仓库沿用了部分 MetaMask Extension 的开发工具和目录结构；产品行为、1Do Runtime 协议和发布配置以 1Do 文档及当前代码为准。
+1Do Wallet 支持 Firefox、Google Chrome 和 Chromium。本仓库沿用部分 MetaMask Extension 开发工具和目录结构，产品行为、Runtime 协议和发布配置以当前 1Do 文档及代码为准。
 
 ## GitHub Codespaces quickstart
 
