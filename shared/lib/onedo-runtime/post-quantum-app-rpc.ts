@@ -13,9 +13,9 @@ import { HEGOTA_CHAIN_ID } from './post-quantum';
 export const PQ_APP_METHOD = 'onedo_signApp';
 export const PQ_APP_APPROVAL = 'onedo_postQuantumApp';
 export const PQ_SESSION_APP_DEPLOYMENT = {
-  address: '0x0feB1C5FB425FD84215ee62DA0740A6e188F8551',
+  address: '0xB94945c3e55421723434DB3c3a7B8bBAe688B99c',
   codeHash:
-    '0x594cc95586f12bfb152e896d9ca109ec9faf952c6560a8169530666fcf3ec682',
+    '0x85a23a0ddf119d67a1fc083496ef4b45a224ac4075379479690dcf055f880867',
 } as const;
 type Field = { name: string; type: string };
 const fields = (...values: string[]): Field[] =>

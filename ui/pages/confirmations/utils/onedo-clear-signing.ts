@@ -8,7 +8,10 @@ import {
   isOneDo7702UpgradeAuthorization,
 } from '../../../../shared/lib/eip7702-utils';
 import { isOneDoRuntimeAccessUpdateTransaction } from '../../../../shared/lib/onedo-runtime-access';
-import { managementApprovalRows } from '../../../../shared/lib/onedo-runtime/post-quantum-app-rpc';
+import {
+  managementApprovalRows,
+  PQ_SESSION_APP_DEPLOYMENT,
+} from '../../../../shared/lib/onedo-runtime/post-quantum-app-rpc';
 import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import type { SignatureRequestType } from '../types/confirm';
 
@@ -342,12 +345,18 @@ const normalizeAddress = (value?: unknown) =>
 const isZeroAddress = (value?: unknown) =>
   isAddress(value) && isSameAddress(value, ZERO_ADDRESS);
 
-const appNameForAddress = (address?: unknown) => {
+const appNameForAddress = (address: unknown, chainId?: number) => {
   const normalized = normalizeAddress(address);
   if (!normalized) {
     return undefined;
   }
 
+  if (
+    chainId === HEGOTA_CHAIN_ID &&
+    normalized === PQ_SESSION_APP_DEPLOYMENT.address.toLowerCase()
+  ) {
+    return 'Session Pay';
+  }
   return RUNTIME_APPS[normalized]?.name;
 };
 
@@ -1274,6 +1283,7 @@ type RuntimeAccessUpdate = {
 
 const parseRuntimeAccessUpdate = (
   data?: string,
+  chainId?: number,
 ): RuntimeAccessUpdate | undefined => {
   if (!data) {
     return undefined;
@@ -1286,7 +1296,7 @@ const parseRuntimeAccessUpdate = (
     }
 
     const appAddress = parsed.args.app as string;
-    const appName = appNameForAddress(appAddress);
+    const appName = appNameForAddress(appAddress, chainId);
     if (!appName) {
       return undefined;
     }
@@ -1857,8 +1867,12 @@ const getFlashmanCallRows = (data: string) => {
   return undefined;
 };
 
-const getRuntimeAppCallRows = (appAddress: string, data: string) => {
-  const appName = appNameForAddress(appAddress);
+const getRuntimeAppCallRows = (
+  appAddress: string,
+  data: string,
+  chainId?: number,
+) => {
+  const appName = appNameForAddress(appAddress, chainId);
 
   if (appName === 'Dex') {
     return getDexCallRows(data);
@@ -1871,6 +1885,14 @@ const getRuntimeAppCallRows = (appAddress: string, data: string) => {
   if (appName === 'Session Pay') {
     try {
       const parsed = SESSIONPAY_INTERFACE.parseTransaction({ data });
+      if (
+        !isSameHex(
+          SESSIONPAY_INTERFACE.encodeFunctionData(parsed.name, parsed.args),
+          data,
+        )
+      ) {
+        return undefined;
+      }
       if (parsed.name === 'settle') {
         return {
           action: 'Settle Session Pay session',
@@ -1957,6 +1979,7 @@ const getRuntimeAppCallRows = (appAddress: string, data: string) => {
 function parseRuntimeExecutionRows(
   data: string,
   walletAddress: string,
+  chainId?: number,
 ):
   | {
       title: string;
@@ -1971,16 +1994,19 @@ function parseRuntimeExecutionRows(
     if (parsed.name === 'executeRuntimeApp') {
       const appAddress = parsed.args.app as string;
       const appData = parsed.args.data as string;
-      const appCall = getRuntimeAppCallRows(appAddress, appData);
+      const appCall = getRuntimeAppCallRows(appAddress, appData, chainId);
       const runtimeTitle =
         appCall?.action ??
-        `Execute ${appNameForAddress(appAddress) ?? '1Do runtime app'}`;
+        `Execute ${appNameForAddress(appAddress, chainId) ?? '1Do runtime app'}`;
 
       return {
         title: runtimeTitle,
         rows: [addressRow('Wallet', walletAddress), ...(appCall?.rows ?? [])],
         advancedRows: [
-          row('App', appNameForAddress(appAddress) ?? 'Unknown 1Do app'),
+          row(
+            'App',
+            appNameForAddress(appAddress, chainId) ?? 'Unknown 1Do app',
+          ),
           addressRow('App logic', appAddress),
           hashRow('App calldata hash', appData),
           ...(appCall?.advancedRows ?? []),
@@ -1994,7 +2020,7 @@ function parseRuntimeExecutionRows(
     if (parsed.name === 'executeWithTokenPull') {
       const target = parsed.args.target as string;
       const targetData = parsed.args.data as string;
-      const nested = parseRuntimeExecutionRows(targetData, target);
+      const nested = parseRuntimeExecutionRows(targetData, target, chainId);
 
       return {
         title: nested?.title ?? 'Execute 1Do call with token pull',
@@ -2020,7 +2046,7 @@ function parseRuntimeExecutionRows(
     if (parsed.name === 'executeWithNftPull') {
       const target = parsed.args.target as string;
       const targetData = parsed.args.data as string;
-      const nested = parseRuntimeExecutionRows(targetData, target);
+      const nested = parseRuntimeExecutionRows(targetData, target, chainId);
 
       return {
         title: nested?.title ?? 'Execute 1Do call with NFT pull',
@@ -2045,7 +2071,11 @@ function parseRuntimeExecutionRows(
         value: BigNumber;
         data: string;
       };
-      const nested = parseRuntimeExecutionRows(call.data, walletAddress);
+      const nested = parseRuntimeExecutionRows(
+        call.data,
+        walletAddress,
+        chainId,
+      );
 
       return {
         title: nested?.title ?? 'Execute signed 1Do call',
@@ -2222,7 +2252,10 @@ export const getOneDoTransactionClearSigning = (
     return undefined;
   }
 
-  const rootUpdate = parseRuntimeAccessUpdate(transaction.txParams.data);
+  const rootUpdate = parseRuntimeAccessUpdate(
+    transaction.txParams.data,
+    Number(transaction.chainId),
+  );
   if (rootUpdate) {
     return withDescriptor(
       {
@@ -2242,6 +2275,7 @@ export const getOneDoTransactionClearSigning = (
   const runtimeExecution = parseRuntimeExecutionRows(
     transaction.txParams.data,
     walletAddress,
+    Number(transaction.chainId),
   );
   if (runtimeExecution) {
     return withDescriptor(
@@ -2279,7 +2313,10 @@ export const getOneDoTransactionClearSigning = (
         return [];
       }
 
-      const update = parseRuntimeAccessUpdate(call.data);
+      const update = parseRuntimeAccessUpdate(
+        call.data,
+        Number(transaction.chainId),
+      );
       return update ? [update] : [];
     });
 

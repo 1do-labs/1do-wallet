@@ -802,6 +802,57 @@ describe('1Do clear signing utilities', () => {
     ).toBeUndefined();
   });
 
+  it('recognizes the new Session Pay deployment only on Hegota and requires canonical calldata', () => {
+    const app = '0xB94945c3e55421723434DB3c3a7B8bBAe688B99c';
+    const session = new Interface([
+      'function revokeSession(bytes32 sessionId)',
+      'function settle(tuple(address sessionKey,address payee,address token,uint256 spendLimit,uint256 sessionExpiresAt,bytes32 salt) grant, tuple(bytes32 sessionId,uint256 newTotalPaid) authorization, bytes selfSig, bytes sessionSig)',
+    ]);
+    const decode = (
+      inner: string,
+      chainId: '0x2a0f1895' | '0xaa36a7' = '0x2a0f1895',
+    ) =>
+      getOneDoTransactionClearSigning({
+        chainId,
+        delegationAddress:
+          chainId === '0x2a0f1895'
+            ? '0x7CCF368690d64Ffea66487e8A9619E4770cdbd86'
+            : ONE_DO_7702_DELEGATE,
+        id: 'session',
+        networkClientId: 'hegota',
+        status: TransactionStatus.unapproved,
+        time: Date.now(),
+        type: TransactionType.contractInteraction,
+        txParams: {
+          from: WALLET_ADDRESS,
+          to: WALLET_ADDRESS,
+          data: accountRuntimeInterface.encodeFunctionData(
+            'executeRuntimeApp',
+            [app, inner],
+          ),
+        },
+      });
+    const id = ethersUtils.id('session');
+    const revoke = session.encodeFunctionData('revokeSession', [id]);
+    expect(decode(revoke)?.title).toBe('Revoke Session Pay session');
+    expect(decode(revoke, '0xaa36a7')?.warning).toBeDefined();
+    expect(decode(`${revoke}00`)?.warning).toBeDefined();
+    const settle = session.encodeFunctionData('settle', [
+      [
+        WALLET_ADDRESS,
+        MAKER_WALLET_ADDRESS,
+        TOKEN_IN_ADDRESS,
+        10,
+        4102444800,
+        id,
+      ],
+      [id, 3],
+      '0x12',
+      '0x34',
+    ]);
+    expect(decode(settle)?.title).toBe('Settle Session Pay session');
+  });
+
   it('recognizes direct executeRuntimeApp Dex fill transactions', () => {
     const appData = dexInterface.encodeFunctionData(
       'fillSignedTokenForTokenOrderAsBuyer',
