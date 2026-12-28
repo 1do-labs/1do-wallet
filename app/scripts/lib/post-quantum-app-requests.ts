@@ -10,6 +10,10 @@ import {
   toFunctionSelector,
   type Hex,
 } from 'viem';
+import {
+  directDeployment,
+  verifyWalletAccount,
+} from '../../../shared/lib/onedo-runtime/pq-onboarding';
 import { HEGOTA_RUNTIME } from '../../../shared/lib/onedo-runtime/deployment-manifest';
 import {
   appRequestDigest,
@@ -158,6 +162,14 @@ export class PostQuantumAppRequests {
       params: [target, 'latest'],
     });
     if (
+      typeof marker === 'string' &&
+      marker !== '0x' &&
+      !marker.startsWith('0xef01')
+    ) {
+      await this.readPolicy(target);
+      return;
+    }
+    if (
       typeof marker !== 'string' ||
       marker.toLowerCase() !== `0xef0100${address.slice(2).toLowerCase()}`
     ) {
@@ -173,10 +185,16 @@ export class PostQuantumAppRequests {
   }
 
   private async readPolicy(wallet: `0x${string}`) {
-    const pin = this.deps.deployment(wallet.toLowerCase());
-    if (!pin) {
-      throw new Error('post_quantum_account_not_registered');
+    const activeProvider = this.deps.provider();
+    const accountCode = await activeProvider.request({
+      method: 'eth_getCode',
+      params: [wallet, 'latest'],
+    });
+    if (typeof accountCode === 'string' && /^0xef01/iu.test(accountCode)) {
+      return verifyWalletAccount(activeProvider, wallet);
     }
+    const pin =
+      this.deps.deployment(wallet.toLowerCase()) ?? directDeployment(wallet);
     const provider = this.deps.provider();
     const [code, verifierCode] = await Promise.all(
       [wallet, pin.verifier].map((address) =>

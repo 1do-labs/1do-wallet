@@ -3,6 +3,7 @@ import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithProvider } from '../../../../test/lib/render-helpers-navigate';
 import mockState from '../../../../test/data/mock-state.json';
 import configureStore from '../../../store/store';
+import { getCurrentChainId } from '../../../../shared/lib/selectors/networks';
 import {
   exportAsFile,
   ExportableContentType,
@@ -14,6 +15,8 @@ import {
   exportPostQuantumVault,
   importPostQuantumVault,
   verifyPassword,
+  postQuantumSummary,
+  migratePostQuantumAccount,
 } from '../../../store/actions';
 import { SmartAccountPage } from './smart-account-page';
 
@@ -42,6 +45,13 @@ jest.mock('../../../store/actions', () => ({
   exportPostQuantumVault: jest.fn(),
   importPostQuantumVault: jest.fn(),
   verifyPassword: jest.fn(),
+  postQuantumSummary: jest.fn(),
+  migratePostQuantumAccount: jest.fn(),
+}));
+
+jest.mock('../../../../shared/lib/selectors/networks', () => ({
+  ...jest.requireActual('../../../../shared/lib/selectors/networks'),
+  getCurrentChainId: jest.fn(() => '0x1'),
 }));
 
 jest.mock('../../../helpers/utils/export-utils', () => ({
@@ -59,13 +69,17 @@ jest.mock('react-router-dom', () => ({
 jest.mock(
   '../../../components/multichain-accounts/smart-contract-account-toggle-section',
   () => ({
-    SmartContractAccountToggleSection: () => null,
+    SmartContractAccountToggleSection: () => (
+      <div data-testid="ordinary-runtime-toggle" />
+    ),
   }),
 );
 
 describe('SmartAccountPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(getCurrentChainId).mockReturnValue('0x1');
+    jest.mocked(postQuantumSummary).mockResolvedValue(null);
     mockUseParams.mockReturnValue({
       address: encodeURIComponent(MOCK_ADDRESS),
     });
@@ -103,6 +117,64 @@ describe('SmartAccountPage', () => {
       target: { files: [file] },
     });
   }
+
+  it('requires consent, a backup file and password before requesting migration', async () => {
+    jest.mocked(getCurrentChainId).mockReturnValue('0x2a0f1895');
+    jest.mocked(migratePostQuantumAccount).mockResolvedValue({
+      account: MOCK_ADDRESS,
+      step: 'implementation',
+    });
+    renderBackupPage();
+    fireEvent.click(screen.getByTestId('load-post-quantum-keys'));
+    fireEvent.click(
+      await screen.findByTestId(`select-post-quantum-key-${PQ_KEY.id}`),
+    );
+    const button = screen.getByTestId('migrate-post-quantum-account');
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Wallet password'), {
+      target: { value: 'test-password' },
+    });
+    fireEvent.click(screen.getByTestId('pq-migrate-consent'));
+    expect(button).toBeDisabled();
+    const file = new File(['encrypted backup'], 'backup.json', {
+      type: 'application/json',
+    });
+    Object.defineProperty(file, 'text', {
+      value: async () => 'encrypted backup',
+    });
+    fireEvent.change(screen.getByTestId('pq-migrate-backup'), {
+      target: { files: [file] },
+    });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(migratePostQuantumAccount).toHaveBeenCalledWith(
+        'test-password',
+        PQ_KEY.id,
+        MOCK_ADDRESS,
+        'encrypted backup',
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Wallet password')).toHaveValue(''),
+    );
+  });
+
+  it('hides ordinary delegation controls after permanent migration', async () => {
+    jest.mocked(getCurrentChainId).mockReturnValue('0x2a0f1895');
+    jest.mocked(postQuantumSummary).mockResolvedValue({
+      address: MOCK_ADDRESS,
+      balance: '0',
+      ecdsaDisabled: true,
+    });
+    renderBackupPage();
+    expect(
+      await screen.findByTestId('pq-migration-authority-disabled'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('ordinary-runtime-toggle'),
+    ).not.toBeInTheDocument();
+  });
 
   it('downloads only encrypted backup data and clears the password', async () => {
     renderBackupPage();
@@ -220,6 +292,7 @@ describe('SmartAccountPage', () => {
         'test-password',
         PQ_KEY.id,
         PQ_ADDRESS,
+        MOCK_ADDRESS,
       ),
     );
     await waitFor(() =>

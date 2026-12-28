@@ -570,6 +570,46 @@ describe('1Do clear signing utilities', () => {
     });
   });
 
+  it.each([
+    ['0x2a0f1895', WALLET_ADDRESS, 0, true],
+    ['0xaa36a7', WALLET_ADDRESS, 0, false],
+    ['0x2a0f1895', MAKER_WALLET_ADDRESS, 0, false],
+    ['0x2a0f1895', WALLET_ADDRESS, 1, false],
+  ] as const)(
+    'describes irreversible migration only for the exact Devnet-0 self-call (%s, %s, %s)',
+    (chainId, target, value, migration) => {
+      const migrationInterface = new Interface([
+        'function executeWithSig(tuple(address target,uint256 value,bytes data) call,uint256 deadline,bytes signature)',
+      ]);
+      const data = migrationInterface.encodeFunctionData('executeWithSig', [
+        [target, value, ethersUtils.id('disableECDSAAuthority()').slice(0, 10)],
+        0,
+        MAKER_SIGNATURE,
+      ]);
+      const info = getOneDoTransactionClearSigning(
+        {
+          chainId,
+          id: 'migration',
+          networkClientId: 'hegota',
+          status: TransactionStatus.unapproved,
+          time: 1,
+          type: TransactionType.contractInteraction,
+          txParams: { from: WALLET_ADDRESS, to: WALLET_ADDRESS, data },
+        },
+        { allowAccountRuntimeCalldata: true },
+      );
+      if (migration) {
+        expect(info?.title).toBe('Permanently disable original EOA key');
+        expect(info?.warning).toContain('irreversible');
+        expect(info?.rows).toContainEqual(
+          expect.objectContaining({ label: 'Wallet', value: WALLET_ADDRESS }),
+        );
+      } else {
+        expect(info?.title).not.toBe('Permanently disable original EOA key');
+      }
+    },
+  );
+
   it('does not recognize transactions without 1Do delegation context', () => {
     const data = accountRuntimeInterface.encodeFunctionData('enableApp', [
       SESSIONPAY_ADDRESS,

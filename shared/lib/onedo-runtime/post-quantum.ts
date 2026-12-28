@@ -13,6 +13,7 @@ import {
   type Address,
   type Hex,
 } from 'viem';
+import { migrationPin } from './pq-migration';
 
 export const HEGOTA_CHAIN_ID = 705632405;
 export const PQ_SIGNATURE_BYTES = 6772;
@@ -69,7 +70,7 @@ async function readDelegatedContext(
 ) {
   const pin = options.delegatedImplementation
     ? { ...options.delegatedImplementation }
-    : undefined;
+    : await migrationPin(provider, wallet, code);
   if (!pin) {
     requireDirectCode(code);
     return undefined;

@@ -3,6 +3,8 @@ import localforage from 'localforage';
 import { HEGOTA_CHAIN_ID } from '../../../shared/lib/onedo-runtime/post-quantum';
 import { encryptorFactory } from './encryptor-factory';
 import {
+  stageAccountBinding,
+  commitAccountBinding,
   bindPostQuantumAccountKey,
   createPostQuantumKey,
   exportPostQuantumVault,
@@ -45,6 +47,26 @@ describe('Post quantum encrypted backup round trip', () => {
       stored = value as string;
       return value;
     });
+  });
+
+  it('requires the latest encrypted export and never overwrites a changed vault', async () => {
+    const password = 'only-for-backup-test';
+    const address = `0x${'12'.repeat(20)}`;
+    const key = await createPostQuantumKey(password, 'account');
+    const backup = await exportPostQuantumVault(password);
+    const stage = () => stageAccountBinding(password, key.id, address, backup);
+    const staged = await stage();
+    expect(staged.publicKey).toBe(key.publicKey);
+    await createPostQuantumKey(password, 'account');
+    await expect(stage()).rejects.toThrow('backup_mismatch');
+    await expect(commitAccountBinding(staged)).rejects.toThrow('vault_changed');
+    const fresh = await exportPostQuantumVault(password);
+    await commitAccountBinding(
+      await stageAccountBinding(password, key.id, address, fresh),
+    );
+    const keys = await listPostQuantumKeys(password);
+    expect(keys).toHaveLength(2);
+    expect(keys.find((item) => item.id === key.id)?.boundAddress).toBe(address);
   });
 
   it('restores real encrypted key material, binding and count and produces the same signature', async () => {

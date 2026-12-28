@@ -30,7 +30,7 @@ export type PaymentDeployment = {
   verifierCodeHash: Hex;
 };
 
-// Filled from the verified test deployment. An unlisted account is never signed.
+// Legacy accounts have individual pins. New accounts must match the reviewed runtime template.
 export const PQ_PAYMENT_DEPLOYMENTS: Record<string, PaymentDeployment> = {
   '0x2724d5d09bbc2858ac732f55a748da85d713a0c8': {
     codeHash:

@@ -90,6 +90,7 @@ import {
 } from '@metamask/chain-agnostic-permission';
 import { PQ_SESSION_APP_DEPLOYMENT } from '../../shared/lib/onedo-runtime/post-quantum-app-rpc';
 
+import { verifyWalletAccount } from '../../shared/lib/onedo-runtime/pq-onboarding';
 import { PQ_PAYMENT_DEPLOYMENTS } from '../../shared/lib/onedo-runtime/post-quantum-payment-rpc';
 
 import {
@@ -104,7 +105,6 @@ import {
   HEGOTA_CHAIN_ID,
   parsePostQuantumDigest,
   prepareOwnerProof,
-  readPostQuantumAccountPublicKey,
 } from '../../shared/lib/onedo-runtime/post-quantum';
 
 import { captureException } from '../../shared/lib/local-error-log';
@@ -169,6 +169,13 @@ import {
   // eslint-disable-next-line import-x/no-restricted-paths
 } from '../../ui/contexts/hardware-wallets';
 import { onStreamClosed } from '../../shared/lib/stream-utils';
+import {
+  enroll,
+  accountSummary,
+  selectAccount,
+  discoverAccount,
+} from './lib/pq-enrollment';
+import { migrate } from './lib/pq-migration';
 import { PostQuantumAppRequests } from './lib/post-quantum-app-requests';
 import {
   bindPostQuantumSessionKey,
@@ -1556,6 +1563,16 @@ export default class MetamaskController extends EventEmitter {
         this.verifyOneDoRuntimeDeployment.bind(this),
 
       createPostQuantumKey: this.createPostQuantumKey.bind(this),
+      enrollPostQuantumAccount: this.enrollPostQuantumAccount.bind(this),
+      migratePostQuantumAccount: this.migratePostQuantumAccount.bind(this),
+      postQuantumSummary: (from) => {
+        const { provider } = this.pqContext(from);
+        return accountSummary(provider, from);
+      },
+      clearPostQuantumSelection: (from) => {
+        this.pqContext(from);
+        return selectAccount(from, null);
+      },
 
       bindPostQuantumAccountKey: this.bindPostQuantumAccountKey.bind(this),
 
@@ -4405,6 +4422,21 @@ export default class MetamaskController extends EventEmitter {
 
         requestPostQuantumApp: (input) =>
           this.getPostQuantumAppRequests().request(origin, input),
+        discoverPostQuantumAccount: async (from) => {
+          const { provider, active } = this.pqContext(from);
+          const addresses = await discoverAccount(
+            origin,
+            provider,
+            from,
+            await this.getPermittedAccounts(origin),
+          );
+          return active() &&
+            (await this.getPermittedAccounts(origin)).some(
+              (addr) => addr.toLowerCase() === from.toLowerCase(),
+            )
+            ? addresses
+            : [];
+        },
         requestPostQuantumPayment: (input) =>
           this.getPostQuantumPaymentRequests().request(origin, input),
 
@@ -5432,20 +5464,88 @@ export default class MetamaskController extends EventEmitter {
     return await importPostQuantumVault(password, backupJson);
   }
 
-  async bindPostQuantumAccountKey(password, keyId, address) {
+  pqContext(from) {
+    const networkClientId =
+      this.networkController.state.selectedNetworkClientId;
+    const { provider, configuration } =
+      this.networkController.getNetworkClientById(networkClientId);
+    const active = () =>
+      this.keyringController.state.isUnlocked &&
+      this.networkController.state.selectedNetworkClientId ===
+        networkClientId &&
+      Number(configuration.chainId) === HEGOTA_CHAIN_ID &&
+      this.accountsController.getSelectedAccount().address.toLowerCase() ===
+        from.toLowerCase();
+    if (!active()) {
+      throw new Error('post_quantum_context_changed');
+    }
+    return { from, provider, active, networkClientId };
+  }
+
+  pqTransactionContext(from) {
+    const context = this.pqContext(from);
+    return {
+      ...context,
+      submit: async (transactionParams) => {
+        // Internal requests default to the node's suggested tip. Mark this
+        // estimate as custom before showing the deployment confirmation.
+        const { gas, maxFeePerGas, maxPriorityFeePerGas } = transactionParams;
+        const { id } = await addTransaction(
+          this.getAddTransactionRequest({
+            transactionParams,
+            transactionOptions: {
+              networkClientId: context.networkClientId,
+              origin: 'metamask',
+              requireApproval: true,
+            },
+            waitForSubmit: false,
+          }),
+        );
+        return this.txController.updateTransactionGasFees(id, {
+          gas,
+          maxFeePerGas,
+          maxPriorityFeePerGas,
+          userFeeLevel: 'custom',
+        });
+      },
+      status: (id) =>
+        this.txController.state.transactions.find((tx) => tx.id === id),
+    };
+  }
+
+  async enrollPostQuantumAccount(password, keyId, from, backup) {
+    await this.verifyPassword(password);
+    return enroll(this.pqTransactionContext(from), password, keyId, backup);
+  }
+
+  async migratePostQuantumAccount(password, keyId, from, backup) {
+    await this.verifyPassword(password);
+    return migrate(this.pqTransactionContext(from), password, keyId, backup);
+  }
+
+  async bindPostQuantumAccountKey(password, keyId, address, from) {
     if (!this.keyringController.state.isUnlocked) {
       throw new Error('wallet_locked');
     }
 
     await this.verifyPassword(password);
 
-    const { provider } = this.networkController.getNetworkClientById(
-      this.networkController.state.selectedNetworkClientId,
+    const context = this.pqContext(from);
+    const { key: publicKey } = await verifyWalletAccount(
+      context.provider,
+      address,
     );
-
-    const publicKey = await readPostQuantumAccountPublicKey(provider, address);
-
-    return await bindPostQuantumAccountKey(password, keyId, address, publicKey);
+    if (!context.active()) {
+      throw new Error('post_quantum_context_changed');
+    }
+    const bound = await bindPostQuantumAccountKey(
+      password,
+      keyId,
+      address,
+      publicKey,
+    );
+    await selectAccount(from, { address, publicKey });
+    return bound;
   }
 
   async signWithPostQuantumKey(password, keyId, digest, options = {}) {

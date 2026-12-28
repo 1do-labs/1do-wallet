@@ -1,3 +1,4 @@
+import postQuantumAccounts from './post-quantum-accounts';
 import postQuantumApp from './post-quantum-app';
 import postQuantumPayment from './post-quantum-payment';
 import addEthereumChain from './add-ethereum-chain';
@@ -16,6 +17,7 @@ export const handlers = [
 ];
 
 export const eip1193OnlyHandlers = [
+  postQuantumAccounts,
   postQuantumPayment,
   postQuantumApp,
   switchEthereumChain,

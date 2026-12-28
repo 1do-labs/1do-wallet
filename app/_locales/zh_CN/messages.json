@@ -3531,7 +3531,48 @@
   "popularNetworks": {
     "message": "热门网络"
   },
-  "postQuantumWalletAccountKey": { "message": "账户密钥" },
+  "pqSetupSteps": {
+    "message": "1. 创建账户密钥 · 2. 导出备份 · 3. 部署并绑定"
+  },
+  "pqSharing": {
+    "message": "绑定后，已连接此付款人的 app.1do.io 和本机 3100 端口测试页可读取此账户地址。绑定或签名后请重新备份。"
+  },
+  "pqSharingOff": {
+    "message": "已切回普通账户，密钥仍保留。"
+  },
+  "pqDisconnect": {
+    "message": "切回普通账户"
+  },
+  "pqDeployTitle": {
+    "message": "新抗量子地址 · Hegotá Devnet-0"
+  },
+  "pqDeployInstructions": {
+    "message": "选回刚导出的加密备份，再输入钱包密码。确认金额为 0 ETH 的部署交易，按预设费率最多支付 0.0125 测试 ETH。若中断，用同一密钥重试。"
+  },
+  "pqGasPayer": {
+    "message": "Gas 付款人"
+  },
+  "pqCheckBackup": {
+    "message": "校验最新加密备份"
+  },
+  "pqChecking": {
+    "message": "正在校验备份并模拟部署…"
+  },
+  "pqDeployPending": {
+    "message": "请确认部署。上链后回到钱包首页查看新地址。"
+  },
+  "pqDeployError": {
+    "message": "请检查备份、密码、网络和 Gas 余额，再使用同一密钥重试。"
+  },
+  "pqDeploy": {
+    "message": "部署并绑定"
+  },
+  "pqManage": {
+    "message": "抗量子账户"
+  },
+  "postQuantumWalletAccountKey": {
+    "message": "账户密钥"
+  },
   "postQuantumWalletBackupExportError": {
     "message": "无法导出备份，请检查钱包密码与已保存密钥。"
   },
@@ -3547,11 +3588,15 @@
   "postQuantumWalletBackupWarning": {
     "message": "仅用于可丢弃的测试账户。助记词无法恢复这些密钥。请将加密备份与钱包密码分开保管。请使用导出时的钱包密码。已有密钥时只能导入增加了新密钥的完整备份，原密钥和绑定必须保留，签名计数不得减少。密码变更迁移尚未接入。旧备份可能低估签名请求次数，恢复后继续使用前应轮换已用密钥，切勿在多个副本中并行签名。"
   },
-  "postQuantumWalletBindAccount": { "message": "验证并绑定合约" },
+  "postQuantumWalletBindAccount": {
+    "message": "验证并绑定合约"
+  },
   "postQuantumWalletBindError": {
     "message": "无法绑定。请检查密码、Hegotá 网络及合约公钥。"
   },
-  "postQuantumWalletBound": { "message": "链上公钥已核对，密钥已绑定合约。" },
+  "postQuantumWalletBound": {
+    "message": "链上公钥已核对，密钥已绑定合约。"
+  },
   "postQuantumWalletContractAddress": {
     "message": "已部署的 Hegotá 抗量子合约地址"
   },
@@ -3579,12 +3624,18 @@
   "postQuantumWalletLoadError": {
     "message": "无法加载密钥，请检查钱包密码后重试。"
   },
-  "postQuantumWalletLoadKeys": { "message": "加载已保存密钥" },
+  "postQuantumWalletLoadKeys": {
+    "message": "加载已保存密钥"
+  },
   "postQuantumWalletPassword": {
     "message": "钱包密码"
   },
-  "postQuantumWalletSelectKey": { "message": "选择账户密钥" },
-  "postQuantumWalletSessionKey": { "message": "会话密钥" },
+  "postQuantumWalletSelectKey": {
+    "message": "选择账户密钥"
+  },
+  "postQuantumWalletSessionKey": {
+    "message": "会话密钥"
+  },
   "postQuantumWalletSessionKeyCreated": {
     "message": "Session Pay 密钥已保存在本地加密密钥库中。"
   },
@@ -5292,5 +5343,32 @@
   },
   "yourWalletIsReadyFromReminder": {
     "message": "请妥善保管您的私钥助记词！"
+  },
+  "pqMigrateTitle": {
+    "message": "原地址升级普通 1Do 7702 账户"
+  },
+  "pqMigrateWarning": {
+    "message": "仅限 Hegotá Devnet-0 可丢弃测试账户。保留原地址、资产、App 配置和已使用的 nonce，旧会话将失效。最终确认会永久关闭旧 EOA 私钥发送交易及更换委托的权限，此后仅由已备份的抗量子密钥授权。部署与授权分开确认。中断后请使用同一密钥和最新备份继续。"
+  },
+  "pqMigrateConsent": {
+    "message": "我已备份此抗量子密钥，并理解旧 EOA 私钥将永久失去权限。"
+  },
+  "pqMigrateButton": {
+    "message": "继续原地址抗量子升级"
+  },
+  "pqMigrateNext": {
+    "message": "请核对钱包交易。上链后返回此页，重新加载同一密钥并继续。最终授权后请导出更新的加密备份，再重试以核验完成状态。"
+  },
+  "pqMigrateComplete": {
+    "message": "已验证永久抗量子委托，旧 EOA 私钥已关闭，此账户已供支持的网页使用。请导出更新的备份。"
+  },
+  "pqMigrateRequires7702": {
+    "message": "此流程要求当前账户已启用普通 1Do 7702，也可用于继续同一账户尚未完成的升级。"
+  },
+  "pqMigrateError": {
+    "message": "升级尚未完成。请核对网络、普通 7702 委托、密钥及最新加密备份，并使用同一密钥重试。已安装的委托仍需完成永久关闭旧私钥步骤。"
+  },
+  "pqOldKeyDisabled": {
+    "message": "永久抗量子委托 · 旧 EOA 私钥已关闭"
   }
 }

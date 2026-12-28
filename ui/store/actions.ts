@@ -5560,15 +5560,53 @@ export async function importPostQuantumVault(
   ]);
 }
 
+export function enrollPostQuantumAccount(
+  password: string,
+  keyId: string,
+  from: string,
+  backup: string,
+) {
+  return submitRequestToBackground<{ id?: string; account: Hex }>(
+    'enrollPostQuantumAccount',
+    [password, keyId, from, backup],
+  );
+}
+
+export function migratePostQuantumAccount(
+  password: string,
+  keyId: string,
+  from: string,
+  backup: string,
+) {
+  return submitRequestToBackground<{ id?: string; account: Hex; step: string }>(
+    'migratePostQuantumAccount',
+    [password, keyId, from, backup],
+  );
+}
+
+export function postQuantumSummary(from: string) {
+  return submitRequestToBackground<{
+    address: Hex;
+    balance: string;
+    ecdsaDisabled: boolean;
+  } | null>('postQuantumSummary', [from]);
+}
+
+export function clearPostQuantumSelection(from: string) {
+  return submitRequestToBackground<void>('clearPostQuantumSelection', [from]);
+}
+
 export async function bindPostQuantumAccountKey(
   password: string,
   keyId: string,
   address: Hex,
+  from: string,
 ): Promise<PostQuantumKeyMetadata> {
   return await submitRequestToBackground('bindPostQuantumAccountKey', [
     password,
     keyId,
     address,
+    from,
   ]);
 }
 

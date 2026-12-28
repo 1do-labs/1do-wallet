@@ -32,17 +32,21 @@ import {
 } from '../../../helpers/utils/export-utils';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 import { SmartContractAccountToggleSection } from '../../../components/multichain-accounts/smart-contract-account-toggle-section';
-import { useEIP7702Account } from '../../confirmations/hooks/useEIP7702Account';
-import { getOneDoPostQuantum7702Delegate } from '../../../../shared/lib/eip7702-utils';
-import { runtimeManifestForChain } from '../../../../shared/lib/onedo-runtime/deployment-manifest';
+import { accountPlan } from '../../../../shared/lib/onedo-runtime/pq-onboarding';
+import { useConfirmationNavigation } from '../../confirmations/hooks/useConfirmationNavigation';
 import { PREVIOUS_ROUTE } from '../../../helpers/constants/routes';
 import { KEYRING_TYPES_SUPPORTING_7702 } from '../../../../shared/constants/keyring';
 import { getInternalAccountByAddress } from '../../../selectors';
 import {
+  HEGOTA_CHAIN_ID,
   STANDARD_SIGNING_REQUEST_LIMIT,
   type PostQuantumKeyMetadata,
 } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import {
+  enrollPostQuantumAccount,
+  migratePostQuantumAccount,
+  postQuantumSummary,
+  clearPostQuantumSelection,
   bindPostQuantumAccountKey,
   createPostQuantumKey,
   listPostQuantumKeys,
@@ -60,28 +64,47 @@ export const SmartAccountPage = () => {
   const [pqKeyId, setPqKeyId] = React.useState('');
   const [pqContractAddress, setPqContractAddress] = React.useState('');
   const [pqKeys, setPqKeys] = React.useState<PostQuantumKeyMetadata[]>([]);
-  const [pqMigrationBusy, setPqMigrationBusy] = React.useState(false);
+  const [migrationConsent, setMigrationConsent] = React.useState(false);
+  const [backupFile, setBackupFile] = React.useState<File>();
+  const [pendingId, setPendingId] = React.useState<string>();
+  const { confirmations, navigateToId } = useConfirmationNavigation();
+  useEffect(() => {
+    if (pendingId && confirmations.some((item) => item.id === pendingId)) {
+      navigateToId(pendingId);
+    }
+  }, [pendingId, confirmations, navigateToId]);
   const navigate = useNavigate();
   const { address } = useParams<{ address: string }>();
 
   const decodedAddress = address ? decodeURIComponent(address) : null;
   const chainIdHex = useSelector(getCurrentChainId);
-  const postQuantumDelegate = getOneDoPostQuantum7702Delegate(chainIdHex);
-  const enrollment = runtimeManifestForChain(chainIdHex).postQuantumDelegate;
   const selectedKey = pqKeys.find((key) => key.id === pqKeyId);
-  const matchesEnrollment =
-    enrollment &&
-    selectedKey?.purpose === 'account' &&
-    selectedKey.chainId === Number(chainIdHex) &&
-    selectedKey.publicKey.toLowerCase() ===
-      enrollment.publicKey.toLowerCase() &&
-    (!selectedKey.boundAddress ||
-      selectedKey.boundAddress.toLowerCase() ===
-        enrollment.account.toLowerCase());
-  const { upgradeAccount: upgradePostQuantumAccount } = useEIP7702Account({
-    chainId: chainIdHex as `0x${string}`,
-    onRedirect: () => null,
-  });
+  const onHegota = Number(chainIdHex) === HEGOTA_CHAIN_ID;
+  const [authority, setAuthority] = React.useState<
+    'checking' | 'ordinary' | 'permanent'
+  >('checking');
+  useEffect(() => {
+    let stopped = false;
+    setAuthority('checking');
+    if (!onHegota || !decodedAddress) {
+      setAuthority('ordinary');
+      return undefined;
+    }
+    postQuantumSummary(decodedAddress)
+      .then((summary) => {
+        if (!stopped) {
+          setAuthority(summary?.ecdsaDisabled ? 'permanent' : 'ordinary');
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      stopped = true;
+    };
+  }, [onHegota, decodedAddress]);
+  const predicted =
+    onHegota && selectedKey?.purpose === 'account' && !selectedKey.boundAddress
+      ? accountPlan(selectedKey.publicKey as `0x${string}`).account
+      : null;
   const account = useSelector((state) =>
     decodedAddress ? getInternalAccountByAddress(state, decodedAddress) : null,
   );
@@ -126,7 +149,14 @@ export const SmartAccountPage = () => {
       </Header>
       <Content>
         <Box flexDirection={BoxFlexDirection.Column}>
-          <SmartContractAccountToggleSection address={decodedAddress} />
+          {(!onHegota || authority === 'ordinary') && (
+            <SmartContractAccountToggleSection address={decodedAddress} />
+          )}
+          {onHegota && authority === 'permanent' && (
+            <Text data-testid="pq-migration-authority-disabled">
+              {t('pqOldKeyDisabled')}
+            </Text>
+          )}
           <Box
             className="mt-6 rounded-lg border border-muted p-4"
             aria-label={t('postQuantumWalletTitle')}
@@ -136,63 +166,28 @@ export const SmartAccountPage = () => {
             </Text>
             <Text>{t('postQuantumWalletDescription')}</Text>
             <Text>{t('postQuantumWalletBackupWarning')}</Text>
-            {postQuantumDelegate &&
-              enrollment &&
-              decodedAddress.toLowerCase() ===
-                enrollment.account.toLowerCase() && (
-                <Box
-                  className="mt-3 rounded border border-warning p-3"
-                  data-testid="post-quantum-migration-panel"
-                >
-                  <Text variant={DesignTextVariant.BodyMd}>
-                    Devnet-0 PQ delegate: {postQuantumDelegate}
-                  </Text>
-                  <Text variant={DesignTextVariant.BodySm}>
-                    Code hash: {enrollment.codeHash}. Test account only.
-                    EIP-7702 retains EOA signing authority. Renew SessionPay
-                    grants after migration.
-                  </Text>
-                  <Button
-                    variant={ButtonVariant.Primary}
-                    disabled={
-                      !matchesEnrollment ||
-                      !pqPassword ||
-                      pqMigrationBusy ||
-                      pqBusy
+            {onHegota && (
+              <Box className="mt-3 gap-2 rounded-lg bg-background-alternative p-3">
+                <Text variant={DesignTextVariant.HeadingSm}>
+                  {t('pqSetupSteps')}
+                </Text>
+                <Text>{t('pqSharing')}</Text>
+                <Button
+                  variant={ButtonVariant.Secondary}
+                  disabled={pqBusy}
+                  onClick={async () => {
+                    try {
+                      await clearPostQuantumSelection(decodedAddress);
+                      setPqStatus(t('pqSharingOff'));
+                    } catch {
+                      setPqStatus(t('postQuantumWalletBindError'));
                     }
-                    data-testid="migrate-post-quantum-account"
-                    onClick={async () => {
-                      if (
-                        !matchesEnrollment ||
-                        !selectedKey ||
-                        !postQuantumDelegate
-                      ) {
-                        return;
-                      }
-                      setPqMigrationBusy(true);
-                      setPqStatus('');
-                      try {
-                        await verifyPassword(pqPassword);
-                        await upgradePostQuantumAccount(
-                          enrollment.account,
-                          postQuantumDelegate,
-                          selectedKey.publicKey,
-                        );
-                        setPqStatus(
-                          'Check the wallet confirmation. After confirmation, verify the delegation and renew SessionPay grants.',
-                        );
-                      } catch {
-                        setPqStatus(t('postQuantumWalletCreateError'));
-                      } finally {
-                        setPqPassword('');
-                        setPqMigrationBusy(false);
-                      }
-                    }}
-                  >
-                    Migrate account to PQ Runtime
-                  </Button>
-                </Box>
-              )}
+                  }}
+                >
+                  {t('pqDisconnect')}
+                </Button>
+              </Box>
+            )}
             <TextField
               inputProps={{ 'aria-label': t('postQuantumWalletPassword') }}
               type={TextFieldType.Password}
@@ -276,6 +271,7 @@ export const SmartAccountPage = () => {
                 try {
                   await verifyPassword(pqPassword);
                   const key = await createPostQuantumKey(pqPassword, 'account');
+                  setBackupFile(undefined);
                   setPqKeyId(key.id);
                   setPqPublicKey(key.publicKey);
                   setPqContractAddress('');
@@ -325,11 +321,13 @@ export const SmartAccountPage = () => {
                   {STANDARD_SIGNING_REQUEST_LIMIT}
                 </Text>
                 <Text>{key.publicKey}</Text>
+                {key.boundAddress && <Text>{key.boundAddress}</Text>}
                 {key.purpose === 'account' && (
                   <Button
                     variant={ButtonVariant.Secondary}
                     disabled={pqBusy}
                     onClick={() => {
+                      setBackupFile(undefined);
                       setPqKeyId(key.id);
                       setPqPublicKey(key.publicKey);
                       setPqContractAddress(key.boundAddress ?? '');
@@ -341,6 +339,156 @@ export const SmartAccountPage = () => {
                 )}
               </Box>
             ))}
+            {onHegota &&
+              selectedKey?.purpose === 'account' &&
+              (!selectedKey.boundAddress ||
+                selectedKey.boundAddress.toLowerCase() ===
+                  decodedAddress.toLowerCase()) && (
+                <Box
+                  className="mt-3 gap-3 rounded-lg border border-warning p-3"
+                  data-testid="post-quantum-migration-panel"
+                >
+                  <Text variant={DesignTextVariant.HeadingSm}>
+                    {t('pqMigrateTitle')}
+                  </Text>
+                  <Text className="break-all">{decodedAddress}</Text>
+                  <Text>{t('pqMigrateWarning')}</Text>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={migrationConsent}
+                      onChange={(event) =>
+                        setMigrationConsent(event.target.checked)
+                      }
+                      data-testid="pq-migrate-consent"
+                    />
+                    {t('pqMigrateConsent')}
+                  </label>
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    aria-label={t('pqCheckBackup')}
+                    data-testid="pq-migrate-backup"
+                    disabled={pqBusy}
+                    onChange={(event) => setBackupFile(event.target.files?.[0])}
+                  />
+                  <Button
+                    variant={ButtonVariant.Primary}
+                    disabled={
+                      !migrationConsent || !backupFile || !pqPassword || pqBusy
+                    }
+                    data-testid="migrate-post-quantum-account"
+                    onClick={async () => {
+                      if (!backupFile) {
+                        return;
+                      }
+                      setPqBusy(true);
+                      try {
+                        if (backupFile.size > 5000000) {
+                          throw new Error('invalid_backup');
+                        }
+                        const result = await migratePostQuantumAccount(
+                          pqPassword,
+                          selectedKey.id,
+                          decodedAddress,
+                          (await backupFile.text()).trim(),
+                        );
+                        if (result.id) {
+                          setPendingId(result.id);
+                        }
+                        if (result.step === 'authorize') {
+                          setBackupFile(undefined);
+                        }
+                        setPqStatus(
+                          t(
+                            result.step === 'complete'
+                              ? 'pqMigrateComplete'
+                              : 'pqMigrateNext',
+                          ),
+                        );
+                      } catch (error) {
+                        const message =
+                          error instanceof Error ? error.message : '';
+                        setPqStatus(
+                          t(
+                            message.includes('ordinary_7702_required')
+                              ? 'pqMigrateRequires7702'
+                              : 'pqMigrateError',
+                          ),
+                        );
+                      } finally {
+                        setPqPassword('');
+                        setPqBusy(false);
+                      }
+                    }}
+                  >
+                    {t('pqMigrateButton')}
+                  </Button>
+                </Box>
+              )}
+            {predicted && selectedKey && (
+              <Box className="mt-3 gap-3 rounded-lg border border-muted p-3">
+                <Text variant={DesignTextVariant.HeadingSm}>
+                  {t('pqDeployTitle')}
+                </Text>
+                <Text className="break-all">{predicted}</Text>
+                <Text>{t('pqDeployInstructions')}</Text>
+                <Text className="break-all">
+                  {t('pqGasPayer')} {decodedAddress}
+                </Text>
+                <input
+                  className="w-full"
+                  type="file"
+                  accept=".json,application/json"
+                  aria-label={t('pqCheckBackup')}
+                  data-testid="pq-check-backup"
+                  disabled={pqBusy}
+                  onChange={(event) => setBackupFile(event.target.files?.[0])}
+                />
+                <Button
+                  data-testid="pq-deploy"
+                  disabled={
+                    !pqPassword ||
+                    !backupFile ||
+                    pqBusy ||
+                    selectedKey.requestCount !== 0
+                  }
+                  onClick={async () => {
+                    if (!backupFile) {
+                      return;
+                    }
+                    setPqBusy(true);
+                    setPqStatus(t('pqChecking'));
+                    try {
+                      if (backupFile.size > 5000000) {
+                        throw new Error('invalid_backup');
+                      }
+                      const result = await enrollPostQuantumAccount(
+                        pqPassword,
+                        selectedKey.id,
+                        decodedAddress,
+                        (await backupFile.text()).trim(),
+                      );
+                      if (result.id) {
+                        setPendingId(result.id);
+                        setPqStatus(t('pqDeployPending'));
+                      } else {
+                        setPqKeys(await listPostQuantumKeys(pqPassword));
+                        setPqContractAddress(result.account);
+                        setPqStatus(t('postQuantumWalletBound'));
+                      }
+                    } catch {
+                      setPqStatus(t('pqDeployError'));
+                    } finally {
+                      setPqBusy(false);
+                      setPqPassword('');
+                    }
+                  }}
+                >
+                  {t('pqDeploy')}
+                </Button>
+              </Box>
+            )}
             {pqKeyId && (
               <>
                 <TextField
@@ -365,6 +513,7 @@ export const SmartAccountPage = () => {
                         pqPassword,
                         pqKeyId,
                         pqContractAddress as `0x${string}`,
+                        decodedAddress,
                       );
                       setPqKeys((keys) =>
                         keys.map((key) =>

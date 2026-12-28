@@ -608,3 +608,66 @@ export async function removePostQuantumKey(
     await writeVault(password, vault);
   });
 }
+
+/**
+ * Stage an encrypted binding only. No password or seed is needed while waiting for a receipt.
+ * @param password
+ * @param keyId
+ * @param address
+ * @param backup
+ */
+export async function stageAccountBinding(
+  password: string,
+  keyId: string,
+  address: string,
+  backup: string,
+) {
+  return withLock(async () => {
+    const before = await localforage.getItem<string>(STORAGE_KEY);
+    if (
+      !before ||
+      backup.length > 5_000_000 ||
+      backup !==
+        JSON.stringify({
+          format: BACKUP_FORMAT,
+          version: VERSION,
+          encryptedVault: before,
+        })
+    ) {
+      throw new Error('post_quantum_backup_mismatch');
+    }
+    const vault = await decryptVault(password, before);
+    verifyKeyMaterial(vault);
+    const key = vault.keys.find((item) => item.id === keyId);
+    if (
+      !key ||
+      key.purpose !== 'account' ||
+      key.boundAddress ||
+      key.requestCount !== 0 ||
+      !/^0x[0-9a-f]{40}$/iu.test(address)
+    ) {
+      throw new Error('post_quantum_invalid_new_account');
+    }
+    key.boundAddress = address;
+    return {
+      before,
+      after: await encryptor.encrypt(password, vault),
+      publicKey: key.publicKey,
+    };
+  });
+}
+
+export async function commitAccountBinding(staged: {
+  before: string;
+  after: string;
+}) {
+  return withLock(async () => {
+    if ((await localforage.getItem<string>(STORAGE_KEY)) !== staged.before) {
+      throw new Error('post_quantum_vault_changed');
+    }
+    await localforage.setItem(STORAGE_KEY, staged.after);
+    if ((await localforage.getItem<string>(STORAGE_KEY)) !== staged.after) {
+      throw new Error('post_quantum_vault_persist_failed');
+    }
+  });
+}

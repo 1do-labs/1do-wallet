@@ -7,6 +7,10 @@ import {
   type Hex,
 } from 'viem';
 import {
+  directDeployment,
+  verifyWalletAccount,
+} from '../../../shared/lib/onedo-runtime/pq-onboarding';
+import {
   HEGOTA_CHAIN_ID,
   readPostQuantumPolicy,
 } from '../../../shared/lib/onedo-runtime/post-quantum';
@@ -104,14 +108,15 @@ export class PostQuantumPaymentRequests {
     provider: Provider,
     wallet: PaymentApproval['wallet'],
   ) {
-    const pin = this.deps.deployment(wallet.toLowerCase());
-    if (!pin) {
-      throw new Error('post_quantum_payment_account_not_registered');
-    }
+    const pin =
+      this.deps.deployment(wallet.toLowerCase()) ?? directDeployment(wallet);
     const code = await provider.request({
       method: 'eth_getCode',
       params: [wallet, 'latest'],
     });
+    if (typeof code === 'string' && /^0xef01/iu.test(code)) {
+      return verifyWalletAccount(provider, wallet);
+    }
     const verifierCode = await provider.request({
       method: 'eth_getCode',
       params: [pin.verifier, 'latest'],

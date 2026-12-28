@@ -150,6 +150,7 @@ export const unrestrictedMethods = Object.freeze([
   'net_peerCount',
   'net_version',
   // The handler enforces origin permission, a bound key and explicit approval.
+  'onedo_getPostQuantumAccounts',
   'onedo_signPayment',
   'onedo_signTransfer',
   'onedo_signApp',

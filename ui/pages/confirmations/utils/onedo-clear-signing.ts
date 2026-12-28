@@ -2071,6 +2071,29 @@ function parseRuntimeExecutionRows(
         value: BigNumber;
         data: string;
       };
+      if (
+        chainId === HEGOTA_CHAIN_ID &&
+        isSameAddress(call.target, walletAddress) &&
+        call.value.isZero() &&
+        call.data.toLowerCase() ===
+          ethersUtils.id('disableECDSAAuthority()').slice(0, 10)
+      ) {
+        return {
+          title: 'Permanently disable original EOA key',
+          rows: [
+            addressRow('Wallet', walletAddress),
+            row(
+              'Action',
+              'Remove original EOA transaction and delegation authority',
+            ),
+            row('Native value', call.value),
+            dateRow('Deadline', parsed.args.deadline),
+          ],
+          advancedRows: [hashRow('Call data hash', call.data)],
+          warning:
+            'This migration is irreversible. Future authorization requires the backed-up post-quantum key. The original EOA key cannot restore access.',
+        };
+      }
       const nested = parseRuntimeExecutionRows(
         call.data,
         walletAddress,

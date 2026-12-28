@@ -3531,7 +3531,48 @@
   "popularNetworks": {
     "message": "Popular networks"
   },
-  "postQuantumWalletAccountKey": { "message": "Account key" },
+  "pqSetupSteps": {
+    "message": "1. Create account key · 2. Export backup · 3. Deploy and bind"
+  },
+  "pqSharing": {
+    "message": "Binding selects the account for app.1do.io and local test pages on port 3100 connected to this payer. Export a fresh backup after binding or signing."
+  },
+  "pqSharingOff": {
+    "message": "Switched back to the ordinary account. Your key is still saved."
+  },
+  "pqDisconnect": {
+    "message": "Use ordinary account"
+  },
+  "pqDeployTitle": {
+    "message": "New post-quantum address · Hegotá Devnet-0"
+  },
+  "pqDeployInstructions": {
+    "message": "Choose the latest exported backup and enter your wallet password again. Confirm a 0 ETH deployment with up to 0.0125 test ETH in fees at the proposed rates. Retry with the same key after interruption."
+  },
+  "pqGasPayer": {
+    "message": "Gas payer"
+  },
+  "pqCheckBackup": {
+    "message": "Verify latest encrypted backup"
+  },
+  "pqChecking": {
+    "message": "Checking backup and simulating deployment…"
+  },
+  "pqDeployPending": {
+    "message": "Confirm deployment. After it is mined, check the wallet home page for your new address."
+  },
+  "pqDeployError": {
+    "message": "Check the backup, password, network and gas balance. Retry with the same key."
+  },
+  "pqDeploy": {
+    "message": "Deploy and bind"
+  },
+  "pqManage": {
+    "message": "Post-quantum account"
+  },
+  "postQuantumWalletAccountKey": {
+    "message": "Account key"
+  },
   "postQuantumWalletBackupExportError": {
     "message": "Could not export the backup. Check your password and saved keys."
   },
@@ -3547,7 +3588,9 @@
   "postQuantumWalletBackupWarning": {
     "message": "Use disposable test accounts only. Your recovery phrase cannot restore these keys. Keep an encrypted backup and its wallet password separately. Use the export password. A nonempty vault only accepts a larger backup preserving every key, binding and signature count or increasing the count. Password-change migration is not integrated. Old backups may undercount signing requests. Rotate restored keys before further use and never sign from parallel copies."
   },
-  "postQuantumWalletBindAccount": { "message": "Verify and bind contract" },
+  "postQuantumWalletBindAccount": {
+    "message": "Verify and bind contract"
+  },
   "postQuantumWalletBindError": {
     "message": "Could not bind. Check your password, Hegota network and contract public key."
   },
@@ -3581,12 +3624,18 @@
   "postQuantumWalletLoadError": {
     "message": "Could not load keys. Check your wallet password and try again."
   },
-  "postQuantumWalletLoadKeys": { "message": "Load saved keys" },
+  "postQuantumWalletLoadKeys": {
+    "message": "Load saved keys"
+  },
   "postQuantumWalletPassword": {
     "message": "Wallet password"
   },
-  "postQuantumWalletSelectKey": { "message": "Select account key" },
-  "postQuantumWalletSessionKey": { "message": "Session key" },
+  "postQuantumWalletSelectKey": {
+    "message": "Select account key"
+  },
+  "postQuantumWalletSessionKey": {
+    "message": "Session key"
+  },
   "postQuantumWalletSessionKeyCreated": {
     "message": "Session Pay key saved in the encrypted local vault."
   },
@@ -5294,5 +5343,32 @@
   },
   "yourWalletIsReadyFromReminder": {
     "message": "Keep your Secret Recovery Phrase safe!"
+  },
+  "pqMigrateTitle": {
+    "message": "Upgrade this ordinary 1Do 7702 account"
+  },
+  "pqMigrateWarning": {
+    "message": "Hegotá Devnet-0 test accounts only. The address, assets, App settings and spent nonces are preserved. Existing sessions stop working. Final confirmation permanently disables the old EOA key, including its ability to send transactions or replace the delegation. Only the backed-up PQ key can authorize this account afterward. Deployment and authorization require separate confirmations. If interrupted, retry using the same key and a fresh backup."
+  },
+  "pqMigrateConsent": {
+    "message": "I backed up this PQ key and understand that the original EOA key will permanently lose authority."
+  },
+  "pqMigrateButton": {
+    "message": "Continue same-address PQ upgrade"
+  },
+  "pqMigrateNext": {
+    "message": "Review the wallet transaction. Once confirmed, return here, reload the same key and continue. After the final authorization, export an updated encrypted backup. Retry to verify completion."
+  },
+  "pqMigrateComplete": {
+    "message": "Verified permanent PQ delegation. The old EOA key is disabled and this account is selected for supported websites. Export an updated backup."
+  },
+  "pqMigrateRequires7702": {
+    "message": "This flow requires an existing ordinary 1Do 7702 account. It also supports resuming this same migration."
+  },
+  "pqMigrateError": {
+    "message": "Upgrade was not completed. Verify the network, ordinary 7702 delegation, key and latest encrypted backup, then retry with the same key. An installed delegation must still be finalized."
+  },
+  "pqOldKeyDisabled": {
+    "message": "Permanent PQ delegation · original EOA key disabled"
   }
 }
