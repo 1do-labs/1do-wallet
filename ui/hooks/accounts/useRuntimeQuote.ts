@@ -7,11 +7,27 @@ export function useRuntimeQuote(
   address: string,
   chain: string,
   key?: string,
-  enabled = true,
+  {
+    enabled = true,
+    statusOnly = false,
+    revision,
+  }: {
+    enabled?: boolean;
+    statusOnly?: boolean;
+    revision?: string;
+  } = {},
 ) {
   const [attempt, retry] = useState(0);
   const client = useSelector(getSelectedNetworkClientId);
-  const identity = JSON.stringify([address, chain, client, key, attempt]);
+  const identity = JSON.stringify([
+    address,
+    chain,
+    client,
+    key,
+    attempt,
+    statusOnly,
+    revision,
+  ]);
   const [result, setResult] = useState<{
     identity: string;
     quote: Awaited<ReturnType<typeof getRuntimeQuote>>;
@@ -21,13 +37,23 @@ export function useRuntimeQuote(
       return undefined;
     }
     let stale = false;
-    const timeout = window.setTimeout(() => {
-      stale = true;
-      setResult({ identity, quote: { state: 'retry' } });
-    }, 20000);
+    let lastCheck = 0;
+    let checking = false;
+    let timeout: number;
     async function check() {
+      if (checking || stale || (lastCheck && Date.now() - lastCheck < 15000)) {
+        return;
+      }
+      lastCheck = Date.now();
+      checking = true;
+      timeout = window.setTimeout(() => {
+        stale = true;
+        setResult({ identity, quote: { state: 'retry' } });
+      }, 20000);
       try {
-        const quote = await getRuntimeQuote(address, chain, key);
+        const quote = statusOnly
+          ? await getRuntimeQuote(address, chain, undefined, true)
+          : await getRuntimeQuote(address, chain, key);
         if (!stale) {
           setResult({ identity, quote });
         }
@@ -36,15 +62,20 @@ export function useRuntimeQuote(
           setResult({ identity, quote: { state: 'retry' } });
         }
       } finally {
+        checking = false;
         window.clearTimeout(timeout);
       }
     }
     check();
+    if (statusOnly) {
+      window.addEventListener('focus', check);
+    }
     return () => {
+      window.removeEventListener('focus', check);
       window.clearTimeout(timeout);
       stale = true;
     };
-  }, [identity, address, chain, key, enabled]);
+  }, [identity, address, chain, key, enabled, statusOnly]);
   return {
     quote: enabled && result?.identity === identity ? result.quote : undefined,
     recheck: () => retry((n) => n + 1),

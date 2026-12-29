@@ -77,3 +77,31 @@ export const runtimeManifestForChain = (chainId?: string) =>
   Number(chainId) === 705632405
     ? HEGOTA_RUNTIME
     : ONE_DO_RUNTIME_DEPLOYMENT_MANIFEST;
+
+// OneDo app contracts from 1do-core/packages/deployments/*.json.
+// Only query app permissions on networks with a published deployment.
+const standardApps = {
+  dex: '0x3C7618FdAb069e8888E5587cA2766497B866afD5',
+  nftmarket: '0x7942Ea25F57409450edffc8019bC996cf70f40DF',
+  flashloan: '0x537848EBFCF09D9947B8863A09A400fED71Ba0a2',
+  will: '0xB07aF534da045558d27C2388b1253f85bAb146ab',
+  sessionpay: '0x982589B354bc749d385836913a599F703DD63aB8',
+} as const;
+const hegotaApps = {
+  dex: '0x5E9d62a5B9E6607A6F7203fBdEc6097143a4718A',
+  nftmarket: '0x0c5D744Bca354Dfd274EaB02C1562018d6d1892D',
+  flashloan: '0xDDB066fD5A977Ea0C35cdd7115a22196854c777a',
+  will: '0x8cFd90a5D6A66f6f402E8E6006c33777E52FfdeC',
+  sessionpay: '0xB94945c3e55421723434DB3c3a7B8bBAe688B99c',
+} as const;
+
+export const runtimeAppsByChain: Record<
+  number,
+  Record<keyof typeof standardApps, Hex> | undefined
+> = {
+  97: standardApps,
+  46630: standardApps,
+  84532: standardApps,
+  11155111: standardApps,
+  705632405: hegotaApps,
+};

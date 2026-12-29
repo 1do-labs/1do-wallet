@@ -11,6 +11,7 @@
 }
 
 .runtime-tools {
+  container-type: inline-size;
   width: 100%;
   max-width: calc(490px - 32px);
   align-self: center;
@@ -19,21 +20,87 @@
   &__header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 6px;
+    gap: 8px;
+
+    > .mm-text {
+      font-weight: 500;
+    }
   }
 
-  &__toggle {
+  &__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-height: 32px;
-    padding: 4px;
+    padding: 3px 10px 3px 4px;
     border: 0;
+    border-radius: 999px;
+    background: linear-gradient(110deg, rgba(248, 202, 220, 0.45), rgba(254, 232, 241, 0.28));
+    color: var(--color-text-default);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    cursor: pointer;
+    transition: background-color 140ms ease, box-shadow 140ms ease;
+
+    &:hover {
+      box-shadow: inset 0 0 0 1px rgba(206, 117, 153, 0.28);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary-default);
+      outline-offset: 2px;
+    }
+  }
+
+  [data-theme='dark'] &__status {
+    background: linear-gradient(135deg, rgba(100, 59, 77, 0.62), rgba(77, 47, 66, 0.72));
+  }
+
+  &__account-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.56);
+
+    .smart-account-header-logo__avatar {
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  &__quantum-mark {
+    width: 25px;
+    height: 25px;
+  }
+
+  &__add {
+    width: 28px;
+    height: 28px;
+    color: var(--color-text-alternative);
+  }
+
+  &__message {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    margin-inline-start: auto;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 999px;
     background: transparent;
     color: var(--color-text-alternative);
-    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
     cursor: pointer;
 
     &:hover {
       color: var(--color-text-default);
+      background: var(--color-background-muted);
     }
 
     &:focus-visible {
@@ -46,10 +113,10 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
+    margin-top: 8px;
     padding: 4px;
-    border-radius: 4px;
+    border-radius: 16px;
     background: var(--color-background-muted);
-
   }
 
   &__item {
@@ -57,7 +124,7 @@
     min-height: 54px;
     padding: 6px 4px;
     border: 0;
-    border-radius: 4px;
+    border-radius: 12px;
     background: transparent;
     color: var(--color-text-default);
     cursor: pointer;
@@ -104,6 +171,17 @@
     line-height: 16px;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  @container (max-width: 320px) {
+    &__item {
+      padding-inline: 0;
+    }
+
+    &__label {
+      font-size: 11px;
+      letter-spacing: -0.1px;
+    }
   }
 }
 

@@ -128,9 +128,9 @@ const mockState: TestState = {
 
 describe('Multichain network selectors', () => {
   describe('getMultichainNetworkConfigurationsByChainId', () => {
-    it('returns only EVM multichain network configurations by chain ID', () => {
+    it('returns the formatted EVM networks first in the tuple', () => {
       expect(
-        getMultichainNetworkConfigurationsByChainId(mockState),
+        getMultichainNetworkConfigurationsByChainId(mockState)[0],
       ).toStrictEqual(mockEvmNetworksWithNewConfig);
     });
   });
@@ -183,6 +183,36 @@ describe('Multichain network selectors', () => {
   });
 
   describe('selectFirstUnavailableEvmNetwork', () => {
+    it('recognizes the built-in Hegota RPC when offline', () => {
+      const result = selectFirstUnavailableEvmNetwork({
+        metamask: {
+          selectedNetworkClientId: 'hegota-devnet-0',
+          enabledNetworkMap: { eip155: { '0x2a0f1895': true } },
+          networksMetadata: {
+            'hegota-devnet-0': { EIPS: {}, status: NetworkStatus.Unavailable },
+          },
+          networkConfigurationsByChainId: {
+            '0x2a0f1895': {
+              chainId: '0x2a0f1895',
+              name: 'Hegota Devnet-0',
+              nativeCurrency: 'ETH',
+              rpcEndpoints: [
+                {
+                  type: RpcEndpointType.Custom,
+                  url: 'https://rpc.hegota-devnet-0.ethpandaops.io',
+                  networkClientId: 'hegota-devnet-0',
+                },
+              ],
+              defaultRpcEndpointIndex: 0,
+              blockExplorerUrls: [],
+              defaultBlockExplorerUrlIndex: 0,
+            },
+          },
+        },
+      });
+      expect(result?.isDefaultRpcEndpoint).toBe(true);
+    });
+
     it('returns the first unavailable enabled EVM network', () => {
       const mockStateWithMultipleUnavailableNetworks = {
         metamask: {

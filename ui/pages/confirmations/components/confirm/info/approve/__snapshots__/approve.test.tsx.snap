@@ -213,7 +213,11 @@ exports[`<ApproveInfo /> renders component for approve request 1`] = `
           class="mm-box mm-text mm-avatar-base mm-avatar-base--size-xs mm-avatar-network mm-text--body-xs mm-text--text-transform-uppercase mm-box--display-flex mm-box--justify-content-center mm-box--align-items-center mm-box--color-text-default mm-box--background-color-background-alternative mm-box--rounded-md mm-box--border-color-background-default mm-box--border-width-1 box--border-style-solid"
           style="border-width: 0px;"
         >
-          G
+          <img
+            alt="Goerli logo"
+            class="mm-avatar-network__network-image"
+            src="./images/eth_logo.svg"
+          />
         </div>
         <p
           class="mm-box mm-text mm-text--body-md mm-box--color-text-default"
@@ -391,7 +395,7 @@ exports[`<ApproveInfo /> renders component for approve request 1`] = `
             class="mm-box mm-text mm-text--body-md mm-box--color-text-default"
             data-testid="first-gas-field"
           >
-            0.0001
+            0.0023
           </p>
           <div
             class="mm-box mm-box--margin-left-1 mm-box--padding-inline-start-1 mm-box--display-inline-flex mm-box--gap-1 mm-box--align-items-center mm-box--background-color-transparent mm-box--rounded-pill"
@@ -438,51 +442,8 @@ exports[`<ApproveInfo /> renders component for approve request 1`] = `
           class="mm-box mm-text mm-text--body-sm mm-box--color-text-alternative"
           data-testid="native-currency"
         >
-          $0.08
+          $1.26
         </p>
-      </div>
-    </div>
-    <div
-      class="mm-box confirm-info-row mm-box--margin-top-2 mm-box--margin-bottom-2 mm-box--padding-right-2 mm-box--padding-left-2 mm-box--display-flex mm-box--flex-direction-row mm-box--flex-wrap-wrap mm-box--justify-content-space-between mm-box--align-items-flex-start mm-box--color-text-default mm-box--rounded-lg"
-      data-testid="gas-fee-details-speed"
-      style="overflow-wrap: anywhere; min-height: 24px; position: relative; background: transparent;"
-    >
-      <div
-        class="mm-box mm-box--display-flex mm-box--flex-direction-row mm-box--justify-content-flex-start mm-box--align-items-flex-start mm-box--color-text-alternative"
-        style="flex-shrink: 0; flex-basis: auto; max-width: 100%;"
-      >
-        <div
-          class="mm-box mm-box--display-flex mm-box--align-items-center"
-          style="flex-shrink: 0;"
-        >
-          <p
-            class="mm-box mm-text mm-text--body-md-medium mm-box--color-inherit"
-          >
-            Speed
-          </p>
-        </div>
-      </div>
-      <div
-        class="mm-box mm-box--display-flex mm-box--align-items-center"
-      >
-        <div
-          class="mm-box mm-box--margin-bottom-1 mm-box--display-flex mm-box--flex-wrap-wrap"
-        >
-          <p
-            class="mm-box mm-text mm-text--body-md mm-box--padding-inline-end-2 mm-box--color-text-alternative"
-          >
-            Market
-          </p>
-          <p
-            class="mm-box mm-text mm-text--body-md mm-box--color-text-default"
-          >
-            <span
-              data-testid="gas-timing-time"
-            >
-              ~0 sec
-            </span>
-          </p>
-        </div>
       </div>
     </div>
     <div

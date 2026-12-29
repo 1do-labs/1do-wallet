@@ -276,8 +276,9 @@ describe('CancelSpeedup Component', () => {
       screen.getByTestId('cancel-speedup-confirm-button'),
     ).toBeInTheDocument();
     expect(screen.getByText(tEn('networkFee') as string)).toBeInTheDocument();
-    expect(screen.getByText(tEn('speed') as string)).toBeInTheDocument();
-    expect(screen.getByTestId('gas-timing-time')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('gas-fee-details-speed'),
+    ).not.toBeInTheDocument();
   });
 
   it('renders correctly in Cancel mode', async () => {

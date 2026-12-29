@@ -5,6 +5,7 @@ import {
   MockAnyNamespace,
 } from '@metamask/messenger';
 import {
+  getDefaultNetworkControllerState,
   NetworkController,
   NetworkControllerMessenger,
   RpcEndpointType,
@@ -16,10 +17,7 @@ import {
   getNetworkControllerMessenger,
   getNetworkControllerInitMessenger,
 } from './messengers';
-import {
-  ADDITIONAL_DEFAULT_NETWORKS,
-  NetworkControllerInit,
-} from './network-controller-init';
+import { NetworkControllerInit } from './network-controller-init';
 
 jest.mock('@metamask/network-controller', () => {
   const originalModule = jest.requireActual('@metamask/network-controller');
@@ -77,7 +75,6 @@ describe('NetworkControllerInit', () => {
     expect(controllerMock).toHaveBeenCalledWith({
       messenger: expect.any(Object),
       state: expect.any(Object),
-      additionalDefaultNetworks: ADDITIONAL_DEFAULT_NETWORKS,
       getBlockTrackerOptions: expect.any(Function),
       getRpcServiceOptions: expect.any(Function),
       infuraProjectId: '1do-alchemy-rpc-only',
@@ -129,24 +126,6 @@ describe('NetworkControllerInit', () => {
               },
             ],
           },
-          "0x10e6": {
-            "blockExplorerUrls": [
-              "https://megaeth.blockscout.com",
-            ],
-            "chainId": "0x10e6",
-            "defaultBlockExplorerUrlIndex": 0,
-            "defaultRpcEndpointIndex": 0,
-            "name": "MegaETH",
-            "nativeCurrency": "ETH",
-            "rpcEndpoints": [
-              {
-                "failoverUrls": [],
-                "networkClientId": "megaeth-mainnet-alchemy",
-                "type": "custom",
-                "url": "https://megaeth-mainnet.g.alchemy.com/v2/{alchemyApiKey}",
-              },
-            ],
-          },
           "0x14a34": {
             "blockExplorerUrls": [
               "https://sepolia.basescan.org",
@@ -165,24 +144,6 @@ describe('NetworkControllerInit', () => {
               },
             ],
           },
-          "0x18c7": {
-            "blockExplorerUrls": [
-              "https://megaeth-testnet-v2.blockscout.com",
-            ],
-            "chainId": "0x18c7",
-            "defaultBlockExplorerUrlIndex": 0,
-            "defaultRpcEndpointIndex": 0,
-            "name": "MegaETH Testnet",
-            "nativeCurrency": "MegaETH",
-            "rpcEndpoints": [
-              {
-                "failoverUrls": [],
-                "networkClientId": "megaeth-testnet-alchemy",
-                "type": "custom",
-                "url": "https://megaeth-testnet.g.alchemy.com/v2/{alchemyApiKey}",
-              },
-            ],
-          },
           "0x2105": {
             "blockExplorerUrls": [
               "https://basescan.org",
@@ -198,6 +159,24 @@ describe('NetworkControllerInit', () => {
                 "networkClientId": "base-mainnet-alchemy",
                 "type": "custom",
                 "url": "https://base-mainnet.g.alchemy.com/v2/{alchemyApiKey}",
+              },
+            ],
+          },
+          "0x2a0f1895": {
+            "blockExplorerUrls": [
+              "https://dora.hegota-devnet-0.ethpandaops.io",
+            ],
+            "chainId": "0x2a0f1895",
+            "defaultBlockExplorerUrlIndex": 0,
+            "defaultRpcEndpointIndex": 0,
+            "name": "Hegota Devnet-0",
+            "nativeCurrency": "ETH",
+            "rpcEndpoints": [
+              {
+                "failoverUrls": [],
+                "networkClientId": "hegota-devnet-0",
+                "type": "custom",
+                "url": "https://rpc.hegota-devnet-0.ethpandaops.io",
               },
             ],
           },
@@ -309,24 +288,6 @@ describe('NetworkControllerInit', () => {
               },
             ],
           },
-          "0xb5e6": {
-            "blockExplorerUrls": [
-              "https://explorer.testnet.chain.robinhood.com/",
-            ],
-            "chainId": "0xb5e6",
-            "defaultBlockExplorerUrlIndex": 0,
-            "defaultRpcEndpointIndex": 0,
-            "name": "Robinhood Chain Testnet",
-            "nativeCurrency": "ETH",
-            "rpcEndpoints": [
-              {
-                "failoverUrls": [],
-                "networkClientId": "robinhood-testnet",
-                "type": "custom",
-                "url": "https://robinhood-testnet.g.alchemy.com/v2/{alchemyApiKey}",
-              },
-            ],
-          },
           "0xe705": {
             "blockExplorerUrls": [
               "https://sepolia.lineascan.build",
@@ -365,9 +326,77 @@ describe('NetworkControllerInit', () => {
           },
         },
         "networksMetadata": {},
-        "selectedNetworkClientId": "sepolia-alchemy",
+        "selectedNetworkClientId": "mainnet-alchemy",
       }
     `);
+  });
+
+  it('removes retired presets and recovers the selected network on upgrade', () => {
+    const request = getInitRequestMock();
+    const state = getDefaultNetworkControllerState(['0x18c7']);
+    const networks = state.networkConfigurationsByChainId;
+    networks['0x10e6'].rpcEndpoints[0].networkClientId =
+      'megaeth-mainnet-alchemy';
+    networks['0x18c7'].rpcEndpoints[0].networkClientId =
+      'megaeth-testnet-alchemy';
+    networks['0xb5e6'] = {
+      ...networks['0x18c7'],
+      chainId: '0xb5e6',
+      rpcEndpoints: [
+        {
+          networkClientId: 'robinhood-testnet',
+          type: RpcEndpointType.Custom,
+          url: 'https://example.com',
+        },
+      ],
+    };
+    state.selectedNetworkClientId = 'robinhood-testnet';
+    request.persistedState.NetworkController = state;
+    NetworkControllerInit(request);
+    expect(state.selectedNetworkClientId).toBe('mainnet-alchemy');
+    expect(networks['0x10e6']).toBeUndefined();
+    expect(networks['0x18c7']).toBeUndefined();
+    expect(networks['0xb5e6']).toBeUndefined();
+    expect(networks['0x2a0f1895']).toMatchObject({
+      name: 'Hegota Devnet-0',
+      chainId: '0x2a0f1895',
+      nativeCurrency: 'ETH',
+      blockExplorerUrls: ['https://dora.hegota-devnet-0.ethpandaops.io'],
+      rpcEndpoints: [{ url: 'https://rpc.hegota-devnet-0.ethpandaops.io' }],
+    });
+  });
+
+  it('retains a selected Hegota endpoint and custom RPCs across restarts', () => {
+    const request = getInitRequestMock();
+    const state = getDefaultNetworkControllerState();
+    const networks = state.networkConfigurationsByChainId;
+    const custom = {
+      networkClientId: 'user-rpc',
+      url: 'https://custom.example.org',
+      type: RpcEndpointType.Custom,
+    } as const;
+    networks['0x10e6'].rpcEndpoints.push(custom);
+    networks['0x10e6'].defaultRpcEndpointIndex = 1;
+    networks['0x2a0f1895'] = {
+      ...networks['0x1'],
+      chainId: '0x2a0f1895',
+      name: 'My Hegota',
+      rpcEndpoints: [{ ...custom, networkClientId: 'user-hegota' }],
+    };
+    state.selectedNetworkClientId = 'user-hegota';
+    request.persistedState.NetworkController = state;
+    NetworkControllerInit(request);
+    networks['0x61'].rpcEndpoints[0].url = 'https://example.org/stale';
+    NetworkControllerInit(request);
+    expect(state.selectedNetworkClientId).toBe('user-hegota');
+    expect(networks['0x2a0f1895'].rpcEndpoints).toEqual([
+      { ...custom, networkClientId: 'user-hegota' },
+    ]);
+    expect(networks['0x10e6'].rpcEndpoints).toEqual([custom]);
+    expect(networks['0x10e6'].defaultRpcEndpointIndex).toBe(0);
+    expect(networks['0x61'].rpcEndpoints[0].url).toBe(
+      'https://bnb-testnet.g.alchemy.com/v2/{alchemyApiKey}',
+    );
   });
 
   it('selects Ethereum mainnet for a new production wallet', () => {
@@ -404,7 +433,7 @@ describe('NetworkControllerInit', () => {
     }
   });
 
-  it('replaces a persisted localhost selection with Sepolia', () => {
+  it('replaces a persisted localhost selection with the Ethereum default', () => {
     const request = getInitRequestMock();
     request.persistedState = {
       NetworkController: {
@@ -468,7 +497,7 @@ describe('NetworkControllerInit', () => {
     const controllerMock = jest.mocked(NetworkController);
     expect(
       controllerMock.mock.calls[0]?.[0].state?.selectedNetworkClientId,
-    ).toBe('sepolia-alchemy');
+    ).toBe('mainnet-alchemy');
   });
 
   it('normalizes persisted Sepolia custom RPC state to a non-Infura network client ID', () => {

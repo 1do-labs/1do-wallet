@@ -18,12 +18,7 @@ export default class SpeedUpAndCancelModal {
   private readonly modal: RawLocator =
     '[data-testid="speed-up-and-cancel-modal"]';
 
-  private readonly tenPercentText: RawLocator = {
-    text: '10% increase',
-  };
-
-  private readonly speedRow: RawLocator =
-    '[data-testid="gas-fee-details-speed"]';
+  private readonly feeRow: RawLocator = '[data-testid="edit-gas-fees-row"]';
 
   private readonly speedUpTransactionTitle: RawLocator = {
     text: 'Speed up transaction',
@@ -41,13 +36,8 @@ export default class SpeedUpAndCancelModal {
     await this.driver.waitForSelector(this.cancelTransactionTitle);
   }
 
-  /**
-   * Checks that the Speed row in the modal displays "10% increased".
-   */
-  async checkSpeedRowShowsTenPercentIncreased(): Promise<void> {
-    console.log('Checking Speed row shows 10% increased');
-    await this.driver.waitForSelector(this.speedRow);
-    await this.driver.waitForSelector(this.tenPercentText);
+  async checkNetworkFeeVisible(): Promise<void> {
+    await this.driver.waitForSelector(this.feeRow);
   }
 
   /**

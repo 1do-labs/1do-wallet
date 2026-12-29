@@ -7,10 +7,7 @@ import { obj as createThroughStream } from 'through2';
 import { EthAccountType } from '@metamask/keyring-api';
 import { MOCK_ANY_NAMESPACE, Messenger } from '@metamask/messenger';
 import { LoggingController, LogType } from '@metamask/logging-controller';
-import {
-  CHAIN_IDS,
-  TransactionController,
-} from '@metamask/transaction-controller';
+import { TransactionController } from '@metamask/transaction-controller';
 import { TokenListController } from '@metamask/assets-controllers';
 import ObjectMultiplex from '@metamask/object-multiplex';
 import { TrezorKeyring } from '@metamask/eth-trezor-keyring';
@@ -26,6 +23,7 @@ import { JsonRpcEngine } from '@metamask/json-rpc-engine';
 import { errorCodes } from '@metamask/rpc-errors';
 import { ERC20 } from '@metamask/controller-utils';
 import { parseCaipAccountId } from '@metamask/utils';
+import { CHAIN_IDS } from '../../shared/constants/network';
 
 import { createTestProviderTools } from '../../test/stub/provider';
 import {
@@ -39,7 +37,6 @@ import * as tokenUtils from '../../shared/lib/token-util';
 
 import { ETH_EOA_METHODS } from '../../shared/constants/eth-methods';
 import { mockNetworkState } from '../../test/stub/networks';
-import * as NetworkConstantsModule from '../../shared/constants/network';
 import { withResolvers } from '../../shared/lib/promise-with-resolvers';
 import { flushPromises } from '../../test/lib/timer-helpers';
 import { FirstTimeFlowType } from '../../shared/constants/onboarding';
@@ -349,6 +346,54 @@ function createMockCronjobControllerStorageManager() {
     set: noop,
   };
 }
+
+describe('Runtime migration approval', () => {
+  it('keeps migration estimates out of signed parameters and preserves the approval limit', async () => {
+    const params = {
+      from: '0x1111111111111111111111111111111111111111',
+      gas: '0x133333',
+      maxFeePerGas: '0x7735940e',
+      maxPriorityFeePerGas: '0x77359400',
+    };
+    const meta = { id: 'migration', txParams: params, origin: 'metamask' };
+    const txController = {
+      addTransaction: jest.fn().mockResolvedValue({
+        transactionMeta: meta,
+        result: Promise.resolve('0xabc'),
+      }),
+      updateTransactionGasFees: jest.fn().mockReturnValue(meta),
+      updateTransaction: jest.fn(),
+    };
+    const controller = {
+      pqContext: () => ({ networkClientId: 'hegota' }),
+      txController,
+      getAddTransactionRequest: (input) => ({
+        ...input,
+        transactionController: txController,
+        networkClientId: 'hegota',
+        chainId: CHAIN_IDS.HEGOTA_DEVNET_0,
+      }),
+    };
+    const quote = { gasLimitNoBuffer: '0x100000', estimatedBaseFee: '0x7' };
+    const context = MetaMaskController.prototype.pqTransactionContext.call(
+      controller,
+      params.from,
+    );
+    await expect(context.submit(params, quote)).resolves.toStrictEqual({
+      id: 'migration',
+    });
+    expect(txController.addTransaction).toHaveBeenCalledWith(
+      params,
+      expect.objectContaining({ origin: 'metamask', requireApproval: true }),
+    );
+    expect(txController.updateTransaction).toHaveBeenCalledWith(
+      { ...meta, ...quote },
+      expect.any(String),
+    );
+    expect(params).not.toHaveProperty('estimatedBaseFee');
+    expect(params).not.toHaveProperty('gasLimitNoBuffer');
+  });
+});
 
 describe('MetaMaskController', () => {
   beforeAll(async () => {
@@ -4024,11 +4069,7 @@ describe('MetaMaskController', () => {
         );
       });
 
-      it('ensures initial network state networks contain failover RPCs', () => {
-        jest
-          .spyOn(NetworkConstantsModule, 'getFailoverUrlsForNetwork')
-          .mockReturnValue(['https://mock_rpc']);
-
+      it('uses only configured endpoints for default wallet networks', () => {
         const initState = cloneDeep(firstTimeState);
         delete initState.NetworkController;
         metamaskController = new MetaMaskController({
@@ -4051,58 +4092,27 @@ describe('MetaMaskController', () => {
         });
 
         const networkState = metamaskController.networkController.state;
-        const networksWithFailoverUrls = [
-          CHAIN_IDS.MAINNET,
-          CHAIN_IDS.LINEA_MAINNET,
-          CHAIN_IDS.BASE,
-          CHAIN_IDS.ARBITRUM,
-          CHAIN_IDS.BSC,
-          CHAIN_IDS.POLYGON,
-          CHAIN_IDS.OPTIMISM,
-          CHAIN_IDS.SEI,
-        ];
-        const networksWithoutFailoverUrls = [
-          CHAIN_IDS.SEPOLIA,
-          CHAIN_IDS.LINEA_SEPOLIA,
-          '0x18c7', // MegaETH Testnet
-          '0x279f', // Monad Testnet
-          '0x539', // Localhost
-        ];
-
-        // Assert - ensure networks with failovers have failovers, and other networks do not have failovers
-        // NOTE - if a network enabled by default is missing a failover, double check if it needs to be inserted
-        Object.keys(networkState.networkConfigurationsByChainId).forEach(
-          (
-            /** @type {import('@metamask/utils').Hex} */
-            chainId,
-          ) => {
-            // Assert ensure we are checking all known networks
-            // NOTE - if network is missing, append it to either with failover or wthout failovers
-            expect([
-              ...networksWithFailoverUrls,
-              ...networksWithoutFailoverUrls,
-            ]).toContain(chainId);
-          },
+        const networks = networkState.networkConfigurationsByChainId;
+        expect(Object.keys(networks).sort()).toStrictEqual(
+          [
+            CHAIN_IDS.MAINNET,
+            CHAIN_IDS.LINEA_MAINNET,
+            CHAIN_IDS.BASE,
+            CHAIN_IDS.ARBITRUM,
+            CHAIN_IDS.BSC,
+            CHAIN_IDS.POLYGON,
+            CHAIN_IDS.OPTIMISM,
+            CHAIN_IDS.SEPOLIA,
+            CHAIN_IDS.BASE_SEPOLIA,
+            CHAIN_IDS.LINEA_SEPOLIA,
+            CHAIN_IDS.BSC_TESTNET,
+            CHAIN_IDS.HEGOTA_DEVNET_0,
+          ].sort(),
         );
-
-        // Assert - networks have failovers
-        networksWithFailoverUrls.forEach((chainId) => {
-          if (chainId === CHAIN_IDS.SEI) {
-            return;
-          }
-          expect(
-            networkState.networkConfigurationsByChainId[chainId].rpcEndpoints[0]
-              .failoverUrls,
-          ).toHaveLength(1);
-        });
-
-        // Assert - networks without failovers
-        networksWithoutFailoverUrls.forEach((chainId) => {
-          expect(
-            networkState.networkConfigurationsByChainId[chainId].rpcEndpoints[0]
-              .failoverUrls,
-          ).toHaveLength(0);
-        });
+        for (const network of Object.values(networks)) {
+          expect(network.rpcEndpoints).toHaveLength(1);
+          expect(network.rpcEndpoints[0].failoverUrls).toStrictEqual([]);
+        }
       });
 
       it('updates network names for new users (Linea and Base)', () => {

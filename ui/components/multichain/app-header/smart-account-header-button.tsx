@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import {
   Icon,
   IconColor,
@@ -16,7 +16,6 @@ import { getSelectedInternalAccount } from '../../../selectors';
 import { getCurrentChainId } from '../../../../shared/lib/selectors/networks';
 import { KEYRING_TYPES_SUPPORTING_7702 } from '../../../../shared/constants/keyring';
 import {
-  ACCOUNT_LIST_PAGE_ROUTE,
   CONFIRM_TRANSACTION_ROUTE,
   MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE,
 } from '../../../helpers/constants/routes';
@@ -28,12 +27,7 @@ import { useI18nContext } from '../../../hooks/useI18nContext';
 
 const ONE_DO_WALLET_AVATAR_MASK_ID = 'one-do-wallet-avatar-mask';
 
-type SmartAccountHeaderButtonProps = {
-  placement?: 'header' | 'runtime';
-  onStatusChange?: (status: { isActive: boolean; isChecking: boolean }) => void;
-};
-
-const OneDoWalletAvatar = () => {
+export const OneDoWalletAvatar = () => {
   return (
     <svg
       width="18"
@@ -114,6 +108,65 @@ const OneDoWalletAvatar = () => {
   );
 };
 
+export const RuntimeActivationButton = ({
+  visibleLabel,
+  description,
+  busy,
+  onClick,
+}: {
+  visibleLabel: string;
+  description?: string;
+  busy: boolean;
+  onClick: () => void;
+}) => {
+  return (
+    <button
+      type="button"
+      className="smart-account-header-button smart-account-header-button--runtime"
+      onClick={onClick}
+      data-testid="smart-account-header-button"
+      aria-label={
+        description ? [visibleLabel, description].join('. ') : visibleLabel
+      }
+      aria-busy={busy}
+      title={visibleLabel}
+    >
+      <span className="smart-account-header-button__runtime-icon">
+        {busy ? (
+          <Icon
+            name={IconName.Loading}
+            size={IconSize.Md}
+            color={IconColor.PrimaryDefault}
+          />
+        ) : (
+          <OneDoWalletAvatar />
+        )}
+      </span>
+      <span className="smart-account-header-button__runtime-content">
+        <Text variant={TextVariant.BodyMd} color={TextColor.TextDefault}>
+          {visibleLabel}
+        </Text>
+        {description && (
+          <Text variant={TextVariant.BodySm} color={TextColor.TextAlternative}>
+            {description}
+          </Text>
+        )}
+      </span>
+      <Icon
+        className="smart-account-header-button__runtime-arrow"
+        name={IconName.ArrowRight}
+        size={IconSize.Sm}
+        color={IconColor.IconAlternative}
+      />
+    </button>
+  );
+};
+
+type SmartAccountHeaderButtonProps = {
+  placement?: 'header' | 'runtime';
+  onStatusChange?: (status: { isActive: boolean; isChecking: boolean }) => void;
+};
+
 export const SmartAccountHeaderButton = ({
   placement = 'header',
   onStatusChange,
@@ -143,10 +196,6 @@ export const SmartAccountHeaderButton = ({
   }, [isActive, isChecking, onStatusChange]);
 
   const onClick = useCallback(() => {
-    if (!isSupportedKeyring) {
-      navigate(ACCOUNT_LIST_PAGE_ROUTE);
-      return;
-    }
     if (
       pendingUpgradeTransaction?.id &&
       pendingUpgradeTransaction.status === 'unapproved'
@@ -157,128 +206,73 @@ export const SmartAccountHeaderButton = ({
         `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(address)}`,
       );
     }
-  }, [address, navigate, pendingUpgradeTransaction, isSupportedKeyring]);
+  }, [address, navigate, pendingUpgradeTransaction]);
 
-  const content = useMemo(() => {
-    if (isActive && address) {
-      if (placement === 'runtime') {
-        return null;
-      }
-      const activeLabel = `${t('smartAccount')}: ${t('active')}`;
-      return (
-        <button
-          type="button"
-          className="smart-account-header-logo"
-          onClick={onClick}
-          data-testid="smart-account-header-button"
-          aria-label={activeLabel}
-          title={activeLabel}
-        >
-          <OneDoWalletAvatar />
-        </button>
-      );
-    }
-
-    const isPending = Boolean(pendingUpgradeTransaction);
-    let visibleLabel = placement === 'runtime' ? t('runtimeHomeHint') : 'Smart';
-    if (isPending) {
-      visibleLabel = t('pending');
-    } else if (isChecking) {
-      visibleLabel = t('loading');
-    } else if (hasError) {
-      visibleLabel = t('tryAgain');
-    }
-    const accessibleLabel =
-      placement === 'runtime' || hasError ? visibleLabel : t('smartAccount');
-
-    if (placement === 'runtime') {
-      return (
-        <button
-          type="button"
-          className="smart-account-header-button smart-account-header-button--runtime"
-          onClick={onClick}
-          data-testid="smart-account-header-button"
-          aria-label={accessibleLabel}
-          aria-busy={isPending || isChecking}
-          title={accessibleLabel}
-        >
-          <span className="smart-account-header-button__runtime-icon">
-            {isPending || isChecking ? (
-              <Icon
-                name={IconName.Loading}
-                size={IconSize.Md}
-                color={IconColor.PrimaryDefault}
-              />
-            ) : (
-              <OneDoWalletAvatar />
-            )}
-          </span>
-          <span className="smart-account-header-button__runtime-content">
-            <Text variant={TextVariant.BodyMd} color={TextColor.TextDefault}>
-              {visibleLabel}
-            </Text>
-          </span>
-          <Icon
-            className="smart-account-header-button__runtime-arrow"
-            name={IconName.ArrowRight}
-            size={IconSize.Sm}
-            color={IconColor.IconAlternative}
-          />
-        </button>
-      );
-    }
-
-    return (
-      <button
-        type="button"
-        className={`smart-account-header-button smart-account-header-button--${placement}`}
-        onClick={onClick}
-        data-testid="smart-account-header-button"
-        aria-label={accessibleLabel}
-        aria-busy={isPending || isChecking}
-        title={accessibleLabel}
-      >
-        {isPending || isChecking ? (
-          <Icon
-            name={IconName.Loading}
-            size={IconSize.Md}
-            color={IconColor.PrimaryDefault}
-          />
-        ) : null}
-        <Text variant={TextVariant.BodySm} color={TextColor.TextDefault}>
-          {visibleLabel}
-        </Text>
-      </button>
-    );
-  }, [
-    address,
-    hasError,
-    isActive,
-    isChecking,
-    onClick,
-    pendingUpgradeTransaction,
-    placement,
-    t,
-  ]);
-
-  if (
-    address?.startsWith('0x') &&
-    placement === 'runtime' &&
-    !isSupportedKeyring
-  ) {
-    return (
-      <button
-        type="button"
-        className="smart-account-header-button smart-account-header-button--runtime"
-        onClick={onClick}
-      >
-        {t('runtimeUnsupported')}
-      </button>
-    );
-  }
   if (!address || !isSupportedKeyring || !isSupportedNetwork) {
     return null;
   }
 
-  return content;
+  if (isActive) {
+    if (placement === 'runtime') {
+      return null;
+    }
+    const activeLabel = `${t('smartAccount')}: ${t('active')}`;
+    return (
+      <button
+        type="button"
+        className="smart-account-header-logo"
+        onClick={onClick}
+        data-testid="smart-account-header-button"
+        aria-label={activeLabel}
+        title={activeLabel}
+      >
+        <OneDoWalletAvatar />
+      </button>
+    );
+  }
+
+  const isPending = Boolean(pendingUpgradeTransaction);
+  let visibleLabel = placement === 'runtime' ? t('runtimeHomeHint') : 'Smart';
+  if (isPending) {
+    visibleLabel = t('pending');
+  } else if (isChecking) {
+    visibleLabel = t('loading');
+  } else if (hasError) {
+    visibleLabel = t('tryAgain');
+  }
+  const accessibleLabel =
+    placement === 'runtime' || hasError ? visibleLabel : t('smartAccount');
+
+  if (placement === 'runtime') {
+    return (
+      <RuntimeActivationButton
+        visibleLabel={visibleLabel}
+        busy={isPending || isChecking}
+        onClick={onClick}
+      />
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className="smart-account-header-button smart-account-header-button--header"
+      onClick={onClick}
+      data-testid="smart-account-header-button"
+      aria-label={accessibleLabel}
+      aria-busy={isPending || isChecking}
+      title={accessibleLabel}
+    >
+      {isPending || isChecking ? (
+        <Icon
+          name={IconName.Loading}
+          size={IconSize.Md}
+          color={IconColor.PrimaryDefault}
+        />
+      ) : null}
+      <Text variant={TextVariant.BodySm} color={TextColor.TextDefault}>
+        {visibleLabel}
+      </Text>
+    </button>
+  );
 };

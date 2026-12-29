@@ -427,7 +427,7 @@ describe('preferences controller', () => {
         showExtensionInFullSizeView: false,
         privacyMode: false,
         showFiatInTestnets: false,
-        showTestNetworks: true,
+        showTestNetworks: false,
         useNativeCurrencyAsPrimaryCurrency: true,
         useSidePanelAsDefault: true,
         showDefaultAddress: true,
@@ -456,7 +456,7 @@ describe('preferences controller', () => {
         avatarType: 'maskicon',
         showExtensionInFullSizeView: false,
         showFiatInTestnets: false,
-        showTestNetworks: true,
+        showTestNetworks: false,
         useNativeCurrencyAsPrimaryCurrency: true,
         useSidePanelAsDefault: true,
         showDefaultAddress: true,
@@ -627,7 +627,7 @@ describe('preferences controller', () => {
             "showFiatInTestnets": false,
             "showMultiRpcModal": false,
             "showNativeTokenAsMainBalance": false,
-            "showTestNetworks": true,
+            "showTestNetworks": false,
             "skipDeepLinkInterstitial": false,
             "tokenNetworkFilter": {},
             "tokenSortConfig": {
@@ -693,7 +693,7 @@ describe('preferences controller', () => {
             "showFiatInTestnets": false,
             "showMultiRpcModal": false,
             "showNativeTokenAsMainBalance": false,
-            "showTestNetworks": true,
+            "showTestNetworks": false,
             "skipDeepLinkInterstitial": false,
             "tokenNetworkFilter": {},
             "tokenSortConfig": {
@@ -764,7 +764,7 @@ describe('preferences controller', () => {
             "showFiatInTestnets": false,
             "showMultiRpcModal": false,
             "showNativeTokenAsMainBalance": false,
-            "showTestNetworks": true,
+            "showTestNetworks": false,
             "skipDeepLinkInterstitial": false,
             "tokenNetworkFilter": {},
             "tokenSortConfig": {
@@ -836,7 +836,7 @@ describe('preferences controller', () => {
             "showFiatInTestnets": false,
             "showMultiRpcModal": false,
             "showNativeTokenAsMainBalance": false,
-            "showTestNetworks": true,
+            "showTestNetworks": false,
             "skipDeepLinkInterstitial": false,
             "tokenNetworkFilter": {},
             "tokenSortConfig": {
@@ -918,7 +918,7 @@ describe('preferences controller', () => {
       expect(controller.state.preferences.avatarType).toBe('maskicon');
       expect(controller.state.preferences.privacyMode).toBe(false);
       expect(controller.state.preferences.showFiatInTestnets).toBe(false);
-      expect(controller.state.preferences.showTestNetworks).toBe(true);
+      expect(controller.state.preferences.showTestNetworks).toBe(false);
       expect(controller.state.preferences.hideZeroBalanceTokens).toBe(false);
       expect(controller.state.preferences.featureNotificationsEnabled).toBe(
         false,

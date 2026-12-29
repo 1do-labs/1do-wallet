@@ -28,12 +28,14 @@ function setEnvironmentVariables({
       ? '0x18b06605539dc02ecD3f7AB314e38eB7c1dA5c9b'
       : variables.getMaybe('EIP_4337_ENTRYPOINT'),
     IN_TEST: isTestBuild,
-    ALCHEMY_API_KEY: getAlchemyApiKey({
-      buildType,
-      variables,
-      environment,
-      testing: isTestBuild,
-    }),
+    ALCHEMY_API_KEY: validateAlchemyApiKey(
+      getAlchemyApiKey({
+        buildType,
+        variables,
+        environment,
+        testing: isTestBuild,
+      }),
+    ),
     RUNTIME_NETWORKS_JSON: variables.getMaybe('RUNTIME_NETWORKS_JSON'),
     METAMASK_DEBUG: isDevBuild || variables.getMaybe('METAMASK_DEBUG') === true,
     METAMASK_BUILD_NAME: '1Do',
@@ -94,6 +96,20 @@ function getBuildAppId({ buildType }) {
   // labels like `1do` are rejected and the wallet won't appear as a connector.
   const baseDomain = 'io.onedo.wallet';
   return buildType === 'main' ? baseDomain : `${baseDomain}.${buildType}`;
+}
+
+/**
+ * Reject placeholder values used by RPC-only builds before packaging.
+ *
+ * @param {string} key - Client-side Alchemy key.
+ * @returns {string} The original key.
+ */
+function validateAlchemyApiKey(key) {
+  assert(
+    !/rpc-only$/iu.test(key),
+    'Configure ALCHEMY_API_KEY with a client API key, not an RPC placeholder.',
+  );
+  return key;
 }
 
 /**

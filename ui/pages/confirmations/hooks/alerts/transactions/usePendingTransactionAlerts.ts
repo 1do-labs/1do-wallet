@@ -30,7 +30,7 @@ export function usePendingTransactionAlerts(): Alert[] {
 
     return [
       {
-        field: RowAlertKey.Speed,
+        field: RowAlertKey.EstimatedFee,
         key: 'pendingTransactions',
         content: PendingTransactionAlertMessage(
           t as (key: string, ...args: unknown[]) => string,

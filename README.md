@@ -10,7 +10,7 @@
 
 1. 使用 Node.js 24、Corepack 和仓库指定的 Yarn 版本构建测试扩展。
 2. 在独立浏览器资料中安装扩展，使用专用测试钱包。
-3. 1Do 适配器只在 Hegotá Devnet-0 测试，链 ID 为 `705632405`。准备少量测试 ETH。
+3. 新钱包默认使用 Ethereum 主网，重启后保留上次选择。测试时在网络菜单打开 **Show test networks** 并选择 **Hegota Devnet-0**（链 ID `705632405`）。1Do 适配器只在此网络测试，使用测试 ETH。
 4. 调用 `onedo_runtime_status` 检查账户，再使用 `*_prepare` 预览和 `*_request` 获取本机确认链接。
 5. 在钱包中核对账户、链、资产、金额、授权有效期和业务用途，签名与发送交易分别确认。
 6. 以成功回执及业务数据库同步结果判断完成。同步失败时保留交易哈希，重试同步，避免重复付款。
@@ -74,6 +74,7 @@ required for this browser workflow.
   - If you are using [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) (recommended) running `nvm use` will automatically choose the right node version for you.
 - Enable Corepack by executing the command `corepack enable` within the metamask-extension project. Corepack is a utility included with Node.js by default. It manages Yarn on a per-project basis, using the version specified by the `packageManager` property in the project's package.json file. Please note that modern releases of [Yarn](https://yarnpkg.com/getting-started/install) are not intended to be installed globally or via npm.
 - Duplicate `.metamaskrc.dist` within the root and rename it to `.metamaskrc` by running `cp .metamaskrc{.dist,}`.
+  - Set `ALCHEMY_API_KEY` in your local `.metamaskrc` after copying the template. Use a client key suitable for distribution in a browser extension. Hegota Devnet-0 uses the public RPC at `https://rpc.hegota-devnet-0.ethpandaops.io` and [Dora](https://dora.hegota-devnet-0.ethpandaops.io) independently of Alchemy.
   - Replace the `INFURA_PROJECT_ID` value with your own personal [Infura API Key](https://docs.infura.io/networks/ethereum/how-to/secure-a-project/project-id).
     - If you don't have an Infura account, you can create one for free on the [Infura website](https://app.infura.io/register).
   - If debugging MetaMetrics, you'll need to add a value for `SEGMENT_WRITE_KEY` [Segment write key](https://segment.com/docs/connections/find-writekey/), see [Developing on MetaMask - Segment](./development/README.md#segment).

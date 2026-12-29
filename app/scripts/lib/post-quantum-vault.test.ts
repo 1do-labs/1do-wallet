@@ -206,20 +206,61 @@ describe('Post quantum encrypted vault', () => {
       signMessage,
       destroy,
     }));
-    await expect(restore(11)).rejects.toThrow('backup_conflict');
+    await expect(restore(11)).rejects.toThrow('backup_stale');
     await expect(restore(13, 'key3')).rejects.toThrow('backup_conflict');
     expect(stored).toBe(original);
     expect(await restore(13)).toHaveLength(2);
     expect((await listPostQuantumKeys('password'))[0].requestCount).toBe(13);
   });
 
+  it('accepts a higher counter for the same keys but rejects stale and changed bindings', async () => {
+    await seedVault({ requestCount: 10 });
+    const stale = await exportPostQuantumVault('password');
+    const original = stored;
+    await seedVault({ requestCount: 11 });
+    const current = await exportPostQuantumVault('password');
+    const latest = stored;
+    await seedVault({ requestCount: 11, boundAddress: address });
+    const changed = await exportPostQuantumVault('password');
+    stored = original;
+    await expect(
+      importPostQuantumVault('password', current),
+    ).resolves.toMatchObject([{ requestCount: 11 }]);
+    await expect(importPostQuantumVault('password', stale)).rejects.toThrow(
+      'backup_stale',
+    );
+    await expect(importPostQuantumVault('password', changed)).rejects.toThrow(
+      'backup_conflict',
+    );
+    expect(stored).toBe(latest);
+  });
+
+  it('checks the deployment key and address before importing into empty storage', async () => {
+    await seedVault({ purpose: 'account', boundAddress: address });
+    const backup = await exportPostQuantumVault('password');
+    stored = null;
+    const wrong = `0x${'23'.repeat(20)}`;
+    await expect(
+      importPostQuantumVault('password', backup, { address: wrong, publicKey }),
+    ).rejects.toThrow('deployment_key_mismatch');
+    await expect(
+      importPostQuantumVault('password', backup, { address, publicKey: wrong }),
+    ).rejects.toThrow('deployment_key_mismatch');
+    expect(stored).toBeNull();
+    expect(setItem).not.toHaveBeenCalled();
+    await expect(
+      importPostQuantumVault('password', backup, { address, publicKey }),
+    ).resolves.toHaveLength(1);
+  });
+
   it('rejects backup errors and preserves an existing vault', async () => {
     await seedVault({ requestCount: 12 });
     const backup = await exportPostQuantumVault('password');
     const original = stored;
-    await expect(importPostQuantumVault('password', backup)).rejects.toThrow(
-      'must_be_empty',
-    );
+    await expect(
+      importPostQuantumVault('password', backup),
+    ).resolves.toHaveLength(1);
+    expect(setItem).not.toHaveBeenCalled();
     expect(stored).toBe(original);
     await expect(exportPostQuantumVault('wrong')).rejects.toThrow(
       'wrong_password',

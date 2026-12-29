@@ -22,7 +22,11 @@ import {
 import { RowAlertKey } from '../../../../../../../components/app/confirm/info/row/constants';
 import { Severity } from '../../../../../../../helpers/constants/design-system';
 import * as useUserPreferencedCurrencyModule from '../../../../../../../hooks/useUserPreferencedCurrency';
-import { RecipientRow, TransactionDetails } from './transaction-details';
+import {
+  OriginRow,
+  RecipientRow,
+  TransactionDetails,
+} from './transaction-details';
 
 const accountRuntimeInterface = new Interface([
   'function enableApp(address app)',
@@ -389,5 +393,22 @@ describe('Transaction Details', () => {
         document.querySelector('img[src="images/logo/1do-mark.svg"]'),
       );
     });
+  });
+
+  it.each([
+    ['metamask', '1Do Wallet'],
+    ['https://example.org', 'example.org'],
+  ])('renders the request source for %s', (origin, label) => {
+    const tx = genUnapprovedContractInteractionConfirmation({
+      chainId: CHAIN_IDS.SEPOLIA,
+    }) as TransactionMeta;
+    tx.origin = origin;
+    const { getByTestId } = renderWithConfirmContextProvider(
+      <OriginRow />,
+      createMockStore(getMockConfirmStateForTransaction(tx)),
+    );
+    expect(getByTestId('transaction-details-origin-row')).toHaveTextContent(
+      label,
+    );
   });
 });

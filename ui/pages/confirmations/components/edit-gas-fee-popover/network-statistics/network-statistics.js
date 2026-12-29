@@ -13,11 +13,14 @@ import { Text } from '../../../../../components/component-library';
 import { useConfirmContext } from '../../../context/confirm';
 import { BaseFeeTooltip, PriorityFeeTooltip } from './tooltips';
 import StatusSlider from './status-slider';
+import { NetworkFeeDetails } from './network-fee-details';
 
 const NetworkStatistics = ({ useRedesigned }) => {
   const t = useContext(I18nContext);
   const { networkClientId } = useConfirmContext()?.currentConfirmation ?? {};
-  const { gasFeeEstimates } = useGasFeeEstimates(networkClientId);
+  // Gas options already subscribe to the quote. Read it without starting
+  // another poller for this informational section.
+  const { gasFeeEstimates } = useGasFeeEstimates(networkClientId, false);
 
   const formattedLatestBaseFee = formatGasFeeOrFeeRange(
     gasFeeEstimates?.estimatedBaseFee,
@@ -55,6 +58,15 @@ const NetworkStatistics = ({ useRedesigned }) => {
         </Text>
       )}
       <div className="network-statistics__info">
+        {isNullish(formattedLatestBaseFee) &&
+          isNullish(formattedLatestPriorityFeeRange) &&
+          isNullish(networkCongestion) && (
+            <NetworkFeeDetails
+              key={networkClientId}
+              networkClientId={networkClientId}
+              gasPrice={gasFeeEstimates?.gasPrice}
+            />
+          )}
         {isNullish(formattedLatestBaseFee) ? null : (
           <div
             className="network-statistics__field"

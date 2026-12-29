@@ -170,7 +170,7 @@ export const getDefaultPreferencesControllerState =
       showFiatInTestnets: false,
       showMultiRpcModal: false,
       showNativeTokenAsMainBalance: false,
-      showTestNetworks: true,
+      showTestNetworks: false,
       skipDeepLinkInterstitial: false,
       tokenNetworkFilter: {},
       tokenSortConfig: {

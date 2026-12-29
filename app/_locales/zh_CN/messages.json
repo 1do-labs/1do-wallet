@@ -1981,11 +1981,20 @@
   "gas": {
     "message": "燃料"
   },
+  "gasBlockUsage": {
+    "message": "区块使用率"
+  },
+  "gasDetailsUnavailable": {
+    "message": "详情暂不可用"
+  },
   "gasLimit": {
     "message": "燃料限额"
   },
   "gasLimitTooLow": {
     "message": "燃料限制至少为21000"
+  },
+  "gasMedianTip": {
+    "message": "优先费中位数"
   },
   "gasPrice": {
     "message": "Gas 价格（GWEI）"
@@ -2775,7 +2784,7 @@
     "message": "确认永久升级"
   },
   "modeBackupDetails": {
-    "message": "备份与恢复须知"
+    "message": "备份注意事项"
   },
   "modeCurrent": {
     "message": "当前"
@@ -2796,10 +2805,10 @@
     "message": "启用 Runtime 并继续"
   },
   "modeHelper": {
-    "message": "验证备份后部署迁移组件，此步不会变更签名权限。"
+    "message": "选择备份后确认部署辅助合约。此步骤不会改变签名权限。"
   },
   "modeImplementation": {
-    "message": "验证备份后为原地址部署签名合约，此步不会变更签名权限。"
+    "message": "选择备份后确认部署。此步骤不会改变签名权限。"
   },
   "modePermanent": {
     "message": "本网络已永久停用原 EOA 私钥。请前往账户设置，重新导出最新加密备份。"
@@ -2823,7 +2832,7 @@
     "message": "当前网络下，地址和资产保持不变。"
   },
   "modeUnlock": {
-    "message": "可使用已有密钥、新建密钥或导入 1Do 加密备份。"
+    "message": "创建新密钥或使用已保存的密钥。"
   },
   "modeWrongKey": {
     "message": "密钥与当前迁移不匹配，请选择原密钥。"
@@ -3592,13 +3601,13 @@
     "message": "已请求下载加密备份。请妥善保管文件与钱包密码，并在部署前验证恢复。"
   },
   "postQuantumWalletBackupImportError": {
-    "message": "无法恢复备份，请检查文件和密码，确认已保留原有密钥、绑定和签名计数。文件最大为 5 MB。"
+    "message": "无法恢复备份，请检查加密备份后重试。"
   },
   "postQuantumWalletBackupImported": {
     "message": "已恢复加密密钥。请与记录核对公钥，已用密钥再次签名前应先轮换。"
   },
   "postQuantumWalletBackupWarning": {
-    "message": "仅用于可丢弃的测试账户。助记词无法恢复这些密钥。请将加密备份与钱包密码分开保管。请使用导出时的钱包密码。已有密钥时只能导入增加了新密钥的完整备份，原密钥和绑定必须保留，签名计数不得减少。密码变更迁移尚未接入。旧备份可能低估签名请求次数，恢复后继续使用前应轮换已用密钥，切勿在多个副本中并行签名。"
+    "message": "仅用于测试账户。钱包助记词无法恢复这些密钥。请分开保管备份和导出时的钱包密码。导入会保护本地密钥、绑定和签名计数。请勿使用多个副本签名，恢复后请先轮换密钥。"
   },
   "postQuantumWalletBindAccount": {
     "message": "验证并重新关联当前地址"
@@ -3612,32 +3621,26 @@
   "postQuantumWalletCreateError": {
     "message": "无法创建密钥，请检查密码后重试。"
   },
-  "postQuantumWalletCreateSessionKey": {
-    "message": "创建 Session Pay 密钥"
-  },
   "postQuantumWalletExportBackup": {
     "message": "下载加密密钥备份"
   },
   "postQuantumWalletImportBackup": {
-    "message": "恢复加密密钥备份"
+    "message": "恢复备份"
   },
   "postQuantumWalletLoadError": {
     "message": "无法加载密钥，请检查钱包密码后重试。"
   },
   "postQuantumWalletLoadKeys": {
-    "message": "加载已保存密钥"
+    "message": "查看密钥"
   },
   "postQuantumWalletPassword": {
     "message": "钱包密码"
   },
   "postQuantumWalletSelectKey": {
-    "message": "选择账户密钥"
+    "message": "重新关联当前地址"
   },
   "postQuantumWalletSessionKey": {
-    "message": "会话密钥"
-  },
-  "postQuantumWalletSessionKeyCreated": {
-    "message": "Session Pay 密钥已保存在本地加密密钥库中。"
+    "message": "Session Pay 密钥"
   },
   "pqCheckBackup": {
     "message": "校验最新加密备份"
@@ -3660,14 +3663,44 @@
   "pqMigrateWarning": {
     "message": "仅用于测试账户。原 EOA 私钥在 Hegotá 上将永久失效，已有会话立即终止，之后仅此抗量子密钥可签名。签名后即使中断，也请重新导出备份。"
   },
-  "pqOldKeyDisabled": {
-    "message": "永久抗量子委托 · 旧 EOA 私钥已关闭"
-  },
   "pqSharing": {
     "message": "已连接的 app.1do.io 和本机 3100 端口测试页可发现此地址。"
   },
   "pqSharingOff": {
     "message": "已停止共享，抗量子签名权限不变。"
+  },
+  "pqSimulationUnavailable": {
+    "message": "暂时无法模拟余额变化。Gas 费用已单独估算。"
+  },
+  "pqTxCancelled": {
+    "message": "已取消升级交易，未发送新的授权。"
+  },
+  "pqTxFee": {
+    "message": "网络拒绝了当前费用，请刷新 Gas 估算后重新确认。"
+  },
+  "pqTxFeeUnavailable": {
+    "message": "无法获取当前 Gas 估算，请检查 Hegotá 连接后重试。"
+  },
+  "pqTxNonce": {
+    "message": "交易序号冲突，请先检查待处理交易再重试。"
+  },
+  "pqTxPending": {
+    "message": "正在等待交易哈希，请勿重复提交。"
+  },
+  "pqTxReview": {
+    "message": "等待你确认交易，尚未发送。"
+  },
+  "pqTxReverted": {
+    "message": "升级交易已回滚，请检查回执后使用同一把密钥重试。"
+  },
+  "pqTxStopped": {
+    "message": "升级交易提交失败，请检查网络后使用同一把密钥重试。"
+  },
+  "pqTxSubmitted": {
+    "message": "交易已提交，正在等待网络确认。"
+  },
+  "pqTxUnknown": {
+    "message": "无法确认交易是否已发送，请先检查交易活动再重试。"
   },
   "preferencesAndDisplay": {
     "message": "偏好与显示"
@@ -4039,11 +4072,17 @@
   "runtimeAccount": {
     "message": "请切换到本页账户，检查网络连接后重试。"
   },
-  "runtimeAdvanced": {
-    "message": "重新关联当前地址与管理会话密钥"
+  "runtimeAddApp": {
+    "message": "添加应用"
+  },
+  "runtimeBackupHint": {
+    "message": "保存文件或复制加密备份码"
   },
   "runtimeBackupMismatch": {
     "message": "请核对密码并选择含此密钥的最新加密备份。"
+  },
+  "runtimeBackupTitle": {
+    "message": "备份密钥"
   },
   "runtimeChangeKey": {
     "message": "重新选择密钥"
@@ -4061,7 +4100,7 @@
     "message": "复制收款地址"
   },
   "runtimeDeployAction": {
-    "message": "验证并确认部署"
+    "message": "查看部署交易"
   },
   "runtimeEnable": {
     "message": "启用 1Do Runtime"
@@ -4087,17 +4126,86 @@
   "runtimeHomeHint": {
     "message": "Activate Runtime"
   },
+  "runtimeFinishPq": {
+    "message": "完成抗量子升级"
+  },
+  "runtimePendingPq": {
+    "message": "抗量子部署中"
+  },
+  "runtimeResumeTitle": {
+    "message": "完成抗量子升级"
+  },
+  "runtimeResumeHint": {
+    "message": "合约已部署，当前地址仍使用普通 1Do Runtime。请解锁原密钥并确认最终授权。"
+  },
+  "runtimeResumeMissing": {
+    "message": "未找到匹配的密钥。请导入本次部署使用的备份。"
+  },
+  "runtimeResumeMismatch": {
+    "message": "此备份中的密钥与已部署合约不匹配，请选择部署时使用的备份。"
+  },
+  "runtimeResumePick": {
+    "message": "使用其他密钥"
+  },
+  "runtimeHomeResume": {
+    "message": "继续升级"
+  },
   "runtimeImport": {
     "message": "导入已有密钥"
   },
+  "runtimeChooseNetwork": {
+    "message": "选择支持 Runtime 的网络以继续"
+  },
+  "runtimeImportDescription": {
+    "message": "使用最新的 1Do 备份，部署前会请你确认交易。"
+  },
+  "runtimeImportReview": {
+    "message": "导入并查看交易"
+  },
+  "runtimePaste": {
+    "message": "粘贴加密备份"
+  },
+  "runtimeCodeLabel": {
+    "message": "加密备份码或 JSON"
+  },
+  "runtimeCopyCode": {
+    "message": "复制加密备份码"
+  },
+  "runtimeCodeCopied": {
+    "message": "加密备份码已复制。请妥善保存并清空剪贴板。"
+  },
+  "runtimeCodeCopyFailed": {
+    "message": "无法复制备份码，请下载加密文件。"
+  },
+  "runtimeBackupStale": {
+    "message": "备份的签名计数低于本地记录。请在上次使用的钱包中重新导出。"
+  },
+  "runtimeBackupConflict": {
+    "message": "备份缺少本地密钥，或密钥信息、绑定关系不一致。本地密钥未更改。"
+  },
+  "runtimeBackupInvalid": {
+    "message": "请选择有效的 1Do 抗量子备份文件，或粘贴加密备份码。"
+  },
+  "runtimeBackupPassword": {
+    "message": "无法解锁备份。请确认当前钱包密码与导出时一致，且备份完整。"
+  },
+  "runtimeVerifiedHint": {
+    "message": "备份已验证，请确认此地址的部署交易。"
+  },
+  "runtimeBackupOptions": {
+    "message": "备份与下载"
+  },
+  "runtimeImportBusy": {
+    "message": "正在验证备份…"
+  },
   "runtimeImportHint": {
-    "message": "使用 1Do 加密备份文件（.json）"
+    "message": "加密文件或备份码"
   },
   "runtimeImportWarning": {
-    "message": "请使用最新备份，导出密码须与当前钱包密码相同。恢复后请先轮换密钥，勿在多台设备上同时签名。"
+    "message": "使用导出时的钱包密码。请勿用多个副本签名，已使用的密钥请先轮换。"
   },
   "runtimeKeySettings": {
-    "message": "抗量子密钥管理"
+    "message": "抗量子密钥"
   },
   "runtimeKind": {
     "message": "账户类型"
@@ -4123,6 +4231,9 @@
   "runtimeNoDelegations": {
     "message": "暂无可管理的网络委托。"
   },
+  "runtimeNoKeys": {
+    "message": "这个钱包中还没有保存密钥。"
+  },
   "runtimeOnly": {
     "message": "1Do Runtime"
   },
@@ -4142,13 +4253,16 @@
     "message": "有待处理的授权，请先查看进度。"
   },
   "runtimePick": {
-    "message": "选择加密备份文件"
+    "message": "选择 JSON 文件"
   },
   "runtimePqTitle": {
     "message": "Post-quantum 1Do Runtime"
   },
-  "runtimeResume": {
-    "message": "交易未完成或无法读取，请在重试前检查交易记录。"
+  "runtimeReconnectHint": {
+    "message": "核对链上公钥并允许支持的网站发现当前地址。"
+  },
+  "runtimeRestoreHint": {
+    "message": "选择文件或粘贴加密备份"
   },
   "runtimeRetry": {
     "message": "暂时无法验证网络或账户，请重试。"
@@ -4156,11 +4270,20 @@
   "runtimeReview": {
     "message": "查看交易"
   },
+  "runtimeSavedHint": {
+    "message": "查看公钥和签名次数"
+  },
+  "runtimeSavedTitle": {
+    "message": "已保存的密钥"
+  },
+  "runtimeSessionHint": {
+    "message": "确认支付授权时，Session Pay 会自动创建专用密钥。请到 Session Pay 查看额度或撤销授权。"
+  },
   "runtimeSettings": {
     "message": "账户管理"
   },
   "runtimeShortWarning": {
-    "message": "仅限测试账户。钱包助记词无法恢复此密钥，请将备份与密码分开保存。"
+    "message": "仅限测试账户。助记词无法恢复这些密钥，请分开保存备份文件和密码。"
   },
   "runtimeSize": {
     "message": "请选择不超过 5 MB 的文件。"
@@ -4172,13 +4295,16 @@
     "message": "切换账户"
   },
   "runtimeUnlock": {
-    "message": "输入钱包密码，自动查找本机可用密钥。"
+    "message": "本次设置只需解锁一次。钱包助记词无法恢复这些密钥。"
   },
   "runtimeUnsupported": {
     "message": "当前账户不支持 7702 授权，点击切换账户"
   },
   "runtimeVerify": {
-    "message": "验证加密备份"
+    "message": "设置抗量子账户"
+  },
+  "runtimeWalletOrigin": {
+    "message": "1Do 钱包"
   },
   "safeTransferFrom": {
     "message": "安全转账来自"
@@ -4664,9 +4790,6 @@
   },
   "spamModalTitle": {
     "message": "我们检测到多次请求"
-  },
-  "speed": {
-    "message": "速度"
   },
   "speedUp": {
     "message": "加速"

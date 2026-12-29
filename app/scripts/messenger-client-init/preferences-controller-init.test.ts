@@ -9,7 +9,10 @@ import { buildControllerInitRequestMock } from './test/utils';
 import { getPreferencesControllerMessenger } from './messengers';
 import { PreferencesControllerInit } from './preferences-controller-init';
 
-jest.mock('../controllers/preferences-controller');
+jest.mock('../controllers/preferences-controller', () => ({
+  ...jest.requireActual('../controllers/preferences-controller'),
+  PreferencesController: jest.fn(),
+}));
 
 function getInitRequestMock(): jest.Mocked<
   MessengerClientInitRequest<PreferencesControllerMessenger>
@@ -40,9 +43,7 @@ describe('PreferencesControllerInit', () => {
       messenger: expect.any(Object),
       state: {
         currentLocale: 'en-US',
-        preferences: {
-          showTestNetworks: true,
-        },
+        preferences: getDefaultPreferencesControllerState().preferences,
       },
     });
   });
@@ -60,29 +61,30 @@ describe('PreferencesControllerInit', () => {
       messenger: expect.any(Object),
       state: {
         currentLocale: 'en-US',
-        preferences: {
-          showTestNetworks: true,
-        },
+        preferences: getDefaultPreferencesControllerState().preferences,
         useExternalServices: true,
       },
     });
   });
 
-  it('enables test networks for persisted wallets', () => {
-    const requestMock = getInitRequestMock();
-    requestMock.persistedState.PreferencesController = {
-      preferences: {
-        ...getDefaultPreferencesControllerState().preferences,
-        showTestNetworks: false,
-      },
-    };
+  it.each([true, false])(
+    'preserves showTestNetworks=%s',
+    (showTestNetworks) => {
+      const requestMock = getInitRequestMock();
+      requestMock.persistedState.PreferencesController = {
+        preferences: {
+          ...getDefaultPreferencesControllerState().preferences,
+          showTestNetworks,
+        },
+      };
 
-    PreferencesControllerInit(requestMock);
+      PreferencesControllerInit(requestMock);
 
-    const controllerMock = jest.mocked(PreferencesController);
-    expect(
-      controllerMock.mock.calls.at(-1)?.[0].state?.preferences
-        ?.showTestNetworks,
-    ).toBe(true);
-  });
+      const controllerMock = jest.mocked(PreferencesController);
+      expect(
+        controllerMock.mock.calls.at(-1)?.[0].state?.preferences
+          ?.showTestNetworks,
+      ).toBe(showTestNetworks);
+    },
+  );
 });

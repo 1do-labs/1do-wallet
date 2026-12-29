@@ -28,5 +28,6 @@ describe('#getRemoteFeatureFlags', () => {
 
   it('returns an empty object when no manifest flags are configured', () => {
     expect(getRemoteFeatureFlags({ metamask: {} })).toStrictEqual({});
+    expect(getRemoteFeatureFlags()).toBe(getRemoteFeatureFlags());
   });
 });

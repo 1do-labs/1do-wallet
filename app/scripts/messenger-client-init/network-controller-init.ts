@@ -1,6 +1,5 @@
 import {
   getDefaultNetworkControllerState,
-  NetworkConfiguration,
   NetworkController,
   RpcEndpointType,
   NetworkControllerMessenger,
@@ -8,7 +7,6 @@ import {
 import {
   DEFAULT_MAX_RETRIES,
   BlockExplorerUrl,
-  ChainId,
 } from '@metamask/controller-utils';
 import { CONNECTIVITY_STATUSES } from '@metamask/connectivity-controller';
 import { hasProperty } from '@metamask/utils';
@@ -17,18 +15,16 @@ import {
   CHAIN_IDS,
   BSC_TESTNET_DISPLAY_NAME,
   BSC_TESTNET_RPC_URL,
-  ROBINHOOD_TESTNET_DISPLAY_NAME,
-  ROBINHOOD_TESTNET_RPC_URL,
-  MEGAETH_MAINNET_DISPLAY_NAME,
-  MEGAETH_TESTNET_DISPLAY_NAME,
+  HEGOTA_DEVNET_0_DISPLAY_NAME,
+  HEGOTA_DEVNET_0_RPC_URL,
+  HEGOTA_DEVNET_0_EXPLORER_URL,
+  NETWORK_TYPES,
   getRpcUrl,
   getFailoverUrlsForNetwork,
 } from '../../../shared/constants/network';
 import { captureException } from '../../../shared/lib/local-error-log';
 import { MessengerClientInitFunction } from './types';
 import { NetworkControllerInitMessenger } from './messengers';
-
-export const ADDITIONAL_DEFAULT_NETWORKS = [ChainId['megaeth-testnet-v2']];
 
 const ALCHEMY_NETWORKS = {
   [CHAIN_IDS.MAINNET]: {
@@ -80,38 +76,48 @@ const ALCHEMY_NETWORKS = {
 const NETWORK_CONTROLLER_PROJECT_ID_COMPATIBILITY_PLACEHOLDER =
   '1do-alchemy-rpc-only';
 
-const MEGAETH_MAINNET_NETWORK_CLIENT_ID = 'megaeth-mainnet-alchemy';
-
-function normalizeMegaethRpcEndpoint(
-  networks: NetworkController['state']['networkConfigurationsByChainId'],
-) {
-  const endpoint = networks?.[CHAIN_IDS.MEGAETH_MAINNET]?.rpcEndpoints?.[0];
-  if (endpoint) {
-    const previousNetworkClientId = endpoint.networkClientId;
-    endpoint.networkClientId = MEGAETH_MAINNET_NETWORK_CLIENT_ID;
-    endpoint.url = getRpcUrl({ network: 'megaeth-mainnet' });
-    endpoint.type = RpcEndpointType.Custom;
-    endpoint.failoverUrls = [];
-    return previousNetworkClientId;
-  }
-  return undefined;
-}
-
-function normalizeMegaethTestnetRpcEndpoints(
-  networks: NetworkController['state']['networkConfigurationsByChainId'],
-) {
-  for (const chainId of [
-    CHAIN_IDS.MEGAETH_TESTNET,
+const retiredPresets = [
+  [CHAIN_IDS.MEGAETH_MAINNET, ['megaeth-mainnet', 'megaeth-mainnet-alchemy']],
+  [CHAIN_IDS.MEGAETH_TESTNET, ['megaeth-testnet', 'megaeth-testnet-alchemy']],
+  [
     CHAIN_IDS.MEGAETH_TESTNET_V2,
-  ]) {
-    const endpoint = networks?.[chainId]?.rpcEndpoints?.[0];
-    if (endpoint) {
-      endpoint.networkClientId = 'megaeth-testnet-alchemy';
-      endpoint.url = getRpcUrl({ network: 'megaeth-testnet' });
-      endpoint.type = RpcEndpointType.Custom;
-      endpoint.failoverUrls = [];
+    ['megaeth-testnet-v2', 'megaeth-testnet-alchemy'],
+  ],
+  [CHAIN_IDS.ROBINHOOD_TESTNET, ['robinhood-testnet']],
+] as const;
+
+function removeRetiredPresets(
+  networks: NetworkController['state']['networkConfigurationsByChainId'],
+  selectedNetworkClientId?: string,
+) {
+  let selected = selectedNetworkClientId;
+  for (const [chainId, ids] of retiredPresets) {
+    const network = networks[chainId];
+    if (!network) {
+      continue;
+    }
+    const previousDefault =
+      network.rpcEndpoints[network.defaultRpcEndpointIndex];
+    // Keep endpoints the user added, including their selected default.
+    const remaining = network.rpcEndpoints.filter(
+      ({ networkClientId }) => !ids.some((id) => id === networkClientId),
+    );
+    if (remaining.length === 0) {
+      delete networks[chainId];
+    } else {
+      network.rpcEndpoints = remaining;
+      network.defaultRpcEndpointIndex = Math.max(
+        0,
+        remaining.indexOf(previousDefault),
+      );
+    }
+    if (ids.some((id) => id === selectedNetworkClientId)) {
+      selected =
+        remaining[network.defaultRpcEndpointIndex]?.networkClientId ??
+        networks[CHAIN_IDS.MAINNET]?.rpcEndpoints[0]?.networkClientId;
     }
   }
+  return selected;
 }
 
 function addBaseSepoliaNetwork(
@@ -142,7 +148,14 @@ function addBaseSepoliaNetwork(
 function addBscTestnetNetwork(
   networks: NetworkController['state']['networkConfigurationsByChainId'],
 ) {
-  if (networks?.[CHAIN_IDS.BSC_TESTNET]) {
+  const existing = networks[CHAIN_IDS.BSC_TESTNET];
+  if (existing) {
+    const preset = existing.rpcEndpoints.find(
+      (endpoint) => endpoint.networkClientId === 'bsc-testnet',
+    );
+    if (preset) {
+      preset.url = BSC_TESTNET_RPC_URL;
+    }
     return;
   }
 
@@ -164,24 +177,24 @@ function addBscTestnetNetwork(
   };
 }
 
-function addRobinhoodTestnetNetwork(
+function addHegotaNetwork(
   networks: NetworkController['state']['networkConfigurationsByChainId'],
 ) {
-  if (networks?.[CHAIN_IDS.ROBINHOOD_TESTNET]) {
+  if (networks?.[CHAIN_IDS.HEGOTA_DEVNET_0]) {
     return;
   }
 
-  networks[CHAIN_IDS.ROBINHOOD_TESTNET] = {
-    chainId: CHAIN_IDS.ROBINHOOD_TESTNET,
-    name: ROBINHOOD_TESTNET_DISPLAY_NAME,
+  networks[CHAIN_IDS.HEGOTA_DEVNET_0] = {
+    chainId: CHAIN_IDS.HEGOTA_DEVNET_0,
+    name: HEGOTA_DEVNET_0_DISPLAY_NAME,
     nativeCurrency: 'ETH',
-    blockExplorerUrls: ['https://explorer.testnet.chain.robinhood.com/'],
+    blockExplorerUrls: [HEGOTA_DEVNET_0_EXPLORER_URL],
     defaultBlockExplorerUrlIndex: 0,
     defaultRpcEndpointIndex: 0,
     rpcEndpoints: [
       {
-        networkClientId: 'robinhood-testnet',
-        url: ROBINHOOD_TESTNET_RPC_URL,
+        networkClientId: NETWORK_TYPES.HEGOTA_DEVNET_0,
+        url: HEGOTA_DEVNET_0_RPC_URL,
         type: RpcEndpointType.Custom,
         failoverUrls: [],
       },
@@ -240,54 +253,29 @@ function normalizeSelectedNetworkClientId(
     selectedNetworkClientId === 'networkConfigurationId' ||
     selectedEndpointIsLocalhost
   ) {
-    return `${ALCHEMY_NETWORKS[CHAIN_IDS.SEPOLIA].legacyNetworkClientId}-alchemy`;
+    const mainnet = networks[CHAIN_IDS.MAINNET];
+    return mainnet?.rpcEndpoints[mainnet.defaultRpcEndpointIndex]
+      ?.networkClientId;
   }
 
   return selectedNetworkClientId;
 }
 
 function getInitialState(initialState?: Partial<NetworkController['state']>) {
-  let initialNetworkControllerState = initialState;
+  const initialNetworkControllerState =
+    initialState ?? getDefaultNetworkControllerState();
+  const networks =
+    initialNetworkControllerState.networkConfigurationsByChainId ?? {};
+  initialNetworkControllerState.networkConfigurationsByChainId = networks;
+  addBaseSepoliaNetwork(networks);
+  addBscTestnetNetwork(networks);
+  addHegotaNetwork(networks);
+  const selected = removeRetiredPresets(
+    networks,
+    initialNetworkControllerState.selectedNetworkClientId,
+  );
 
-  if (initialNetworkControllerState) {
-    const networks =
-      initialNetworkControllerState.networkConfigurationsByChainId ?? {};
-    initialNetworkControllerState.networkConfigurationsByChainId = networks;
-    addBaseSepoliaNetwork(networks);
-    addBscTestnetNetwork(networks);
-    addRobinhoodTestnetNetwork(networks);
-    initialNetworkControllerState.selectedNetworkClientId =
-      normalizeAlchemyRpcEndpoints(
-        networks,
-        initialNetworkControllerState.selectedNetworkClientId,
-      );
-    const previousMegaethNetworkClientId =
-      normalizeMegaethRpcEndpoint(networks);
-    normalizeMegaethTestnetRpcEndpoints(networks);
-    if (
-      initialNetworkControllerState.selectedNetworkClientId ===
-      previousMegaethNetworkClientId
-    ) {
-      initialNetworkControllerState.selectedNetworkClientId =
-        MEGAETH_MAINNET_NETWORK_CLIENT_ID;
-    }
-    initialNetworkControllerState.selectedNetworkClientId =
-      normalizeSelectedNetworkClientId(
-        initialNetworkControllerState.selectedNetworkClientId,
-        networks,
-      );
-  } else {
-    initialNetworkControllerState = getDefaultNetworkControllerState(
-      ADDITIONAL_DEFAULT_NETWORKS,
-    );
-
-    const networks =
-      initialNetworkControllerState.networkConfigurationsByChainId ?? {};
-
-    addBaseSepoliaNetwork(networks);
-    addBscTestnetNetwork(networks);
-    addRobinhoodTestnetNetwork(networks);
-
+  if (!initialState) {
     // TODO: Consider changing `getDefaultNetworkControllerState` on the
     // controller side to include some of these tweaks.
 
@@ -324,27 +312,6 @@ function getInitialState(initialState?: Partial<NetworkController['state']>) {
       networks[CHAIN_IDS.POLYGON].rpcEndpoints[0].failoverUrls =
         getFailoverUrlsForNetwork('polygon-mainnet');
     }
-    normalizeAlchemyRpcEndpoints(networks);
-    normalizeMegaethRpcEndpoint(networks);
-    normalizeMegaethTestnetRpcEndpoints(networks);
-    if (networks[CHAIN_IDS.MEGAETH_MAINNET]) {
-      networks[CHAIN_IDS.MEGAETH_MAINNET].name = MEGAETH_MAINNET_DISPLAY_NAME;
-    }
-    if (networks[CHAIN_IDS.MEGAETH_TESTNET]) {
-      networks[CHAIN_IDS.MEGAETH_TESTNET].name = MEGAETH_TESTNET_DISPLAY_NAME;
-    }
-    if (networks[CHAIN_IDS.MEGAETH_TESTNET_V2]) {
-      networks[CHAIN_IDS.MEGAETH_TESTNET_V2].name =
-        MEGAETH_TESTNET_DISPLAY_NAME;
-    }
-    if (networks[CHAIN_IDS.BSC_TESTNET]) {
-      networks[CHAIN_IDS.BSC_TESTNET].name = BSC_TESTNET_DISPLAY_NAME;
-    }
-    if (networks[CHAIN_IDS.ROBINHOOD_TESTNET]) {
-      networks[CHAIN_IDS.ROBINHOOD_TESTNET].name =
-        ROBINHOOD_TESTNET_DISPLAY_NAME;
-    }
-
     // Update default popular network names.
     networks[CHAIN_IDS.MAINNET].name = 'Ethereum';
     networks[CHAIN_IDS.LINEA_MAINNET].name = 'Linea';
@@ -364,21 +331,13 @@ function getInitialState(initialState?: Partial<NetworkController['state']>) {
     delete networks[CHAIN_IDS.MONAD];
     delete networks[CHAIN_IDS.MONAD_TESTNET];
     delete networks[CHAIN_IDS.HYPE];
-
-    let network: NetworkConfiguration;
-    if (
-      process.env.METAMASK_DEBUG ||
-      process.env.METAMASK_ENVIRONMENT === 'test' ||
-      process.env.IN_TEST
-    ) {
-      network = networks[CHAIN_IDS.SEPOLIA];
-    } else {
-      network = networks[CHAIN_IDS.MAINNET];
-    }
-
-    initialNetworkControllerState.selectedNetworkClientId =
-      network.rpcEndpoints[network.defaultRpcEndpointIndex].networkClientId;
   }
+
+  const normalized = normalizeAlchemyRpcEndpoints(networks, selected);
+  const mainnet = networks[CHAIN_IDS.MAINNET];
+  initialNetworkControllerState.selectedNetworkClientId = initialState
+    ? normalizeSelectedNetworkClientId(normalized, networks)
+    : mainnet.rpcEndpoints[mainnet.defaultRpcEndpointIndex].networkClientId;
 
   // Fix the network controller state (selectedNetworkClientId) if it is invalid and report the error
   if (
@@ -486,7 +445,6 @@ export const NetworkControllerInit: MessengerClientInitFunction<
     infuraProjectId: networkControllerInfuraCompatibilityProjectId,
     getBlockTrackerOptions,
     getRpcServiceOptions,
-    additionalDefaultNetworks: ADDITIONAL_DEFAULT_NETWORKS,
     isRpcFailoverEnabled: false,
   });
 

@@ -15,7 +15,6 @@ export enum RowAlertKey {
   Resimulation = 'resimulation',
   RpcUrl = 'rpcUrl',
   SigningInWith = 'signingInWith',
-  Speed = 'speed',
 }
 
 export enum AlertActionKey {

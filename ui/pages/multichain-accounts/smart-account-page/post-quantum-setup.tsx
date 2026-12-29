@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import type { Hex } from '@metamask/utils';
 import {
   HEGOTA_CHAIN_ID,
   type PostQuantumKeyMetadata,
 } from '../../../../shared/lib/onedo-runtime/post-quantum';
+import { getIsUnlocked } from '../../../ducks/metamask/metamask';
 import { ACCOUNT_LIST_PAGE_ROUTE } from '../../../helpers/constants/routes';
 import {
   ExportableContentType,
@@ -23,6 +24,12 @@ import {
   listPostQuantumKeys,
   toggleNetworkMenu,
 } from '../../../store/actions';
+import {
+  BackupInput,
+  type BackupSource,
+  readBackup,
+  backupError,
+} from './backup-input';
 import { SetupHeading } from './setup-heading';
 
 type Stage = 'import' | 'unlock' | 'choose' | 'verify';
@@ -30,6 +37,7 @@ type Props = {
   address: string;
   chainId: Hex;
   resumeKey: string;
+  deployedKey?: string;
   onBack: () => void;
   onPending: (id: string, keyId: string) => void;
   onManage: () => void;
@@ -51,6 +59,7 @@ export function PostQuantumSetup({
   address,
   chainId,
   resumeKey,
+  deployedKey,
   onBack,
   onManage,
   onPending,
@@ -58,15 +67,17 @@ export function PostQuantumSetup({
   const t = useI18nContext();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const unlocked = useSelector(getIsUnlocked);
+  const [resumePublicKey, setResumePublicKey] = useState(deployedKey);
   const [stage, setStage] = useState<Stage>('unlock');
   const [password, setPassword] = useState('');
   const [askAgain, setAskAgain] = useState(false);
   const [keys, setKeys] = useState<PostQuantumKeyMetadata[]>([]);
   const [choice, select] = useState('create');
-  const [file, setFile] = useState<File>();
+  const [file, setFile] = useState<BackupSource>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [imported, setImported] = useState(false);
+  const [verifiedBackup, setVerifiedBackup] = useState('');
   const alive = useRef(true);
   const selected = keys.find((key) => key.id === choice);
   const deploying = stage === 'verify' && selected;
@@ -84,7 +95,8 @@ export function PostQuantumSetup({
       : runtimeQuoteMessage[quote.state]);
   const blocked = Boolean(reason);
   const finalStep = deploying && quote?.step === 'authorize';
-  const needsFile = Boolean(deploying) || stage === 'import';
+  const needsFile =
+    (Boolean(deploying) && !verifiedBackup) || stage === 'import';
   const choosing = stage === 'choose';
 
   const isImport = stage === 'import';
@@ -97,15 +109,24 @@ export function PostQuantumSetup({
   }, []);
   // Keep the password local to the current interaction. Never persist it or pass it through navigation.
   useEffect(() => {
+    if (!unlocked) {
+      setPassword('');
+      setConsent(false);
+      setFile(undefined);
+      setVerifiedBackup('');
+      setAskAgain(true);
+      return undefined;
+    }
     if (!password) {
       return undefined;
     }
     const timer = window.setTimeout(() => {
       setPassword('');
       setAskAgain(true);
+      setConsent(false);
     }, 90000);
     return () => window.clearTimeout(timer);
-  }, [password]);
+  }, [password, unlocked]);
 
   async function saveBackup() {
     const encrypted = await exportPostQuantumVault(password);
@@ -120,27 +141,71 @@ export function PostQuantumSetup({
     );
   }
 
-  function showKeys(items: PostQuantumKeyMetadata[], fromBackup: boolean) {
+  function matchingKeys(items: PostQuantumKeyMetadata[]) {
     const usable = eligible(items, address);
+    return resumePublicKey
+      ? usable.filter(
+          (key) =>
+            key.publicKey.toLowerCase() === resumePublicKey.toLowerCase(),
+        )
+      : usable;
+  }
+
+  function showKeys(items: PostQuantumKeyMetadata[], fromBackup: boolean) {
+    const usable = matchingKeys(items);
+    if (resumePublicKey && !usable.length) {
+      setStage('import');
+      setFile(undefined);
+      setError(
+        t(fromBackup ? 'runtimeResumeMismatch' : 'runtimeResumeMissing'),
+      );
+      return;
+    }
     setKeys(usable);
-    setImported(fromBackup);
-    setAskAgain(fromBackup);
-    const previous = usable.find((item) => item.id === resumeKey);
+    setFile(undefined);
+    const previous = resumePublicKey
+      ? usable[0]
+      : usable.find((item) => item.id === resumeKey);
     select(previous?.id ?? usable[0]?.id ?? 'create');
     if ((fromBackup && usable.length === 1) || (previous && !fromBackup)) {
       setStage('verify');
       return;
     }
-    setFile(undefined);
     setStage('choose');
     if (fromBackup && !usable.length) {
       setError(t('runtimeFresh'));
     }
   }
 
+  async function requestReview(
+    key: PostQuantumKeyMetadata,
+    backup: string,
+    step: Parameters<typeof migratePostQuantumAccount>[4],
+  ) {
+    const result = await migratePostQuantumAccount(
+      password,
+      key.id,
+      address,
+      backup,
+      step,
+    );
+    if (!alive.current) {
+      return;
+    }
+    if (result.id) {
+      setPassword('');
+      setVerifiedBackup('');
+      setFile(undefined);
+      onPending(result.id, key.id);
+    } else {
+      setError(t('pqTxUnknown'));
+      recheck();
+    }
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (busy || !quote) {
+    if (busy || !quote || !unlocked) {
       return;
     }
     if (blocked) {
@@ -165,24 +230,52 @@ export function PostQuantumSetup({
         const items = await listPostQuantumKeys(password);
         if (alive.current) {
           showKeys(items, false);
+          setAskAgain(false);
         }
         return;
       }
       if (isImport && file) {
         failure = t('postQuantumWalletBackupImportError');
-        const backup = await file.text();
+        const backup = await readBackup(file);
         if (!alive.current) {
           return;
         }
-        const items = await importPostQuantumVault(password, backup);
-        if (alive.current) {
-          showKeys(items, true);
-          setPassword('');
+        const items = resumePublicKey
+          ? await importPostQuantumVault(password, backup, {
+              address,
+              publicKey: resumePublicKey,
+            })
+          : await importPostQuantumVault(password, backup);
+        if (!alive.current) {
+          return;
         }
+        const usable = matchingKeys(items);
+        const key = usable.length === 1 ? usable[0] : undefined;
+        setAskAgain(false);
+        setVerifiedBackup(usable.length ? backup : '');
+        if (key && !key.requestCount && !key.boundAddress) {
+          failure = t('pqMigrateError');
+          const latest = await getRuntimeQuote(address, chainId, key.publicKey);
+          if (!alive.current) {
+            return;
+          }
+          // Only open a deployment review. Authorization always requires separate consent.
+          if (
+            ['active', 'provisional'].includes(latest.state) &&
+            latest.state === quote.state &&
+            !latest.insufficient &&
+            (latest.step === 'implementation' || latest.step === 'finalizer')
+          ) {
+            await requestReview(key, backup, latest.step);
+            return;
+          }
+        }
+        showKeys(items, true);
         return;
       }
       if (choosing) {
         if (choice === 'import') {
+          setVerifiedBackup('');
           setStage('import');
           return;
         }
@@ -195,12 +288,9 @@ export function PostQuantumSetup({
           setKeys((current) => [key, ...current]);
           select(key.id);
           setStage('verify');
-          setImported(false);
+          setVerifiedBackup('');
           failure = t('postQuantumWalletBackupExportError');
           await saveBackup();
-          if (alive.current) {
-            setPassword('');
-          }
         } else if (selected) {
           setStage('verify');
         }
@@ -209,11 +299,11 @@ export function PostQuantumSetup({
       if (!selected) {
         return;
       }
-      if (!file || !deploying || !quote.step) {
+      if ((!file && !verifiedBackup) || !deploying || !quote.step) {
         return;
       }
       failure = t('runtimeBackupMismatch');
-      const backup = (await file.text()).trim();
+      const backup = verifiedBackup || (file ? await readBackup(file) : '');
       if (!alive.current) {
         return;
       }
@@ -222,6 +312,8 @@ export function PostQuantumSetup({
         return;
       }
       if (current !== backup) {
+        setVerifiedBackup('');
+        setConsent(false);
         setError(failure);
         return;
       }
@@ -244,27 +336,25 @@ export function PostQuantumSetup({
         setError(t('runtimeChanged'));
         return;
       }
-      const result = await migratePostQuantumAccount(
-        password,
-        selected.id,
-        address,
-        backup,
-        quote.step,
-      );
-      if (!alive.current) {
-        return;
-      }
-      if (result.id) {
-        onPending(result.id, selected.id);
-      } else {
-        recheck();
-      }
+      await requestReview(selected, backup, quote.step);
     } catch (err) {
       if (alive.current) {
         if (String(err).includes('post_quantum_insufficient_gas')) {
           setNeedsGas(true);
         }
-        setError(failure);
+        if (String(err).includes('post_quantum_fee_unavailable')) {
+          failure = t('pqTxFeeUnavailable');
+        }
+        const message = String(err).includes(
+          'post_quantum_deployment_key_mismatch',
+        )
+          ? 'runtimeResumeMismatch'
+          : backupError(err);
+        if (message === 'runtimeBackupMismatch') {
+          setVerifiedBackup('');
+          setFile(undefined);
+        }
+        setError(message ? t(message) : failure);
         setPassword('');
         setAskAgain(true);
       }
@@ -272,7 +362,6 @@ export function PostQuantumSetup({
       if (alive.current) {
         if (stage === 'verify') {
           setConsent(false);
-          setPassword('');
         }
         setBusy(false);
       }
@@ -280,6 +369,9 @@ export function PostQuantumSetup({
   }
 
   function action() {
+    if (busy && isImport) {
+      return t('runtimeImportBusy');
+    }
     if (busy || !quote) {
       return t('loading');
     }
@@ -293,7 +385,7 @@ export function PostQuantumSetup({
       return t('tryAgain');
     }
     if (isImport) {
-      return t('runtimeImport');
+      return t('runtimeImportReview');
     }
     if (choosing && choice === 'create') {
       return t('runtimeGenerate');
@@ -323,16 +415,23 @@ export function PostQuantumSetup({
   }
   function heading() {
     if (isImport) {
-      return [t('runtimeImport'), t('runtimeImportHint')];
+      return [t('runtimeImport'), t('runtimeImportDescription')];
     }
     if (finalStep) {
       return [t('modeAuthorize'), t('modeFinalHint')];
     }
     if (deploying) {
       return [
-        t('runtimeVerify'),
-        t(quote?.step === 'finalizer' ? 'modeHelper' : 'modeImplementation'),
+        t(verifiedBackup ? 'runtimeDeployAction' : 'runtimeVerify'),
+        verifiedBackup
+          ? t('runtimeVerifiedHint')
+          : t(
+              quote?.step === 'finalizer' ? 'modeHelper' : 'modeImplementation',
+            ),
       ];
+    }
+    if (resumePublicKey && stage === 'unlock') {
+      return [t('runtimeResumeTitle'), t('runtimeResumeHint')];
     }
     return [t('pqManage'), t(choosing ? 'runtimeChooseHint' : 'modeUnlock')];
   }
@@ -379,48 +478,37 @@ export function PostQuantumSetup({
               ))}
             </div>
           )}
-          {(stage === 'unlock' || deploying) && (
+          {(stage === 'unlock' || isImport || deploying) && (
             <div className="runtime-setup__payer">
-              {finalStep ? address : short(address)} · Hegotá{' '}
+              <span className="runtime-setup__tag">Hegotá</span>{' '}
+              <span title={address}>
+                {finalStep ? address : short(address)}
+              </span>
               {deploying && (
-                <div>
+                <div className="mt-2" title={deploying.publicKey}>
                   {t('postQuantumWalletAccountKey')} ·{' '}
                   {short(deploying.publicKey)}
                 </div>
               )}
             </div>
           )}
-          {stage === 'unlock' && (
+          {stage === 'unlock' && !resumePublicKey && (
             <p className="runtime-setup__caption">{t('runtimeUnlock')}</p>
           )}
           {needsFile && (
-            <label className="runtime-setup__file">
-              <input
-                key={stage}
-                type="file"
-                accept=".json,application/json"
-                aria-label={t('pqCheckBackup')}
-                data-testid={
-                  isImport ? 'runtime-import-file' : 'pq-check-backup'
-                }
-                disabled={busy}
-                onChange={(e) => {
-                  setConsent(false);
-                  const next = e.target.files?.[0];
-                  e.target.value = '';
-                  if (next && next.size > 5000000) {
-                    setFile(undefined);
-                    setError(t('runtimeSize'));
-                    return;
-                  }
-                  setFile(next);
-                  setError('');
-                }}
-              />
-              {file?.name ?? t('runtimePick')}
-            </label>
+            <BackupInput
+              key={stage}
+              testId={isImport ? 'runtime-import-file' : 'pq-check-backup'}
+              value={file}
+              disabled={busy}
+              onChange={(next, tooLarge) => {
+                setConsent(false);
+                setFile(next);
+                setError(tooLarge ? t('runtimeSize') : '');
+              }}
+            />
           )}
-          {(stage === 'unlock' || deploying || askAgain) && (
+          {(stage === 'unlock' || askAgain || !password) && (
             <label className="runtime-setup__password">
               {t('postQuantumWalletPassword')}
               <input
@@ -435,34 +523,6 @@ export function PostQuantumSetup({
               />
             </label>
           )}
-          {deploying && (
-            <button
-              className="runtime-setup__link"
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                if (!password) {
-                  setError(t('runtimePasswordRequired'));
-                  return;
-                }
-                setBusy(true);
-                setError('');
-                try {
-                  await saveBackup();
-                  setConsent(false);
-                  setFile(undefined);
-                  setError(t('postQuantumWalletBackupExported'));
-                } catch {
-                  setError(t('postQuantumWalletBackupExportError'));
-                } finally {
-                  setPassword('');
-                  setBusy(false);
-                }
-              }}
-            >
-              {t('postQuantumWalletExportBackup')}
-            </button>
-          )}
           {finalStep && (
             <>
               <p className="runtime-setup__notice">{t('pqMigrateWarning')}</p>
@@ -470,7 +530,7 @@ export function PostQuantumSetup({
                 <input
                   type="checkbox"
                   checked={consent}
-                  disabled={busy || !file}
+                  disabled={busy || (!file && !verifiedBackup)}
                   onChange={(e) => setConsent(e.target.checked)}
                   data-testid="pq-migration-consent"
                 />
@@ -478,11 +538,49 @@ export function PostQuantumSetup({
               </label>
             </>
           )}
-          <p className="runtime-setup__caption">
-            {isImport || imported
-              ? t('runtimeImportWarning')
-              : t('runtimeShortWarning')}
-          </p>
+          {(isImport || verifiedBackup || choosing) && (
+            <p className="runtime-setup__caption">
+              {isImport || verifiedBackup
+                ? t('runtimeImportWarning')
+                : t('runtimeShortWarning')}
+            </p>
+          )}
+          {deploying && !verifiedBackup && (
+            <details className="runtime-setup__caption">
+              <summary className="cursor-pointer">
+                {t('runtimeBackupOptions')}
+              </summary>
+              <p className="mt-2">{t('postQuantumWalletBackupWarning')}</p>
+
+              <button
+                className="runtime-setup__link"
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  if (!password) {
+                    setError(t('runtimePasswordRequired'));
+                    return;
+                  }
+                  setBusy(true);
+                  setError('');
+                  try {
+                    await saveBackup();
+                    setConsent(false);
+                    setFile(undefined);
+                    setError(t('postQuantumWalletBackupExported'));
+                  } catch {
+                    setError(t('postQuantumWalletBackupExportError'));
+                    setPassword('');
+                    setAskAgain(true);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {t('postQuantumWalletExportBackup')}
+              </button>
+            </details>
+          )}
         </>
       )}
       <div role="status" className="runtime-setup__notice">
@@ -504,6 +602,7 @@ export function PostQuantumSetup({
           className="runtime-setup__primary"
           disabled={
             busy ||
+            !unlocked ||
             !quote ||
             (!blocked &&
               (!password ||
@@ -514,6 +613,21 @@ export function PostQuantumSetup({
         >
           {action()}
         </button>
+        {stage === 'unlock' && !blocked && (
+          <button
+            type="button"
+            className="runtime-setup__link"
+            data-testid="runtime-direct-import"
+            disabled={busy}
+            onClick={() => {
+              setAskAgain(!password);
+              setError('');
+              setStage('import');
+            }}
+          >
+            {t('runtimeImport')}
+          </button>
+        )}
         {(isImport || deploying) && (
           <button
             className="runtime-setup__link"
@@ -522,14 +636,20 @@ export function PostQuantumSetup({
             onClick={() => {
               setConsent(false);
               setNeedsGas(false);
-              setStage('choose');
+              setStage(
+                resumePublicKey || (isImport && !keys.length)
+                  ? 'unlock'
+                  : 'choose',
+              );
+              setResumePublicKey(undefined);
+              setVerifiedBackup('');
               setAskAgain(true);
               setFile(undefined);
               setError('');
               setPassword('');
             }}
           >
-            {t('runtimeChangeKey')}
+            {t(resumePublicKey ? 'runtimeResumePick' : 'runtimeChangeKey')}
           </button>
         )}
       </div>

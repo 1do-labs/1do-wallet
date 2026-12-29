@@ -20,13 +20,17 @@ import {
   buildPostQuantumSessionGrantTypedData,
   type PostQuantumSessionBinding,
 } from '../../../shared/lib/onedo-runtime/post-quantum';
+import {
+  BACKUP_LIMIT,
+  encryptedBackup,
+  parseEncryptedBackup,
+} from '../../../shared/lib/onedo-runtime/post-quantum-backup';
 import { encryptorFactory } from './encryptor-factory';
 import { createStandardSigner, STANDARD_REQUEST_LIMIT } from './lean-sphincs';
 
 const STORAGE_KEY = 'onedo.postQuantumVault.v1';
 const ENCRYPTION_ITERATIONS = 600_000;
 const VERSION = 1;
-const BACKUP_FORMAT = '1do-lean-sphincs-encrypted-backup';
 const encryptor = encryptorFactory(ENCRYPTION_ITERATIONS);
 
 type StoredKey = PostQuantumKeyMetadata & { seed: string };
@@ -175,11 +179,7 @@ export async function exportPostQuantumVault(
       throw new Error('post_quantum_vault_empty');
     }
     verifyKeyMaterial(vault);
-    return JSON.stringify({
-      format: BACKUP_FORMAT,
-      version: VERSION,
-      encryptedVault: encrypted,
-    });
+    return encryptedBackup(encrypted);
   });
 }
 
@@ -187,57 +187,55 @@ export async function exportPostQuantumVault(
  * Restore an encrypted backup without exposing seeds or replacing existing key bindings.
  * @param password
  * @param backupJson
+ * @param deployment - When resuming, require the matching account key before writing anything.
+ * @param deployment.address
+ * @param deployment.publicKey
  */
 export async function importPostQuantumVault(
   password: string,
   backupJson: string,
+  deployment?: { address: string; publicKey: string },
 ): Promise<PostQuantumKeyMetadata[]> {
   if (!password) {
     throw new Error('post_quantum_password_required');
   }
-  if (backupJson.length > 5_000_000) {
-    throw new Error('post_quantum_backup_too_large');
-  }
+  const encrypted = parseEncryptedBackup(backupJson);
   return withLock(async () => {
-    let backup: unknown;
-    try {
-      backup = JSON.parse(backupJson);
-    } catch {
-      throw new Error('invalid_post_quantum_backup');
-    }
-    if (
-      !backup ||
-      typeof backup !== 'object' ||
-      (backup as { format?: unknown }).format !== BACKUP_FORMAT ||
-      (backup as { version?: unknown }).version !== VERSION ||
-      typeof (backup as { encryptedVault?: unknown }).encryptedVault !==
-        'string'
-    ) {
-      throw new Error('invalid_post_quantum_backup');
-    }
-    const encrypted = (backup as { encryptedVault: string }).encryptedVault;
     const restored = await decryptVault(password, encrypted);
     if (restored.keys.length === 0) {
       throw new Error('post_quantum_vault_empty');
     }
+    if (
+      deployment &&
+      !restored.keys.some(
+        (key) =>
+          key.purpose === 'account' &&
+          key.publicKey.toLowerCase() === deployment.publicKey.toLowerCase() &&
+          (key.boundAddress
+            ? key.boundAddress.toLowerCase() ===
+              deployment.address.toLowerCase()
+            : key.requestCount === 0),
+      )
+    ) {
+      throw new Error('post_quantum_deployment_key_mismatch');
+    }
     verifyKeyMaterial(restored);
+    // Reopening the just-exported backup verifies it without replacing local storage.
+    if ((await localforage.getItem<string>(STORAGE_KEY)) === encrypted) {
+      return restored.keys.map(metadata);
+    }
     const current = await readVault(password);
-    if (current.keys.length !== 0) {
-      // Only a strict extension can be imported. Existing sessions, bindings
-      // and key material must be identical and counters can only advance.
-      if (restored.keys.length <= current.keys.length) {
-        throw new Error('post_quantum_vault_must_be_empty');
+    for (const existing of current.keys) {
+      const incoming = restored.keys.find((key) => key.id === existing.id);
+      if (
+        !incoming ||
+        JSON.stringify({ ...incoming, requestCount: 0 }) !==
+          JSON.stringify({ ...existing, requestCount: 0 })
+      ) {
+        throw new Error('post_quantum_backup_conflict');
       }
-      for (const existing of current.keys) {
-        const incoming = restored.keys.find((key) => key.id === existing.id);
-        if (
-          !incoming ||
-          incoming.requestCount < existing.requestCount ||
-          JSON.stringify({ ...incoming, requestCount: 0 }) !==
-            JSON.stringify({ ...existing, requestCount: 0 })
-        ) {
-          throw new Error('post_quantum_backup_conflict');
-        }
+      if (incoming.requestCount < existing.requestCount) {
+        throw new Error('post_quantum_backup_stale');
       }
     }
     await localforage.setItem(STORAGE_KEY, encrypted);
@@ -626,13 +624,8 @@ export async function stageAccountBinding(
     const before = await localforage.getItem<string>(STORAGE_KEY);
     if (
       !before ||
-      backup.length > 5_000_000 ||
-      backup !==
-        JSON.stringify({
-          format: BACKUP_FORMAT,
-          version: VERSION,
-          encryptedVault: before,
-        })
+      backup.length > BACKUP_LIMIT ||
+      backup !== encryptedBackup(before)
     ) {
       throw new Error('post_quantum_backup_mismatch');
     }

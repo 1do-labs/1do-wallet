@@ -3,6 +3,8 @@ import React from 'react';
 import configureMockStore from 'redux-mock-store';
 import thunk from 'redux-thunk';
 import {
+  SimulationErrorCode,
+  type TransactionMeta,
   TransactionStatus,
   TransactionType,
 } from '@metamask/transaction-controller';
@@ -12,6 +14,7 @@ import {
   getMockContractInteractionConfirmState,
 } from '../../../../../../../test/data/confirmations/helper';
 import { renderWithConfirmContextProvider } from '../../../../../../../test/lib/confirmations/render-helpers';
+import { genUnapprovedContractInteractionConfirmation } from '../../../../../../../test/data/confirmations/contract-interaction';
 import BaseTransactionInfo from './base-transaction-info';
 
 const DNS_STATE = {
@@ -45,15 +48,6 @@ jest.mock('../../../../../../store/actions', () => ({
   }),
 }));
 
-jest.mock(
-  '../../../../../../components/app/alert-system/contexts/alertMetricsContext',
-  () => ({
-    useAlertMetrics: jest.fn(() => ({
-      trackAlertMetrics: jest.fn(),
-    })),
-  }),
-);
-
 describe('<BaseTransactionInfo />', () => {
   it('renders component for contract interaction request', async () => {
     const state = getMockContractInteractionConfirmState();
@@ -83,4 +77,40 @@ describe('<BaseTransactionInfo />', () => {
     );
     expect(container).toMatchSnapshot();
   });
+
+  it.each([SimulationErrorCode.InvalidResponse, SimulationErrorCode.Reverted])(
+    'separates a %s simulation from the internal deployment gas quote',
+    async (code) => {
+      const tx = genUnapprovedContractInteractionConfirmation({
+        origin: 'metamask',
+        chainId: '0x2a0f1895',
+        simulationData: { error: { code }, tokenBalanceChanges: [] },
+      }) as TransactionMeta;
+      tx.estimatedBaseFee = '0x7';
+      tx.gasLimitNoBuffer = '0x100000';
+      tx.txParams = {
+        ...tx.txParams,
+        gas: '0x133333',
+        maxFeePerGas: '0x7735940e',
+        maxPriorityFeePerGas: '0x77359400',
+      };
+      const { getByTestId, findByTestId } = renderWithConfirmContextProvider(
+        <BaseTransactionInfo />,
+        createMockStore(getMockConfirmStateForTransaction(tx)),
+      );
+      const simulation = await findByTestId('simulation-details-layout');
+      expect(getByTestId('transaction-details-origin-row')).toHaveTextContent(
+        '1Do Wallet',
+      );
+      expect(getByTestId('gas-fee-details-max-fee')).toHaveTextContent(
+        '0.002517 ETH',
+      );
+      if (code === SimulationErrorCode.Reverted) {
+        expect(simulation).toHaveTextContent(/likely to fail/iu);
+        expect(simulation).not.toHaveTextContent(/estimated separately/u);
+      } else {
+        expect(simulation).toHaveTextContent(/Gas is estimated separately/u);
+      }
+    },
+  );
 });

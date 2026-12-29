@@ -6,7 +6,10 @@ import {
 } from '@metamask/transaction-controller';
 import { Hex } from '@metamask/utils';
 
-import { runtimeManifestForChain } from './onedo-runtime/deployment-manifest';
+import {
+  HEGOTA_RUNTIME,
+  runtimeManifestForChain,
+} from './onedo-runtime/deployment-manifest';
 
 export const EIP_7702_REVOKE_ADDRESS =
   '0x0000000000000000000000000000000000000000';
@@ -28,6 +31,41 @@ export const isOneDo7702SupportedChain = (chainId?: string) =>
   Boolean(getOneDo7702Delegate(chainId));
 
 export const EIP_7702_DELEGATION_PREFIX = '0xef0100';
+
+// Devnet-0 can price an unsigned authorization like a plain self-transfer.
+// Replaying the signed activation at block 0x19681 estimates 58,874 gas.
+// Only bound the known single-authorization, empty-data operation. The
+// controller still obtains fees from the network and estimates other calls.
+export function runtimeAuthorizationGas(
+  chainId: string | undefined,
+  target: string,
+): Hex | undefined {
+  const manifest = runtimeManifestForChain(chainId);
+  if (
+    manifest !== HEGOTA_RUNTIME ||
+    (target !== EIP_7702_REVOKE_ADDRESS &&
+      target.toLowerCase() !==
+        manifest.accountImplementation.address.toLowerCase())
+  ) {
+    return undefined;
+  }
+  return '0x13880'; // 80,000
+}
+
+export function runtimeAuthorizationParams(
+  address: Hex,
+  target: Hex,
+  chainId?: string,
+): TransactionParams {
+  const gas = runtimeAuthorizationGas(chainId, target);
+  return {
+    authorizationList: [{ address: target }],
+    from: address,
+    to: address,
+    type: TransactionEnvelopeType.setCode,
+    ...(gas ? { gas } : {}),
+  };
+}
 
 export const isOneDo7702UpgradeAuthorization = (
   authorizationAddress?: string,
@@ -56,6 +94,7 @@ export const isOneDo7702DelegationCode = (
   isOneDo7702UpgradeAuthorization(getEip7702DelegationAddress(code), chainId);
 
 export type EIP7702TransactionParams = {
+  chainId?: string;
   address: Hex;
   upgradeContractAddress?: Hex;
   networkClientId: string;
@@ -91,16 +130,11 @@ export async function createEIP7702UpgradeTransaction(
     throw new Error('Upgrade contract address is required');
   }
 
-  const transactionParams: TransactionParams = {
-    authorizationList: [
-      {
-        address: upgradeContractAddress,
-      },
-    ],
-    from: address,
-    to: address,
-    type: TransactionEnvelopeType.setCode,
-  };
+  const transactionParams = runtimeAuthorizationParams(
+    address,
+    upgradeContractAddress,
+    params.chainId,
+  );
 
   const transactionMeta = await addTransactionAndWaitForPublish(
     transactionParams,
@@ -146,16 +180,11 @@ export async function createEIP7702DowngradeTransaction(
 ): Promise<EIP7702TransactionResult> {
   const { address, networkClientId } = params;
 
-  const transactionParams: TransactionParams = {
-    authorizationList: [
-      {
-        address: EIP_7702_REVOKE_ADDRESS,
-      },
-    ],
-    from: address,
-    to: address,
-    type: TransactionEnvelopeType.setCode,
-  };
+  const transactionParams = runtimeAuthorizationParams(
+    address,
+    EIP_7702_REVOKE_ADDRESS,
+    params.chainId,
+  );
 
   const transactionMeta = await addTransactionAndWaitForPublish(
     transactionParams,

@@ -39,11 +39,15 @@ const from = '0x1111111111111111111111111111111111111111';
 const publicKey = `0x${'12'.repeat(40)}` as const;
 const plan = migrationPlan(from, publicKey);
 const key = { id: 'key', purpose: 'account', publicKey };
+let gasPrice = '0x77359407';
 let balance = '0x1000000000000000';
 let helper = '0x';
 let implementation = '0x';
 let code = `0xef0100${HEGOTA_RUNTIME.accountImplementation.address.slice(2)}`;
 const request = jest.fn(async ({ method, params }) => {
+  if (method === 'eth_gasPrice') {
+    return gasPrice;
+  }
   if (method === 'eth_getBalance') {
     return balance;
   }
@@ -78,7 +82,7 @@ const request = jest.fn(async ({ method, params }) => {
     return '0x100000';
   }
   if (method === 'eth_getBlockByNumber') {
-    return { timestamp: '0x100' };
+    return { timestamp: '0x100', baseFeePerGas: '0x7' };
   }
   throw new Error('unexpected test request');
 });
@@ -89,13 +93,14 @@ const context = {
   submit: jest
     .fn<
       Promise<{ id: string }>,
-      [Parameters<Parameters<typeof migrate>[0]['submit']>[0]]
+      Parameters<Parameters<typeof migrate>[0]['submit']>
     >()
     .mockResolvedValue({ id: 'tx' }),
   status: jest.fn(() => ({ status: 'rejected' })),
 };
 
 beforeEach(() => {
+  gasPrice = '0x77359407';
   balance = '0x1000000000000000';
   jest.useFakeTimers();
   jest.clearAllMocks();
@@ -152,6 +157,15 @@ describe('7702 migration network guard', () => {
     ).rejects.toThrow('post_quantum_insufficient_gas');
     expect(context.submit).not.toHaveBeenCalled();
   });
+  it('stops before signing when the RPC fee quote is invalid', async () => {
+    gasPrice = '0x';
+    await expect(
+      migrate(context, 'password', 'key', 'backup', 'finalizer'),
+    ).rejects.toThrow('post_quantum_fee_unavailable');
+    expect(context.submit).not.toHaveBeenCalled();
+    expect(signWithPostQuantumKey).not.toHaveBeenCalled();
+  });
+
   it('only deploys the pinned finalizer in the first step', async () => {
     await expect(
       migrate(context, 'password', 'key', 'backup', 'finalizer'),
@@ -162,6 +176,7 @@ describe('7702 migration network guard', () => {
         data: migrationTemplate.helperDeployment,
         value: '0x0',
       }),
+      { gasLimitNoBuffer: '0x100000', estimatedBaseFee: '0x7' },
     );
     expect(commitAccountBinding).not.toHaveBeenCalled();
     expect(signWithPostQuantumKey).not.toHaveBeenCalled();
@@ -173,9 +188,23 @@ describe('7702 migration network guard', () => {
       migrate(context, 'password', 'key', 'backup', 'implementation'),
     ).resolves.toMatchObject({ step: 'implementation' });
     expect(context.submit).toHaveBeenCalledWith(
-      expect.objectContaining({ to: plan.to, data: plan.data }),
+      expect.objectContaining({
+        to: plan.to,
+        data: plan.data,
+        maxFeePerGas: '0x7735940e',
+        maxPriorityFeePerGas: '0x77359400',
+      }),
+      { gasLimitNoBuffer: '0x100000', estimatedBaseFee: '0x7' },
     );
     expect(signWithPostQuantumKey).not.toHaveBeenCalled();
+  });
+
+  it('checks the live fee cap even when the previous fixed rate was affordable', async () => {
+    balance = '0x38d7ea4c68000';
+    await expect(
+      migrate(context, 'password', 'key', 'backup', 'finalizer'),
+    ).rejects.toThrow('post_quantum_insufficient_gas');
+    expect(context.submit).not.toHaveBeenCalled();
   });
 
   it('never promotes a deployment approval to an authority change', async () => {
@@ -216,6 +245,7 @@ describe('7702 migration network guard', () => {
         type: '0x4',
         authorizationList: [{ address: plan.implementation }],
       }),
+      { gasLimitNoBuffer: '0x1061a8', estimatedBaseFee: '0x7' },
     );
   });
 

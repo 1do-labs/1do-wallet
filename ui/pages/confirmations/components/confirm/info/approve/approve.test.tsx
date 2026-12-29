@@ -6,7 +6,6 @@ import { getMockConfirmStateForTransaction } from '../../../../../../../test/dat
 import { renderWithConfirmContextProvider } from '../../../../../../../test/lib/confirmations/render-helpers';
 import { useAssetDetails } from '../../../../hooks/useAssetDetails';
 import { genUnapprovedApproveConfirmation } from '../../../../../../../test/data/confirmations/token-approve';
-import { enLocale as messages } from '../../../../../../../test/lib/i18n-helpers';
 import ApproveInfo from './approve';
 
 jest.mock('../../../simulation-details/useBalanceChanges', () => ({
@@ -20,15 +19,6 @@ jest.mock('../../../../../../store/actions', () => ({
     upperTimeBound: 60000,
   }),
 }));
-
-jest.mock(
-  '../../../../../../components/app/alert-system/contexts/alertMetricsContext',
-  () => ({
-    useAlertMetrics: jest.fn(() => ({
-      trackAlertMetrics: jest.fn(),
-    })),
-  }),
-);
 
 jest.mock('./hooks/use-approve-token-simulation', () => ({
   useApproveTokenSimulation: jest.fn(() => ({
@@ -101,7 +91,7 @@ describe('<ApproveInfo />', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(messages.speed.message)).toBeInTheDocument();
+      expect(screen.getByTestId('edit-gas-fees-row')).toBeInTheDocument();
     });
 
     expect(container).toMatchSnapshot();

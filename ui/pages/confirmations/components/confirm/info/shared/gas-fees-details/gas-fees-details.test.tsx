@@ -2,6 +2,7 @@ import { act } from '@testing-library/react';
 import React from 'react';
 
 import {
+  TransactionMeta,
   SimulationError,
   UserFeeLevel,
 } from '@metamask/transaction-controller';
@@ -11,22 +12,12 @@ import { renderWithConfirmContextProvider } from '../../../../../../../../test/l
 import { getGasFeeTimeEstimate } from '../../../../../../../store/actions';
 import configureStore from '../../../../../../../store/store';
 import { genUnapprovedContractInteractionConfirmation } from '../../../../../../../../test/data/confirmations/contract-interaction';
-import { enLocale as messages } from '../../../../../../../../test/lib/i18n-helpers';
 import { GasFeesDetails } from './gas-fees-details';
 
 jest.mock('../../../../../../../store/actions', () => ({
   ...jest.requireActual('../../../../../../../store/actions'),
   getGasFeeTimeEstimate: jest.fn(),
 }));
-
-jest.mock(
-  '../../../../../../../components/app/alert-system/contexts/alertMetricsContext',
-  () => ({
-    useAlertMetrics: jest.fn(() => ({
-      trackAlertMetrics: jest.fn(),
-    })),
-  }),
-);
 
 function getStore({
   isAdvanced,
@@ -67,8 +58,37 @@ describe('<GasFeesDetails />', () => {
     );
   });
 
+  it('shows the Hegota estimate and cap without waiting for a balance simulation', async () => {
+    const tx = genUnapprovedContractInteractionConfirmation({
+      chainId: '0x2a0f1895',
+    }) as TransactionMeta;
+    tx.origin = 'metamask';
+    tx.estimatedBaseFee = '0x7';
+    tx.gasLimitNoBuffer = '0x100000';
+    tx.gasUsed = undefined;
+    tx.simulationData = undefined;
+    tx.txParams = {
+      ...tx.txParams,
+      gas: '0x133333',
+      maxFeePerGas: '0x7735940e',
+      maxPriorityFeePerGas: '0x77359400',
+    };
+    const store = configureStore(getMockConfirmStateForTransaction(tx));
+    const { getByTestId, queryByTestId } = renderWithConfirmContextProvider(
+      <GasFeesDetails />,
+      store,
+    );
+    await act(async () => undefined);
+    expect(getByTestId('edit-gas-fees-row')).toHaveTextContent('Estimated fee');
+    expect(getByTestId('first-gas-field')).toHaveTextContent('0.002097');
+    expect(getByTestId('gas-fee-details-max-fee')).toHaveTextContent(
+      '0.002517 ETH',
+    );
+    expect(queryByTestId('native-icon')).not.toBeInTheDocument();
+  });
+
   it('renders fiat gas fee', async () => {
-    const { getByText } = renderWithConfirmContextProvider(
+    const { getByText, queryByTestId } = renderWithConfirmContextProvider(
       <GasFeesDetails />,
       getStore(),
     );
@@ -77,7 +97,9 @@ describe('<GasFeesDetails />', () => {
       // Intentionally empty
     });
 
-    expect(getByText('$0.04')).toBeInTheDocument();
+    expect(getByText('$0.07')).toBeInTheDocument();
+    expect(queryByTestId('gas-fee-details-speed')).not.toBeInTheDocument();
+    expect(getGasFeeTimeEstimate).not.toHaveBeenCalled();
   });
 
   it('renders max fee if advanced', async () => {
@@ -107,7 +129,7 @@ describe('<GasFeesDetails />', () => {
   });
 
   it('does not render gas timing if selected gas fee token', async () => {
-    const { queryByText } = renderWithConfirmContextProvider(
+    const { queryByTestId } = renderWithConfirmContextProvider(
       <GasFeesDetails />,
       getStore({ isAdvanced: true, selectedGasFeeToken: '0x123' }),
     );
@@ -116,7 +138,7 @@ describe('<GasFeesDetails />', () => {
       // Intentionally empty
     });
 
-    expect(queryByText(messages.speed.message)).not.toBeInTheDocument();
+    expect(queryByTestId('gas-fee-details-speed')).not.toBeInTheDocument();
   });
 
   describe('when estimation failed', () => {
@@ -154,8 +176,8 @@ describe('<GasFeesDetails />', () => {
       expect(getByTestId('gas-fee-details-max-fee')).toBeInTheDocument();
     });
 
-    it('renders gas timing even when estimation failed', async () => {
-      const { getByTestId } = renderWithConfirmContextProvider(
+    it('omits gas timing when estimation failed', async () => {
+      const { queryByTestId } = renderWithConfirmContextProvider(
         <GasFeesDetails />,
         getStore({
           simulationFails: { debug: {} } as SimulationError,
@@ -167,7 +189,7 @@ describe('<GasFeesDetails />', () => {
         // Intentionally empty
       });
 
-      expect(getByTestId('gas-fee-details-speed')).toBeInTheDocument();
+      expect(queryByTestId('gas-fee-details-speed')).not.toBeInTheDocument();
     });
   });
 });

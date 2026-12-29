@@ -1981,11 +1981,20 @@
   "gas": {
     "message": "Gas"
   },
+  "gasBlockUsage": {
+    "message": "Block usage"
+  },
+  "gasDetailsUnavailable": {
+    "message": "Details unavailable"
+  },
   "gasLimit": {
     "message": "Gas limit"
   },
   "gasLimitTooLow": {
     "message": "Gas limit must be at least 21000"
+  },
+  "gasMedianTip": {
+    "message": "Median tip"
   },
   "gasPrice": {
     "message": "Gas price"
@@ -2775,7 +2784,7 @@
     "message": "Review permanent upgrade"
   },
   "modeBackupDetails": {
-    "message": "Backup and restore precautions"
+    "message": "Backup safety tips"
   },
   "modeCurrent": {
     "message": "Current"
@@ -2796,10 +2805,10 @@
     "message": "Enable Runtime and continue"
   },
   "modeHelper": {
-    "message": "Verify your backup to deploy the migration helper. Signing authority stays unchanged."
+    "message": "Select your backup to review helper deployment. Signing stays unchanged."
   },
   "modeImplementation": {
-    "message": "Verify your backup to deploy the signing logic for this address. Authority stays unchanged."
+    "message": "Select your backup to review deployment. Signing stays unchanged."
   },
   "modePermanent": {
     "message": "Your original EOA key is permanently disabled on this network. Save a fresh encrypted backup in account settings."
@@ -2823,7 +2832,7 @@
     "message": "Same address and assets on this network."
   },
   "modeUnlock": {
-    "message": "Use a saved key, create a key or import a 1Do backup."
+    "message": "Create a key or use one you saved."
   },
   "modeWrongKey": {
     "message": "This key does not match the migration. Choose the original key."
@@ -3592,13 +3601,13 @@
     "message": "Encrypted backup download requested. Keep the file and wallet password safe and verify recovery before deployment."
   },
   "postQuantumWalletBackupImportError": {
-    "message": "Could not restore the backup. Check the file, its password and that existing keys and counters are preserved. The maximum file size is 5 MB."
+    "message": "Could not restore the backup. Check the encrypted backup and try again."
   },
   "postQuantumWalletBackupImported": {
     "message": "Encrypted keys restored. Check their public keys against your records. Rotate previously used keys before signing again."
   },
   "postQuantumWalletBackupWarning": {
-    "message": "Use disposable test accounts only. Your recovery phrase cannot restore these keys. Keep an encrypted backup and its wallet password separately. Use the export password. A nonempty vault only accepts a larger backup preserving every key, binding and signature count or increasing the count. Password-change migration is not integrated. Old backups may undercount signing requests. Rotate restored keys before further use and never sign from parallel copies."
+    "message": "Test accounts only. Your recovery phrase cannot restore these keys. Save the backup and password separately. Keep the original wallet password. Import preserves local keys, bindings and signing counts. Never sign from two copies. Rotate restored keys before signing."
   },
   "postQuantumWalletBindAccount": {
     "message": "Verify and reconnect this address"
@@ -3612,32 +3621,26 @@
   "postQuantumWalletCreateError": {
     "message": "Could not create the key. Check the password and try again."
   },
-  "postQuantumWalletCreateSessionKey": {
-    "message": "Create Session Pay key"
-  },
   "postQuantumWalletExportBackup": {
     "message": "Download encrypted key backup"
   },
   "postQuantumWalletImportBackup": {
-    "message": "Restore encrypted key backup"
+    "message": "Restore backup"
   },
   "postQuantumWalletLoadError": {
     "message": "Could not load keys. Check your wallet password and try again."
   },
   "postQuantumWalletLoadKeys": {
-    "message": "Load saved keys"
+    "message": "View keys"
   },
   "postQuantumWalletPassword": {
     "message": "Wallet password"
   },
   "postQuantumWalletSelectKey": {
-    "message": "Select account key"
+    "message": "Reconnect this address"
   },
   "postQuantumWalletSessionKey": {
-    "message": "Session key"
-  },
-  "postQuantumWalletSessionKeyCreated": {
-    "message": "Session Pay key saved in the encrypted local vault."
+    "message": "Session Pay key"
   },
   "pqCheckBackup": {
     "message": "Verify latest encrypted backup"
@@ -3660,14 +3663,44 @@
   "pqMigrateWarning": {
     "message": "Test accounts only. This permanently disables your EOA key on Hegotá and ends existing sessions. Only this post-quantum key can sign afterward. Export a new backup after signing, even if interrupted."
   },
-  "pqOldKeyDisabled": {
-    "message": "Permanent PQ delegation · original EOA key disabled"
-  },
   "pqSharing": {
     "message": "Connected sites on app.1do.io and local test pages on port 3100 can discover this address."
   },
   "pqSharingOff": {
     "message": "Sharing stopped. Your post-quantum signing authority is unchanged."
+  },
+  "pqSimulationUnavailable": {
+    "message": "Balance simulation unavailable. Gas is estimated separately."
+  },
+  "pqTxCancelled": {
+    "message": "Upgrade transaction cancelled. No new authorization was sent."
+  },
+  "pqTxFee": {
+    "message": "The network rejected the fee. Refresh the gas estimate and review again."
+  },
+  "pqTxFeeUnavailable": {
+    "message": "Cannot get a current gas estimate. Check the Hegotá connection and retry."
+  },
+  "pqTxNonce": {
+    "message": "Transaction nonce conflict. Check pending activity before retrying."
+  },
+  "pqTxPending": {
+    "message": "Waiting for a transaction hash. Do not submit again."
+  },
+  "pqTxReview": {
+    "message": "Confirmation required. Nothing has been sent yet."
+  },
+  "pqTxReverted": {
+    "message": "The upgrade transaction reverted. Check the receipt before retrying with the same key."
+  },
+  "pqTxStopped": {
+    "message": "Upgrade submission failed. Check your network and use the same key when retrying."
+  },
+  "pqTxSubmitted": {
+    "message": "Transaction submitted. Waiting for the network to confirm."
+  },
+  "pqTxUnknown": {
+    "message": "Submission could not be verified. Check activity before retrying."
   },
   "preferencesAndDisplay": {
     "message": "Preferences and display"
@@ -4039,11 +4072,17 @@
   "runtimeAccount": {
     "message": "Select this account and check the connection, then retry."
   },
-  "runtimeAdvanced": {
-    "message": "Reconnect this address and manage session keys"
+  "runtimeAddApp": {
+    "message": "Add app"
+  },
+  "runtimeBackupHint": {
+    "message": "Save a file or copy an encrypted code"
   },
   "runtimeBackupMismatch": {
     "message": "Choose the latest encrypted backup for this key and check your password."
+  },
+  "runtimeBackupTitle": {
+    "message": "Back up keys"
   },
   "runtimeChangeKey": {
     "message": "Choose another key"
@@ -4061,7 +4100,7 @@
     "message": "Copy funding address"
   },
   "runtimeDeployAction": {
-    "message": "Verify and review deployment"
+    "message": "Review deployment"
   },
   "runtimeEnable": {
     "message": "Enable 1Do Runtime"
@@ -4087,17 +4126,86 @@
   "runtimeHomeHint": {
     "message": "Activate Runtime"
   },
+  "runtimeFinishPq": {
+    "message": "Finish PQ upgrade"
+  },
+  "runtimePendingPq": {
+    "message": "PQ deployment pending"
+  },
+  "runtimeResumeTitle": {
+    "message": "Finish your upgrade"
+  },
+  "runtimeResumeHint": {
+    "message": "Deployment confirmed. Your address still uses 1Do Runtime. Unlock the same key to review final authorization."
+  },
+  "runtimeResumeMissing": {
+    "message": "No matching key found. Import the backup used for this deployment."
+  },
+  "runtimeResumeMismatch": {
+    "message": "This backup has no matching key for this deployment. Choose the backup you used to deploy."
+  },
+  "runtimeResumePick": {
+    "message": "Use a different key"
+  },
+  "runtimeHomeResume": {
+    "message": "Resume upgrade"
+  },
   "runtimeImport": {
     "message": "Import a backup"
   },
+  "runtimeChooseNetwork": {
+    "message": "Choose a supported network"
+  },
+  "runtimeImportDescription": {
+    "message": "Use your latest 1Do backup to review deployment."
+  },
+  "runtimeImportReview": {
+    "message": "Import and review"
+  },
+  "runtimePaste": {
+    "message": "Paste a backup instead"
+  },
+  "runtimeCodeLabel": {
+    "message": "Encrypted backup code or JSON"
+  },
+  "runtimeCopyCode": {
+    "message": "Copy encrypted backup code"
+  },
+  "runtimeCodeCopied": {
+    "message": "Encrypted code copied. Save it privately and clear your clipboard."
+  },
+  "runtimeCodeCopyFailed": {
+    "message": "Could not copy the code. Download the encrypted file instead."
+  },
+  "runtimeBackupStale": {
+    "message": "This backup has an older signing count. Export a fresh backup from the wallet you last used."
+  },
+  "runtimeBackupConflict": {
+    "message": "This backup is missing local keys or has different bindings or key data. Local keys are unchanged."
+  },
+  "runtimeBackupInvalid": {
+    "message": "Choose a valid 1Do post-quantum backup file or paste its encrypted code."
+  },
+  "runtimeBackupPassword": {
+    "message": "Could not unlock the backup. Check that this wallet uses the password from export and that the backup is intact."
+  },
+  "runtimeVerifiedHint": {
+    "message": "Backup verified. Review deployment for this address."
+  },
+  "runtimeBackupOptions": {
+    "message": "Backup options"
+  },
+  "runtimeImportBusy": {
+    "message": "Checking backup…"
+  },
   "runtimeImportHint": {
-    "message": "From a 1Do encrypted backup (.json)"
+    "message": "Encrypted file or backup code"
   },
   "runtimeImportWarning": {
-    "message": "Use the latest 1Do backup. Its password must match this wallet. Never sign from two copies. Rotate restored keys before use."
+    "message": "Use the wallet password from export. Never sign from two copies. Rotate used keys first."
   },
   "runtimeKeySettings": {
-    "message": "Post-quantum key management"
+    "message": "Post-quantum keys"
   },
   "runtimeKind": {
     "message": "Account type"
@@ -4123,6 +4231,9 @@
   "runtimeNoDelegations": {
     "message": "No network delegations available."
   },
+  "runtimeNoKeys": {
+    "message": "No keys saved in this wallet."
+  },
   "runtimeOnly": {
     "message": "1Do Runtime"
   },
@@ -4142,13 +4253,16 @@
     "message": "An authorization is pending. Review it before continuing."
   },
   "runtimePick": {
-    "message": "Select encrypted backup"
+    "message": "Choose JSON file"
   },
   "runtimePqTitle": {
     "message": "Post-quantum 1Do Runtime"
   },
-  "runtimeResume": {
-    "message": "Transaction incomplete or unavailable. Check activity before retrying."
+  "runtimeReconnectHint": {
+    "message": "Verify this key against your on-chain account and let supported sites discover this address."
+  },
+  "runtimeRestoreHint": {
+    "message": "Choose a file or paste an encrypted backup"
   },
   "runtimeRetry": {
     "message": "Could not verify the network or account. Retry."
@@ -4156,11 +4270,20 @@
   "runtimeReview": {
     "message": "Review transaction"
   },
+  "runtimeSavedHint": {
+    "message": "View public keys and signing counts"
+  },
+  "runtimeSavedTitle": {
+    "message": "Saved keys"
+  },
+  "runtimeSessionHint": {
+    "message": "Session Pay creates a key when you approve a session. Manage limits and revocations in Session Pay."
+  },
   "runtimeSettings": {
     "message": "Account settings"
   },
   "runtimeShortWarning": {
-    "message": "Test accounts only. Your wallet recovery phrase cannot restore this key. Store the backup and password separately."
+    "message": "Test accounts only. Your recovery phrase cannot restore these keys. Keep the backup and password separate."
   },
   "runtimeSize": {
     "message": "Choose a file no larger than 5 MB."
@@ -4172,13 +4295,16 @@
     "message": "Switch account"
   },
   "runtimeUnlock": {
-    "message": "Enter your wallet password to check for saved keys."
+    "message": "Unlock once for this setup. Your recovery phrase cannot restore these keys."
   },
   "runtimeUnsupported": {
     "message": "This account cannot authorize 7702. Switch account"
   },
   "runtimeVerify": {
-    "message": "Verify your backup"
+    "message": "Set up Post-quantum"
+  },
+  "runtimeWalletOrigin": {
+    "message": "1Do Wallet"
   },
   "safeTransferFrom": {
     "message": "Safe transfer from"
@@ -4664,9 +4790,6 @@
   },
   "spamModalTitle": {
     "message": "We've noticed multiple requests"
-  },
-  "speed": {
-    "message": "Speed"
   },
   "speedUp": {
     "message": "Speed up"

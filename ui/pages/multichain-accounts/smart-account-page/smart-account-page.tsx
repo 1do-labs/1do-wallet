@@ -8,10 +8,12 @@ import {
   ButtonIconSize,
   IconName,
 } from '@metamask/design-system-react';
+import { ORIGIN_METAMASK } from '@metamask/controller-utils';
 import {
   getCurrentChainId,
   getSelectedNetworkClientId,
 } from '../../../../shared/lib/selectors/networks';
+import { migrationDeploymentKey } from '../../../../shared/lib/onedo-runtime/pq-migration';
 import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import { IN_PROGRESS_TRANSACTION_STATUSES } from '../../../../shared/constants/transaction';
 import { KEYRING_TYPES_SUPPORTING_7702 } from '../../../../shared/constants/keyring';
@@ -21,9 +23,11 @@ import {
   Page,
 } from '../../../components/multichain/pages/page';
 import { TextVariant } from '../../../helpers/constants/design-system';
+import { runtimeTransactionError } from '../../../helpers/utils/runtime-transaction-error';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 import { SmartContractAccountToggleSection } from '../../../components/multichain-accounts/smart-contract-account-toggle-section';
 import {
+  CONFIRM_TRANSACTION_ROUTE,
   DEFAULT_ROUTE,
   MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE,
   PREVIOUS_ROUTE,
@@ -36,7 +40,7 @@ import { setRedirectAfterDefaultPage } from '../../../ducks/history/history';
 import { postQuantumSummary, toggleNetworkMenu } from '../../../store/actions';
 import { useConfirmationNavigation } from '../../confirmations/hooks/useConfirmationNavigation';
 import { PostQuantumSetup } from './post-quantum-setup';
-import { RuntimeManagement } from './runtime-management';
+import { RuntimeManagement, type ManagementView } from './runtime-management';
 import { SetupHeading } from './setup-heading';
 
 export function SmartAccountPage() {
@@ -86,7 +90,8 @@ export function RuntimePage({
   const direct = params.get('setup') === 'direct';
   const deployment = params.get('deployment');
   const [setup, setSetup] = useState(Boolean(deployment));
-  const [manage, setManage] = useState(false);
+  const [manage, setManage] = useState<ManagementView>();
+  const managingKeys = Boolean(manage);
   const [pendingId, setPendingId] = useState<string>();
   const [attempt, retry] = useState(0);
   const [resumeKey, setResumeKey] = useState(params.get('keyId') ?? '');
@@ -122,7 +127,7 @@ export function RuntimePage({
       ? result.summary
       : null;
   useEffect(() => {
-    if (!manage || !hegota) {
+    if (!managingKeys || !hegota) {
       return undefined;
     }
     let stale = false;
@@ -140,27 +145,29 @@ export function RuntimePage({
     return () => {
       stale = true;
     };
-  }, [address, clientId, hegota, manage, attempt]);
+  }, [address, clientId, hegota, managingKeys, attempt]);
 
+  const resumePath = txId
+    ? `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(address)}?setup=migrate&deployment=${encodeURIComponent(txId)}&keyId=${encodeURIComponent(resumeKey)}`
+    : undefined;
   useEffect(() => {
-    if (!pendingId || !confirmations.some((item) => item.id === pendingId)) {
+    if (
+      !pendingId ||
+      !resumePath ||
+      !confirmations.some((item) => item.id === pendingId)
+    ) {
       return;
     }
-    const path = `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(
-      address,
-    )}?setup=migrate&deployment=${encodeURIComponent(
-      pendingId,
-    )}&keyId=${encodeURIComponent(resumeKey)}`;
-    dispatch(setRedirectAfterDefaultPage({ path, address }));
+    dispatch(setRedirectAfterDefaultPage({ path: resumePath, address }));
     navigateToId(pendingId);
-  }, [pendingId, confirmations, navigateToId, address, resumeKey, dispatch]);
+  }, [pendingId, confirmations, navigateToId, address, resumePath, dispatch]);
 
   function refresh() {
     retry((value) => value + 1);
   }
   function back() {
     if (manage) {
-      setManage(false);
+      setManage(manage === 'menu' ? undefined : 'menu');
     } else if (setup) {
       setPendingId(undefined);
       setSetup(false);
@@ -205,7 +212,9 @@ export function RuntimePage({
             </button>
           )}
           <RuntimeManagement
-            key={clientId}
+            key={clientId + manage}
+            view={manage}
+            onOpen={setManage}
             address={address}
             permanent={Boolean(summary?.ecdsaDisabled)}
             linked={Boolean(summary?.sharing)}
@@ -225,17 +234,59 @@ export function RuntimePage({
         </>
       );
     }
-    if (setup && txId && tx?.status !== 'confirmed') {
+    if (
+      setup &&
+      txId &&
+      (tx?.status !== 'confirmed' || tx.txReceipt?.status === '0x0')
+    ) {
+      const hash = tx?.hash;
+      const review = tx?.status === 'unapproved';
+      let status = 'pqTxUnknown';
+      if (tx?.txReceipt?.status === '0x0') {
+        status = 'pqTxReverted';
+      } else if (tx?.status === 'rejected') {
+        status = 'pqTxCancelled';
+      } else if (tx?.status === 'failed') {
+        status = tx.error?.message
+          ? runtimeTransactionError(tx.error.message)
+          : 'pqTxStopped';
+      } else if (review) {
+        status = 'pqTxReview';
+      } else if (inFlight && tx?.hash) {
+        status = 'pqTxSubmitted';
+      } else if (pendingId && !delayed && !tx) {
+        status = 'pqTxReview';
+      } else if (inFlight) {
+        status = 'pqTxPending';
+      }
       const waiting = inFlight || (pendingId && !delayed && !tx);
+      const finish = waiting
+        ? action(t('done'), () => navigate(DEFAULT_ROUTE))
+        : action(t('runtimeMode'), back);
       return (
         <>
-          <SetupHeading
-            title={t('pqManage')}
-            description={t(waiting ? 'pqDeployPending' : 'runtimeResume')}
-          />
-          {waiting
-            ? action(t('done'), () => navigate(DEFAULT_ROUTE))
-            : action(t('runtimeMode'), back)}
+          <SetupHeading title={t('pqManage')} description={t(status)} />
+          {hash && (
+            <button
+              className="runtime-setup__link"
+              type="button"
+              title={hash}
+              onClick={() => navigator.clipboard.writeText(hash)}
+            >
+              {t('copyTransactionId')} · {hash.slice(0, 10)}…{hash.slice(-6)}
+            </button>
+          )}
+          {review
+            ? action(t('runtimeReview'), () => {
+                dispatch(
+                  setRedirectAfterDefaultPage({
+                    address,
+                    path: resumePath,
+                  }),
+                );
+                navigate(`${CONFIRM_TRANSACTION_ROUTE}/${txId}`);
+              })
+            : finish}
         </>
       );
     }
@@ -246,12 +297,23 @@ export function RuntimePage({
           address={address}
           chainId={chainId}
           resumeKey={resumeKey}
+          deployedKey={
+            tx?.origin === ORIGIN_METAMASK &&
+            tx.status === 'confirmed' &&
+            tx.txReceipt?.status === '0x1'
+              ? migrationDeploymentKey(
+                  address,
+                  tx.txParams.to,
+                  tx.txParams.data,
+                )
+              : undefined
+          }
           onPending={(id, keyId) => {
             setDelayed(false);
             setResumeKey(keyId);
             setPendingId(id);
           }}
-          onManage={() => setManage(true)}
+          onManage={() => setManage('menu')}
           onBack={back}
         />
       );
@@ -263,7 +325,7 @@ export function RuntimePage({
         name={name}
         initialPq={direct || params.get('setup') === 'migrate'}
         onSetup={() => setSetup(true)}
-        onManage={() => setManage(true)}
+        onManage={() => setManage('menu')}
       />
     );
   }
@@ -287,7 +349,7 @@ export function RuntimePage({
               ariaLabel={t('runtimeSettings')}
               iconName={IconName.Setting}
               data-testid="runtime-management"
-              onClick={() => setManage(true)}
+              onClick={() => setManage('menu')}
             />
           )
         }

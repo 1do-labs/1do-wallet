@@ -136,7 +136,7 @@ describe('usePendingTransactionAlerts', () => {
 
     expect(alerts).toEqual([
       {
-        field: RowAlertKey.Speed,
+        field: RowAlertKey.EstimatedFee,
         key: 'pendingTransactions',
         content: 'PendingTransactionAlertMessage',
         reason: 'Pending transaction',

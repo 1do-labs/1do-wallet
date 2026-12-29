@@ -19,6 +19,7 @@ import {
 import { createSelector } from 'reselect';
 import {
   CHAIN_ID_TO_NETWORK_IMAGE_URL_MAP,
+  HEGOTA_DEVNET_0_RPC_URL,
   getRpcUrl,
 } from '../../../shared/constants/network';
 import {
@@ -49,6 +50,7 @@ function getIsDefaultRpcEndpointUrl(endpointUrl: string): boolean {
       endpointUrl,
       globalThis.INFURA_PROJECT_ID ?? '',
     ) ||
+    endpointUrl === HEGOTA_DEVNET_0_RPC_URL ||
     endpointUrl === getRpcUrl({ network: 'mainnet' }) ||
     endpointUrl.endsWith('.g.alchemy.com/v2/{alchemyApiKey}') ||
     /^https:\/\/[^/]+\.g\.alchemy\.com\/v2\/[^/?#]+$/u.test(endpointUrl)
@@ -110,14 +112,8 @@ export const getEvmMultichainNetworkConfigurations = createSelector(
  * Returns EVM network configurations by chain ID.
  * 1Do supports EVM networks only; non-EVM network state is intentionally ignored.
  */
-export const getAllMultichainNetworkConfigurations = createSelector(
-  getEvmMultichainNetworkConfigurations,
-  (
-    evmNetworks,
-  ): Record<CaipChainId, InternalMultichainNetworkConfiguration> => {
-    return evmNetworks;
-  },
-);
+export const getAllMultichainNetworkConfigurations =
+  getEvmMultichainNetworkConfigurations;
 
 /**
  * Returns a tuple of [multichain networks, EVM network configurations].

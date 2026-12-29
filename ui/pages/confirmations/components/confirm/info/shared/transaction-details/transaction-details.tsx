@@ -1,3 +1,4 @@
+import { ORIGIN_METAMASK } from '@metamask/controller-utils';
 import { TransactionMeta } from '@metamask/transaction-controller';
 import { isValidAddress } from 'ethereumjs-util';
 import React, { useMemo } from 'react';
@@ -47,9 +48,17 @@ export const OriginRow = () => {
       ownerId={currentConfirmation?.id}
       data-testid="transaction-details-origin-row"
       label={t('requestFrom')}
-      tooltip={t('requestFromTransactionDescription')}
+      tooltip={
+        origin === ORIGIN_METAMASK
+          ? undefined
+          : t('requestFromTransactionDescription')
+      }
     >
-      <ConfirmInfoRowUrl url={origin} />
+      {origin === ORIGIN_METAMASK ? (
+        <ConfirmInfoRowText text={t('runtimeWalletOrigin')} />
+      ) : (
+        <ConfirmInfoRowUrl url={origin} />
+      )}
     </ConfirmInfoAlertRow>
   );
 };

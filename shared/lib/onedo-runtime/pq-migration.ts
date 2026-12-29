@@ -48,6 +48,32 @@ export function migrationPlan(account: Address, key: Hex) {
   };
 }
 
+// Only recognize our exact deterministic deployment. A successful factory
+// transaction is a resume hint, never evidence of a change in signing authority.
+export function migrationDeploymentKey(
+  account: string,
+  to?: string,
+  data?: string,
+): Hex | undefined {
+  if (
+    to?.toLowerCase() !== template.factory.toLowerCase() ||
+    !/^0x[0-9a-f]{40}$/iu.test(account) ||
+    !data ||
+    data.length !== template.creationCode.length + 64 + 6 * 64
+  ) {
+    return undefined;
+  }
+  // The two public key halves are right-padded bytes32 constructor arguments.
+  const args = data.slice(-6 * 64);
+  const key =
+    `0x${args.slice(3 * 64, 3 * 64 + 40)}${args.slice(4 * 64, 4 * 64 + 40)}` as Hex;
+  if (!/^0x[0-9a-f]{80}$/iu.test(key)) {
+    return undefined;
+  }
+  const plan = migrationPlan(account.toLowerCase() as Address, key);
+  return plan.data.toLowerCase() === data.toLowerCase() ? key : undefined;
+}
+
 export function matchesMigrationTemplate(
   account: Address,
   implementation: Address,

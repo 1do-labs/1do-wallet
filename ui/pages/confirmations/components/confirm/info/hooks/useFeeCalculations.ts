@@ -17,6 +17,7 @@ import { getCurrentCurrency } from '../../../../../../ducks/metamask/metamask';
 import { useFiatFormatter } from '../../../../../../hooks/useFiatFormatter';
 import { useGasFeeEstimates } from '../../../../../../hooks/useGasFeeEstimates';
 import { selectConversionRateByChainId } from '../../../../../../selectors';
+import { hasRuntimeFeeQuote } from '../../../../utils/runtime-fees';
 import { HEX_ZERO } from '../shared/constants';
 import { useEIP1559TxFees } from './useEIP1559TxFees';
 import { useSupportsEIP1559 } from './useSupportsEIP1559';
@@ -36,6 +37,7 @@ function applySmallNativeFeeThreshold(nativeFee: string, hexFee: Hex): string {
 export function useFeeCalculations(transactionMeta: TransactionMeta) {
   const currentCurrency = useSelector(getCurrentCurrency);
   const { chainId } = transactionMeta;
+  const runtimeQuote = hasRuntimeFeeQuote(transactionMeta);
   const fiatFormatter = useFiatFormatter();
 
   const conversionRate = useSelector((state) =>
@@ -68,7 +70,7 @@ export function useFeeCalculations(transactionMeta: TransactionMeta) {
         getValueFromWeiHex({
           value: hexFee,
           fromCurrency: EtherDenomination.GWEI,
-          numberOfDecimals: 4,
+          numberOfDecimals: runtimeQuote ? 6 : 4,
         }) || 0
       }`;
 
@@ -113,12 +115,20 @@ export function useFeeCalculations(transactionMeta: TransactionMeta) {
         nativeCurrencyFee,
       };
     },
-    [conversionRate, currentCurrency, fiatFormatter, hasValidConversionRate],
+    [
+      conversionRate,
+      currentCurrency,
+      fiatFormatter,
+      hasValidConversionRate,
+      runtimeQuote,
+    ],
   );
 
   const { maxFeePerGas, maxPriorityFeePerGas } =
     useEIP1559TxFees(transactionMeta);
-  const { supportsEIP1559 } = useSupportsEIP1559(transactionMeta);
+  const { supportsEIP1559: networkSupportsEIP1559 } =
+    useSupportsEIP1559(transactionMeta);
+  const supportsEIP1559 = runtimeQuote || networkSupportsEIP1559;
   const gasFeeEstimate = useTransactionGasFeeEstimate(
     transactionMeta,
     supportsEIP1559,
@@ -131,6 +141,12 @@ export function useFeeCalculations(transactionMeta: TransactionMeta) {
   const estimatedBaseFee = (gasFeeEstimates as GasFeeEstimates)
     ?.estimatedBaseFee;
 
+  const baseFeeWei = runtimeQuote
+    ? transactionMeta.estimatedBaseFee
+    : decGWEIToHexWEI(estimatedBaseFee);
+  const maxGasLimit = runtimeQuote
+    ? transactionMeta.txParams.gas
+    : optimizedGasLimit;
   const layer1GasFee = transactionMeta?.layer1GasFee as Hex;
   const hasLayer1GasFee = Boolean(layer1GasFee);
 
@@ -144,16 +160,10 @@ export function useFeeCalculations(transactionMeta: TransactionMeta) {
         supportsEIP1559
           ? (decimalToHex(maxFeePerGas) as Hex)
           : (gasPrice as Hex),
-        optimizedGasLimit as Hex,
+        maxGasLimit as Hex,
       ),
     ) as Hex;
-  }, [
-    gasPrice,
-    layer1GasFee,
-    maxFeePerGas,
-    optimizedGasLimit,
-    supportsEIP1559,
-  ]);
+  }, [gasPrice, layer1GasFee, maxFeePerGas, maxGasLimit, supportsEIP1559]);
 
   const {
     currentCurrencyFee: maxFeeFiat,
@@ -177,7 +187,7 @@ export function useFeeCalculations(transactionMeta: TransactionMeta) {
 
     // Logic for any network without L1 and L2 fee components
     let minimumFeePerGas = addHexes(
-      decGWEIToHexWEI(estimatedBaseFee) || HEX_ZERO,
+      baseFeeWei || HEX_ZERO,
       decimalToHex(maxPriorityFeePerGas),
     );
 
@@ -198,7 +208,7 @@ export function useFeeCalculations(transactionMeta: TransactionMeta) {
 
     return getFeesFromHex(estimatedFee);
   }, [
-    estimatedBaseFee,
+    baseFeeWei,
     gasFeeEstimate,
     gasPrice,
     getFeesFromHex,
@@ -230,7 +240,7 @@ export function useFeeCalculations(transactionMeta: TransactionMeta) {
         // Calculate minimum fee per gas = estimatedBaseFee + priorityFeePerGas
         // Note: feePerGas and priorityFeePerGas are hex strings from txParams/gasFeeEstimates
         let minimumFeePerGas = addHexes(
-          decGWEIToHexWEI(estimatedBaseFee) || HEX_ZERO,
+          baseFeeWei || HEX_ZERO,
           feePerGas ? (priorityFeePerGas as Hex) : HEX_ZERO,
         );
 
@@ -264,7 +274,7 @@ export function useFeeCalculations(transactionMeta: TransactionMeta) {
         }),
       };
     },
-    [estimatedBaseFee, layer1GasFee, getFeesFromHex],
+    [baseFeeWei, layer1GasFee, getFeesFromHex],
   );
 
   return {

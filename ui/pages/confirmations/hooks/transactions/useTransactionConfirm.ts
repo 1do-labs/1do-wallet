@@ -3,9 +3,14 @@ import { cloneDeep } from 'lodash';
 import { useCallback, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { getErrorMessage } from '../../../../../shared/lib/error';
 import { getCustomNonceValue } from '../../../../selectors';
 import { useConfirmContext } from '../../context/confirm';
-import { updateAndApproveTx } from '../../../../store/actions';
+import { getRedirectAfterDefaultPage } from '../../../../ducks/history/history';
+import { MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE } from '../../../../helpers/constants/routes';
+import { runtimeTransactionError } from '../../../../helpers/utils/runtime-transaction-error';
+import { useI18nContext } from '../../../../hooks/useI18nContext';
+import { showAlert, updateAndApproveTx } from '../../../../store/actions';
 import {
   isHardwareWalletError,
   isUserRejectedHardwareWalletError,
@@ -15,6 +20,8 @@ import {
 export function useTransactionConfirm() {
   const dispatch = useDispatch();
   const { showErrorModal } = useHardwareWalletError();
+  const t = useI18nContext();
+  const redirect = useSelector(getRedirectAfterDefaultPage);
   const customNonceValue = useSelector(getCustomNonceValue);
   const { currentConfirmation: transactionMeta } =
     useConfirmContext<TransactionMeta>();
@@ -32,7 +39,20 @@ export function useTransactionConfirm() {
       return true;
     } catch (error) {
       if (!isHardwareWalletError(error)) {
-        // Non-hardware wallet errors - just rethrow
+        // The approval thunk returns home on failure, even if no transaction
+        // was published. Surface the reason for this specific Runtime request.
+        if (
+          redirect?.shouldRedirect &&
+          redirect.path?.startsWith(
+            `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/`,
+          ) &&
+          new URLSearchParams(redirect.path.split('?')[1]).get('deployment') ===
+            newTransactionMeta.id
+        ) {
+          const message = getErrorMessage(error);
+          dispatch(showAlert(t(runtimeTransactionError(message))));
+          return false;
+        }
         throw error;
       }
       if (isUserRejectedHardwareWalletError(error)) {
@@ -42,7 +62,14 @@ export function useTransactionConfirm() {
       showErrorModal(error);
       return false;
     }
-  }, [newTransactionMeta, customNonceValue, dispatch, showErrorModal]);
+  }, [
+    newTransactionMeta,
+    customNonceValue,
+    dispatch,
+    redirect,
+    showErrorModal,
+    t,
+  ]);
 
   return {
     onTransactionConfirm,

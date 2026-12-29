@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  TransactionEnvelopeType,
   TransactionMeta,
   TransactionType,
 } from '@metamask/transaction-controller';
@@ -13,6 +12,7 @@ import {
   EIP_7702_REVOKE_ADDRESS,
   getAccountDelegationAddress,
   getOneDo7702Delegate,
+  runtimeAuthorizationParams,
 } from '../../../../shared/lib/eip7702-utils';
 import {
   addTransactionAndRouteToConfirmationPage,
@@ -49,16 +49,7 @@ export function useEIP7702Account(
     async (address: Hex) => {
       const transactionMeta = (await dispatch(
         addTransactionAndRouteToConfirmationPage(
-          {
-            authorizationList: [
-              {
-                address: EIP_7702_REVOKE_ADDRESS,
-              },
-            ],
-            from: address,
-            to: address,
-            type: TransactionEnvelopeType.setCode,
-          },
+          runtimeAuthorizationParams(address, EIP_7702_REVOKE_ADDRESS, chainId),
           {
             networkClientId,
             type: TransactionType.revokeDelegation,
@@ -72,7 +63,7 @@ export function useEIP7702Account(
 
       setTransactionId(transactionMeta.id);
     },
-    [dispatch, networkClientId],
+    [chainId, dispatch, networkClientId],
   );
 
   const upgradeAccount = useCallback(
@@ -127,16 +118,7 @@ export function useEIP7702Account(
 
       const transactionMeta = (await dispatch(
         addTransactionAndRouteToConfirmationPage(
-          {
-            authorizationList: [
-              {
-                address: upgradeContractAddress,
-              },
-            ],
-            from: address,
-            to: address,
-            type: TransactionEnvelopeType.setCode,
-          },
+          runtimeAuthorizationParams(address, upgradeContractAddress, chainId),
           {
             networkClientId,
             type: TransactionType.batch,

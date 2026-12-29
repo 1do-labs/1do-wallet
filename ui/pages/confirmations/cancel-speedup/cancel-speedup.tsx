@@ -35,7 +35,6 @@ import {
   useGasFeeModalContext,
 } from '../context/gas-fee-modal';
 import { ConfirmInfoRow } from '../../../components/app/confirm/info/row';
-import GasTiming from '../components/gas-timing/gas-timing.component';
 import {
   getAppIsLoading,
   getShouldShowFiat,
@@ -43,7 +42,6 @@ import {
 } from '../../../selectors';
 import { CHAIN_ID_TOKEN_IMAGE_MAP } from '../../../../shared/constants/network';
 import { ConfirmInfoSection } from '../../../components/app/confirm/info/row/section';
-import { useEIP1559TxFees } from '../components/confirm/info/hooks/useEIP1559TxFees';
 import { useFeeCalculations } from '../components/confirm/info/hooks/useFeeCalculations';
 import { useCancelSpeedupGasState } from '../hooks/useCancelSpeedupGasState';
 import { useCancelSpeedupInitialGas } from '../hooks/useCancelSpeedupInitialGas';
@@ -142,34 +140,6 @@ const NetworkFeeRow = ({
   );
 };
 
-type SpeedRowProps = {
-  chainId: string;
-  maxFeePerGas?: string;
-  maxPriorityFeePerGas?: string;
-  userFeeLevelOverride?: string;
-};
-
-const SpeedRow = ({
-  chainId,
-  maxFeePerGas,
-  maxPriorityFeePerGas,
-  userFeeLevelOverride,
-}: SpeedRowProps) => {
-  const t = useI18nContext();
-  return (
-    <ConfirmInfoRow label={t('speed')} data-testid="gas-fee-details-speed">
-      <Box alignItems={BoxAlignItems.Center} className="flex">
-        <GasTiming
-          chainId={chainId}
-          maxFeePerGas={maxFeePerGas}
-          maxPriorityFeePerGas={maxPriorityFeePerGas}
-          userFeeLevelOverride={userFeeLevelOverride}
-        />
-      </Box>
-    </ConfirmInfoRow>
-  );
-};
-
 type GasFeesSectionProps = {
   transaction: TransactionMeta;
 };
@@ -180,7 +150,6 @@ const GasFeesSection = ({ transaction }: GasFeesSectionProps) => {
 
   const showFiat = useSelector((state) => getShouldShowFiat(state, chainId));
 
-  const { maxFeePerGas, maxPriorityFeePerGas } = useEIP1559TxFees(transaction);
   const { estimatedFeeFiat, estimatedFeeNative } =
     useFeeCalculations(transaction);
 
@@ -192,13 +161,6 @@ const GasFeesSection = ({ transaction }: GasFeesSectionProps) => {
         showFiat={showFiat}
         onEdit={() => openGasFeeModal()}
         chainId={transaction.chainId}
-      />
-
-      <SpeedRow
-        chainId={transaction.chainId}
-        maxFeePerGas={maxFeePerGas}
-        maxPriorityFeePerGas={maxPriorityFeePerGas}
-        userFeeLevelOverride={transaction.userFeeLevel}
       />
     </ConfirmInfoSection>
   );
@@ -263,7 +225,6 @@ const GasFeesSectionSkeleton = () => (
   <ConfirmInfoSection data-testid="cancel-speedup-section-loading">
     <Box flexDirection={BoxFlexDirection.Column} gap={3} padding={2}>
       <Skeleton height={16} width="100%" />
-      <Skeleton height={16} width="60%" />
     </Box>
   </ConfirmInfoSection>
 );

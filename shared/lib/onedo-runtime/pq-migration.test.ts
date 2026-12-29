@@ -1,5 +1,6 @@
 import { keccak256, padHex, sliceHex, type Address, type Hex } from 'viem';
 import {
+  migrationDeploymentKey,
   migrationPlan,
   matchesMigrationTemplate,
   migrationPin,
@@ -40,6 +41,19 @@ describe('same-address migration template', () => {
     expect(() => migrationPlan(account, `0x${'12'.repeat(32)}`)).toThrow(
       'invalid_post_quantum_public_key',
     );
+  });
+
+  it('recovers the public key only from the exact deployment for this sender', () => {
+    const { to, data } = migrationPlan(account, key);
+    expect(migrationDeploymentKey(account, to, data)).toBe(key);
+    expect(migrationDeploymentKey(account, account, data)).toBeUndefined();
+    expect(migrationDeploymentKey(to, to, data)).toBeUndefined();
+    expect(
+      migrationDeploymentKey(account, to, data.slice(0, -2)),
+    ).toBeUndefined();
+    expect(
+      migrationDeploymentKey(account, to, `0xff${data.slice(4)}`),
+    ).toBeUndefined();
   });
 
   it('rejects runtime changes and account substitution', () => {

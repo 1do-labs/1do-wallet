@@ -59,6 +59,7 @@ import { isInternalAccountInPermittedAccountIds } from '@metamask/chain-agnostic
 import { AccountGroupId, AccountWalletId } from '@metamask/account-api';
 import { SerializedUR } from '@metamask/eth-qr-keyring';
 import type { PostQuantumKeyMetadata } from '../../shared/lib/onedo-runtime/post-quantum';
+import type { NetworkFeeHistory } from '../../shared/lib/network-fee-history';
 import { toHardwareWalletError } from '../contexts/hardware-wallets/rpcErrorUtils';
 import { HardwareWalletType } from '../contexts/hardware-wallets/types';
 import { captureException } from '../../shared/lib/local-error-log';
@@ -5521,6 +5522,12 @@ function applyPatches(
   return immer.applyPatches(oldState, patches);
 }
 
+export function getNetworkFeeHistory(networkClientId: string) {
+  return submitRequestToBackground<NetworkFeeHistory>('getNetworkFeeHistory', [
+    networkClientId,
+  ]);
+}
+
 export async function getCode(address: Hex, networkClientId: string) {
   return await submitRequestToBackground<string>('getCode', [
     address,
@@ -5553,10 +5560,12 @@ export async function exportPostQuantumVault(
 export async function importPostQuantumVault(
   password: string,
   backupJson: string,
+  deployment?: { address: string; publicKey: string },
 ): Promise<PostQuantumKeyMetadata[]> {
   return await submitRequestToBackground('importPostQuantumVault', [
     password,
     backupJson,
+    deployment,
   ]);
 }
 
@@ -5573,7 +5582,12 @@ export function migratePostQuantumAccount(
   );
 }
 
-export function getRuntimeQuote(from: string, chainId: string, key?: string) {
+export function getRuntimeQuote(
+  from: string,
+  chainId: string,
+  key?: string,
+  statusOnly = false,
+) {
   return submitRequestToBackground<{
     state:
       | 'network'
@@ -5587,9 +5601,10 @@ export function getRuntimeQuote(from: string, chainId: string, key?: string) {
       | 'key'
       | 'fund'
       | 'ready';
+    enabledApps?: string[];
     insufficient?: boolean;
     step?: 'authorize' | 'implementation' | 'finalizer';
-  }>('runtimeQuote', [from, chainId, key]);
+  }>('runtimeQuote', [from, chainId, key, statusOnly]);
 }
 
 export function postQuantumSummary(from: string) {

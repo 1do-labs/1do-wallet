@@ -20,6 +20,7 @@ import {
 import { useI18nContext } from '../../../../../../../hooks/useI18nContext';
 import { getPreferences } from '../../../../../../../selectors';
 import { useConfirmContext } from '../../../../../context/confirm';
+import { hasRuntimeFeeQuote } from '../../../../../utils/runtime-fees';
 import { useEstimationFailed } from '../../../../../hooks/gas/useEstimationFailed';
 import { selectConfirmationAdvancedDetailsOpen } from '../../../../../selectors/preferences';
 import { useBalanceChanges } from '../../../../simulation-details/useBalanceChanges';
@@ -60,7 +61,9 @@ export const EditGasFeesRow = ({
     chainId,
     simulationData,
   });
-  const isLoadingGasUsed = !simulationData || balanceChangesResult.pending;
+  const runtimeQuote = hasRuntimeFeeQuote(transactionMeta) && !gasFeeToken;
+  const isLoadingGasUsed =
+    !runtimeQuote && (!simulationData || balanceChangesResult.pending);
 
   let tooltip = t('estimatedFeeTooltip');
   if (gasFeeToken?.metaMaskFee && gasFeeToken.metaMaskFee !== '0x0') {
@@ -69,7 +72,7 @@ export const EditGasFeesRow = ({
 
   const isGasFeeEditable = !disableUpdate && !gasFeeToken;
   const shouldShowPrimaryFiatValue =
-    showFiat && hasFiatValue && !showAdvancedDetails;
+    !runtimeQuote && showFiat && hasFiatValue && !showAdvancedDetails;
 
   return (
     <Box display={Display.Flex} flexDirection={FlexDirection.Column}>
@@ -77,7 +80,7 @@ export const EditGasFeesRow = ({
         alertKey={RowAlertKey.EstimatedFee}
         ownerId={transactionMeta.id}
         data-testid="edit-gas-fees-row"
-        label={t('networkFee')}
+        label={t(runtimeQuote ? 'estimatedFee' : 'networkFee')}
         tooltip={tooltip}
         style={{ alignItems: AlignItems.center }}
       >
@@ -109,7 +112,11 @@ export const EditGasFeesRow = ({
                 )}
               </>
             )}
-            <SelectedGasFeeToken />
+            {runtimeQuote && !transactionMeta.gasFeeTokens?.length ? (
+              <Text>ETH</Text>
+            ) : (
+              <SelectedGasFeeToken />
+            )}
           </Box>
         )}
       </ConfirmInfoAlertRow>

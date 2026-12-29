@@ -107,6 +107,11 @@ describe('Post quantum encrypted backup round trip', () => {
     expect(backup).not.toContain(seed.slice(2));
     expect(backup).not.toContain('"seed"');
 
+    await expect(
+      importPostQuantumVault(password, backup),
+    ).resolves.toMatchObject([{ id: key.id, requestCount: 1 }]);
+    expect(stored).toBe(envelope.encryptedVault);
+
     // Simulate a new empty wallet storage, keeping only its encrypted backup.
     stored = null;
     await expect(

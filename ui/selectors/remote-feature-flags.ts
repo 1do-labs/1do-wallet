@@ -9,15 +9,15 @@ export type RemoteFeatureFlagsState = {
   };
 };
 
+const EMPTY_FLAGS = Object.freeze({});
+
 /**
- * Gets the remote feature flags by combining flags from both the manifest and state.
- * Manifest flags take precedence and will override any duplicate flags from state.
- * This allows for both static (manifest) and dynamic (state) feature flag configuration.
+ * Returns manifest flags only. Keep the empty fallback stable for selectors.
  *
- * @param _state - The MetaMask state object (ignored; remote state is disabled)
- * @returns Combined feature flags object with manifest flags taking precedence over state flags
+ * @param _state - Remote state is disabled.
+ * @returns The local feature flags.
  */
 export const getRemoteFeatureFlags = (
   _state?: RemoteFeatureFlagsState,
 ): ManifestFlags['remoteFeatureFlags'] =>
-  getManifestFlags().remoteFeatureFlags ?? {};
+  getManifestFlags().remoteFeatureFlags ?? EMPTY_FLAGS;

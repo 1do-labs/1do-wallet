@@ -50,7 +50,10 @@ type Context = {
   provider: Provider;
   from: Address;
   active(): boolean;
-  submit(tx: Transaction): Promise<{ id: string }>;
+  submit(
+    tx: Transaction,
+    estimate: { gasLimitNoBuffer: Hex; estimatedBaseFee: Hex },
+  ): Promise<{ id: string }>;
   status(id: string): { hash?: string; status?: string } | undefined;
 };
 const abi = parseAbi([
@@ -214,6 +217,25 @@ export async function migrate(
   if ((await exportPostQuantumVault(password)) !== backup) {
     throw new Error('post_quantum_backup_mismatch');
   }
+  // Quote the same network as the migration before preparing an authorization.
+  const [price, block] = await Promise.all([
+    provider.request({ method: 'eth_gasPrice', params: [] }),
+    provider.request({
+      method: 'eth_getBlockByNumber',
+      params: ['latest', false],
+    }) as Promise<{ baseFeePerGas: Hex; timestamp: Hex }>,
+  ]);
+  if (
+    typeof price !== 'string' ||
+    !/^0x[0-9a-f]{1,64}$/iu.test(price) ||
+    !/^0x[0-9a-f]{1,64}$/iu.test(block?.baseFeePerGas) ||
+    BigInt(price) <= BigInt(block.baseFeePerGas)
+  ) {
+    throw new Error('post_quantum_fee_unavailable');
+  }
+  const baseFee = BigInt(block.baseFeePerGas);
+  const maxPriorityFeePerGas = hex(BigInt(price) - baseFee);
+  const maxFeePerGas = hex(BigInt(price) + baseFee);
   let transaction: { to: Address; data: Hex; value: Hex };
   let override: Record<string, { code: Hex }> | undefined;
   if (step === 'finalizer') {
@@ -223,7 +245,8 @@ export async function migrate(
       value: '0x0',
     };
   } else if (step === 'implementation') {
-    transaction = state.plan;
+    const { to, data, value } = state.plan;
+    transaction = { to, data, value };
   } else {
     if (!key.boundAddress) {
       await commitAccountBinding(
@@ -248,10 +271,6 @@ export async function migrate(
       functionName: 'executeWithSigNonce',
       data: nonceData,
     });
-    const block = (await provider.request({
-      method: 'eth_getBlockByNumber',
-      params: ['latest', false],
-    })) as { timestamp: Hex };
     const input = {
       wallet: from,
       target: from,
@@ -289,7 +308,11 @@ export async function migrate(
     method: 'eth_estimateGas',
     params: args,
   });
-  if (typeof estimated !== 'string' || !/^0x[0-9a-f]+$/iu.test(estimated)) {
+  if (
+    typeof estimated !== 'string' ||
+    !/^0x[0-9a-f]+$/iu.test(estimated) ||
+    BigInt(estimated) === 0n
+  ) {
     throw new Error('invalid_gas_estimate');
   }
   // Include the 7702 intrinsic authorization and signature calldata costs.
@@ -299,7 +322,6 @@ export async function migrate(
     method: 'eth_getBalance',
     params: [from, 'latest'],
   });
-  const maxFeePerGas = '0x1dcd6500';
   if (
     typeof balance !== 'string' ||
     !/^0x[0-9a-f]+$/iu.test(balance) ||
@@ -310,18 +332,26 @@ export async function migrate(
   if (!context.active() || gas <= 0n || gas > 25000000n) {
     throw new Error('post_quantum_context_changed');
   }
-  const { id } = await context.submit({
-    ...request,
-    gas: hex(gas),
-    maxFeePerGas,
-    maxPriorityFeePerGas: '0x2faf080',
-    ...(step === 'authorize' && !state.installed
-      ? {
-          type: '0x4',
-          authorizationList: [{ address: state.plan.implementation }],
-        }
-      : {}),
-  });
+  // The state override includes execution, but not a new authorization tuple.
+  const gasLimitNoBuffer = hex(
+    BigInt(estimated) +
+      (step === 'authorize' && !state.installed ? 25000n : 0n),
+  );
+  const { id } = await context.submit(
+    {
+      ...request,
+      gas: hex(gas),
+      maxFeePerGas,
+      maxPriorityFeePerGas,
+      ...(step === 'authorize' && !state.installed
+        ? {
+            type: '0x4',
+            authorizationList: [{ address: state.plan.implementation }],
+          }
+        : {}),
+    },
+    { gasLimitNoBuffer, estimatedBaseFee: hex(baseFee) },
+  );
   if (step === 'authorize') {
     watchMigration(context, id, publicKey).catch(() => undefined);
   }

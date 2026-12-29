@@ -27,7 +27,6 @@ export const PreferencesControllerInit: MessengerClientInitFunction<
       preferences: {
         ...defaultPreferences,
         ...persistedPreferences.preferences,
-        showTestNetworks: true,
       },
     },
     messenger: controllerMessenger,

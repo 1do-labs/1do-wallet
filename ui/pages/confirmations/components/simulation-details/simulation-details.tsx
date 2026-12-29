@@ -37,6 +37,7 @@ import {
 } from '../../../../helpers/constants/design-system';
 import useAlerts from '../../../../hooks/useAlerts';
 import { useI18nContext } from '../../../../hooks/useI18nContext';
+import { hasRuntimeFeeQuote } from '../../utils/runtime-fees';
 import { isOneDoRuntimeAccessUpdateTransactionCandidate } from '../../utils/onedo-clear-signing';
 import { BalanceChangeList } from './balance-change-list';
 import { BalanceChange } from './types';
@@ -438,9 +439,12 @@ export const SimulationDetails: React.FC<SimulationDetailsProps> = ({
     error &&
     (error.code === SimulationErrorCode.Reverted || !hasStaticData)
   ) {
-    const inHeaderProp = error.code !== SimulationErrorCode.Reverted && {
-      inHeader: <ErrorContent error={error} />,
-    };
+    const reverted = error.code === SimulationErrorCode.Reverted;
+    const showFeeNote = !reverted && hasRuntimeFeeQuote(transaction);
+    const inHeaderProp = !reverted &&
+      !showFeeNote && {
+        inHeader: <ErrorContent error={error} />,
+      };
 
     return (
       <SimulationDetailsLayout
@@ -448,8 +452,11 @@ export const SimulationDetails: React.FC<SimulationDetailsProps> = ({
         transactionId={transactionId}
         {...inHeaderProp}
       >
-        {error.code === SimulationErrorCode.Reverted && (
-          <ErrorContent error={error} />
+        {reverted && <ErrorContent error={error} />}
+        {showFeeNote && (
+          <Text variant={TextVariant.bodySm} color={TextColor.textAlternative}>
+            {t('pqSimulationUnavailable')}
+          </Text>
         )}
       </SimulationDetailsLayout>
     );

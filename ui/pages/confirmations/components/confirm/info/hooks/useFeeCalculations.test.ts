@@ -7,10 +7,54 @@ import {
   genUnapprovedContractInteractionConfirmation,
 } from '../../../../../../../test/data/confirmations/contract-interaction';
 import { renderHookWithConfirmContextProvider } from '../../../../../../../test/lib/confirmations/render-helpers';
-import mockState from '../../../../../../../test/data/mock-state.json';
+import baseState from '../../../../../../../test/data/mock-state.json';
 import { useFeeCalculations } from './useFeeCalculations';
 
+// The priority-only cases below model an RPC without a base-fee quote.
+// The shared fixture includes a live-style 50 Gwei estimate for Goerli.
+const mockState = {
+  ...baseState,
+  metamask: { ...baseState.metamask, gasFeeEstimatesByChainId: {} },
+};
+
 describe('useFeeCalculations', () => {
+  it('caps the effective price on networks with a high base fee', () => {
+    const tx =
+      genUnapprovedContractInteractionConfirmation() as TransactionMeta;
+    const { result } = renderHookWithConfirmContextProvider(
+      () => useFeeCalculations(tx),
+      baseState,
+    );
+    expect(result.current.estimatedFeeNativeHex).toBe('0x720087dcfc95');
+    expect(result.current.estimatedFeeNativeHex).toBe(result.current.maxFeeHex);
+  });
+
+  it('keeps the Hegota deployment estimate separate from its buffered cap', () => {
+    const tx = genUnapprovedContractInteractionConfirmation({
+      chainId: '0x2a0f1895',
+    }) as TransactionMeta;
+    tx.origin = 'metamask';
+    tx.estimatedBaseFee = '0x7';
+    tx.gasLimitNoBuffer = toHex(20583333);
+    tx.gasUsed = undefined;
+    tx.txParams = {
+      ...tx.txParams,
+      gas: toHex(24699999),
+      maxFeePerGas: '0x7735940e',
+      maxPriorityFeePerGas: '0x77359400',
+    };
+    const { result } = renderHookWithConfirmContextProvider(
+      () => useFeeCalculations(tx),
+      baseState,
+    );
+    expect(BigInt(result.current.estimatedFeeNativeHex)).toBe(
+      20583333n * 2000000007n,
+    );
+    expect(BigInt(result.current.maxFeeHex)).toBe(24699999n * 2000000014n);
+    expect(result.current.estimatedFeeNative).toBe('0.041167');
+    expect(result.current.maxFeeNative).toBe('0.0494');
+  });
+
   it('returns no estimates for empty txParams', () => {
     const transactionMeta = genUnapprovedContractInteractionConfirmation({
       address: CONTRACT_INTERACTION_SENDER_ADDRESS,

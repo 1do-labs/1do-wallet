@@ -46,11 +46,26 @@ function getInitRequestMock(
     if (controllerName === 'NetworkController') {
       return {
         state: {
+          selectedNetworkClientId: process.env.IN_TEST
+            ? 'fixture-localhost'
+            : 'mainnet-alchemy',
           networkConfigurationsByChainId: {
-            [CHAIN_IDS.MAINNET]: {},
-            [CHAIN_IDS.POLYGON]: {},
-            [CHAIN_IDS.SEPOLIA]: {},
-            [CHAIN_IDS.LOCALHOST]: {},
+            [CHAIN_IDS.MAINNET]: {
+              chainId: CHAIN_IDS.MAINNET,
+              rpcEndpoints: [{ networkClientId: 'mainnet-alchemy' }],
+            },
+            [CHAIN_IDS.POLYGON]: {
+              chainId: CHAIN_IDS.POLYGON,
+              rpcEndpoints: [{ networkClientId: 'polygon-mainnet-alchemy' }],
+            },
+            [CHAIN_IDS.SEPOLIA]: {
+              chainId: CHAIN_IDS.SEPOLIA,
+              rpcEndpoints: [{ networkClientId: 'sepolia-alchemy' }],
+            },
+            [CHAIN_IDS.LOCALHOST]: {
+              chainId: CHAIN_IDS.LOCALHOST,
+              rpcEndpoints: [{ networkClientId: 'fixture-localhost' }],
+            },
           },
         },
       };
@@ -68,6 +83,30 @@ describe('NetworkEnablementControllerInit', () => {
       NetworkEnablementControllerInit(getInitRequestMock());
     expect(messengerClient).toBeInstanceOf(NetworkEnablementController);
   });
+  it('drops stale filters while retaining the user’s enabled networks', () => {
+    const request = getInitRequestMock();
+    request.persistedState.NetworkEnablementController = {
+      enabledNetworkMap: {
+        eip155: {
+          [CHAIN_IDS.MEGAETH_MAINNET]: true,
+          [CHAIN_IDS.POLYGON]: true,
+          [CHAIN_IDS.SEPOLIA]: true,
+        },
+      },
+      nativeAssetIdentifiers: {},
+    };
+    NetworkEnablementControllerInit(request);
+    const controllerMock = jest.mocked(NetworkEnablementController);
+    expect(
+      controllerMock.mock.calls.at(-1)?.[0].state?.enabledNetworkMap?.eip155,
+    ).toStrictEqual({
+      [CHAIN_IDS.MAINNET]: false,
+      [CHAIN_IDS.POLYGON]: true,
+      [CHAIN_IDS.SEPOLIA]: true,
+      [CHAIN_IDS.LOCALHOST]: false,
+    });
+  });
+
   it('initialises the controller with the correct networks for prod environment', () => {
     process.env.METAMASK_DEBUG = '';
     process.env.METAMASK_ENVIRONMENT = 'production';
@@ -82,7 +121,7 @@ describe('NetworkEnablementControllerInit', () => {
         enabledNetworkMap: {
           [KnownCaipNamespace.Eip155]: {
             [CHAIN_IDS.MAINNET]: true,
-            [CHAIN_IDS.POLYGON]: true,
+            [CHAIN_IDS.POLYGON]: false,
             [CHAIN_IDS.SEPOLIA]: false,
             [CHAIN_IDS.LOCALHOST]: false,
           },
@@ -127,9 +166,9 @@ describe('NetworkEnablementControllerInit', () => {
       state: {
         enabledNetworkMap: {
           [KnownCaipNamespace.Eip155]: {
-            [CHAIN_IDS.MAINNET]: false,
+            [CHAIN_IDS.MAINNET]: true,
             [CHAIN_IDS.POLYGON]: false,
-            [CHAIN_IDS.SEPOLIA]: true,
+            [CHAIN_IDS.SEPOLIA]: false,
             [CHAIN_IDS.LOCALHOST]: false,
           },
         },
@@ -151,9 +190,9 @@ describe('NetworkEnablementControllerInit', () => {
       state: {
         enabledNetworkMap: {
           [KnownCaipNamespace.Eip155]: {
-            [CHAIN_IDS.MAINNET]: false,
+            [CHAIN_IDS.MAINNET]: true,
             [CHAIN_IDS.POLYGON]: false,
-            [CHAIN_IDS.SEPOLIA]: true,
+            [CHAIN_IDS.SEPOLIA]: false,
             [CHAIN_IDS.LOCALHOST]: false,
           },
         },

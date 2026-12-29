@@ -6,6 +6,7 @@ import configureStore from '../../../store/store';
 import mockState from '../../../../test/data/mock-state.json';
 import {
   CHAIN_IDS,
+  HEGOTA_DEVNET_0_DISPLAY_NAME,
   MAINNET_DISPLAY_NAME,
   SEPOLIA_DISPLAY_NAME,
   NETWORK_TYPES,
@@ -169,6 +170,19 @@ const render = ({
             },
           ],
         },
+        [CHAIN_IDS.HEGOTA_DEVNET_0]: {
+          nativeCurrency: 'ETH',
+          chainId: CHAIN_IDS.HEGOTA_DEVNET_0,
+          name: HEGOTA_DEVNET_0_DISPLAY_NAME,
+          defaultRpcEndpointIndex: 0,
+          rpcEndpoints: [
+            {
+              url: 'https://rpc.hegota-devnet-0.ethpandaops.io',
+              type: RpcEndpointType.Custom,
+              networkClientId: NETWORK_TYPES.HEGOTA_DEVNET_0,
+            },
+          ],
+        },
         '0x539': {
           nativeCurrency: 'ETH',
           chainId: '0x539',
@@ -300,8 +314,15 @@ describe('NetworkListMenu', () => {
     expect(getByText(MAINNET_DISPLAY_NAME)).toBeInTheDocument();
   });
 
+  it('hides Hegota and retired presets by default', () => {
+    const { queryByText } = render();
+    expect(queryByText(HEGOTA_DEVNET_0_DISPLAY_NAME)).not.toBeInTheDocument();
+    expect(queryByText(/megaeth|robinhood chain/iu)).not.toBeInTheDocument();
+  });
+
   it('renders test networks when it should', () => {
     const { getByText } = render({ showTestNetworks: true });
+    expect(getByText(HEGOTA_DEVNET_0_DISPLAY_NAME)).toBeInTheDocument();
     expect(getByText(SEPOLIA_DISPLAY_NAME)).toBeInTheDocument();
   });
 
@@ -346,11 +367,12 @@ describe('NetworkListMenu', () => {
       origin: 'https://app.metamask.io',
     });
 
-    // Contains Mainnet, Linea, Monad and the two custom networks
+    // Hegota, Base Sepolia, Linea Sepolia and the local test chain stay hidden.
     const networkItems = document.querySelectorAll(
       '.multichain-network-list-item',
     );
-    expect(networkItems).toHaveLength(5); // 5 EVM networks
+    expect(networkItems).toHaveLength(6);
+    expect(queryByText(HEGOTA_DEVNET_0_DISPLAY_NAME)).not.toBeInTheDocument();
 
     const selectedNodes = document.querySelectorAll(
       '.multichain-network-list-item--selected',

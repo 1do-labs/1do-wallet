@@ -98,6 +98,7 @@ import {
   checkEip7702Support,
 } from '../../shared/lib/eip7702-support-utils';
 import { createEIP7702UpgradeTransaction } from '../../shared/lib/eip7702-utils';
+import { getNetworkFeeHistory } from '../../shared/lib/network-fee-history';
 import { runtimeManifestForChain } from '../../shared/lib/onedo-runtime/deployment-manifest';
 import { verifyOneDoRuntimeDeployment } from '../../shared/lib/onedo-runtime/verify-deployment';
 
@@ -1564,10 +1565,16 @@ export default class MetamaskController extends EventEmitter {
 
       createPostQuantumKey: this.createPostQuantumKey.bind(this),
       migratePostQuantumAccount: this.migratePostQuantumAccount.bind(this),
-      runtimeQuote: async (from, chainId, key) => {
+      runtimeQuote: async (from, chainId, key, statusOnly) => {
         const id = this.networkController.state.selectedNetworkClientId;
         const { provider } = this.networkController.getNetworkClientById(id);
-        const quote = await runtimeQuote(provider, from, chainId, key);
+        const quote = await runtimeQuote(
+          provider,
+          from,
+          chainId,
+          key,
+          statusOnly,
+        );
         if (
           id !== this.networkController.state.selectedNetworkClientId ||
           this.accountsController.getSelectedAccount().address.toLowerCase() !==
@@ -2037,6 +2044,10 @@ export default class MetamaskController extends EventEmitter {
       ),
 
       // GasFeeController
+      getNetworkFeeHistory: (networkClientId) =>
+        getNetworkFeeHistory(
+          this.networkController.getNetworkClientById(networkClientId).provider,
+        ),
       gasFeeStartPolling: gasFeeController.startPolling.bind(gasFeeController),
       gasFeeStopPollingByPollingToken:
         gasFeeController.stopPollingByPollingToken.bind(gasFeeController),
@@ -5466,14 +5477,14 @@ export default class MetamaskController extends EventEmitter {
     return await exportPostQuantumVault(password);
   }
 
-  async importPostQuantumVault(password, backupJson) {
+  async importPostQuantumVault(password, backupJson, deployment) {
     if (!this.keyringController.state.isUnlocked) {
       throw new Error('wallet_locked');
     }
 
     await this.verifyPassword(password);
 
-    return await importPostQuantumVault(password, backupJson);
+    return await importPostQuantumVault(password, backupJson, deployment);
   }
 
   pqContext(from) {
@@ -5498,7 +5509,10 @@ export default class MetamaskController extends EventEmitter {
     const context = this.pqContext(from);
     return {
       ...context,
-      submit: async (transactionParams) => {
+      submit: async (
+        transactionParams,
+        { gasLimitNoBuffer, estimatedBaseFee },
+      ) => {
         // Internal requests default to the node's suggested tip. Mark this
         // estimate as custom before showing the deployment confirmation.
         const { gas, maxFeePerGas, maxPriorityFeePerGas } = transactionParams;
@@ -5507,18 +5521,25 @@ export default class MetamaskController extends EventEmitter {
             transactionParams,
             transactionOptions: {
               networkClientId: context.networkClientId,
-              origin: 'metamask',
+              origin: ORIGIN_METAMASK,
               requireApproval: true,
             },
             waitForSubmit: false,
           }),
         );
-        return this.txController.updateTransactionGasFees(id, {
+        const transaction = this.txController.updateTransactionGasFees(id, {
           gas,
           maxFeePerGas,
           maxPriorityFeePerGas,
           userFeeLevel: 'custom',
         });
+        // The controller treats a supplied gas limit as an unbuffered estimate.
+        // Keep the original node quote outside of the signable parameters.
+        this.txController.updateTransaction(
+          { ...transaction, gasLimitNoBuffer, estimatedBaseFee },
+          'Preserve Runtime migration gas estimate',
+        );
+        return { id };
       },
       status: (id) =>
         this.txController.state.transactions.find((tx) => tx.id === id),
@@ -6220,6 +6241,7 @@ export default class MetamaskController extends EventEmitter {
     return createEIP7702UpgradeTransaction(
       {
         address,
+        chainId: toHex(chainId),
         upgradeContractAddress,
         networkClientId,
       },

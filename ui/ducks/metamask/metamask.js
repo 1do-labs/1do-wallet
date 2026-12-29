@@ -45,7 +45,7 @@ const initialState = {
     autoLockTimeLimit: DEFAULT_AUTO_LOCK_TIME_LIMIT,
     showExtensionInFullSizeView: false,
     showFiatInTestnets: false,
-    showTestNetworks: true,
+    showTestNetworks: false,
     featureNotificationsEnabled: false,
     privacyMode: false,
     showMultiRpcModal: false,

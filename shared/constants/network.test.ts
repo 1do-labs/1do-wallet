@@ -5,6 +5,8 @@ import {
   CHAIN_ID_TO_NETWORK_IMAGE_URL_MAP,
   FEATURED_RPCS,
   NETWORK_TO_NAME_MAP,
+  TEST_CHAINS,
+  CAIP_FORMATTED_TEST_CHAINS,
 } from './network';
 
 describe('NetworkConstants', () => {
@@ -26,6 +28,18 @@ describe('NetworkConstants', () => {
       'Robinhood Chain Testnet',
     );
   });
+  it('groups Hegota with testnets and omits retired presets from suggestions', () => {
+    expect(Number(CHAIN_IDS.HEGOTA_DEVNET_0)).toBe(705632405);
+    expect(TEST_CHAINS).toContain(CHAIN_IDS.HEGOTA_DEVNET_0);
+    expect(CAIP_FORMATTED_TEST_CHAINS).toContain('eip155:705632405');
+    expect(NETWORK_TO_NAME_MAP[CHAIN_IDS.HEGOTA_DEVNET_0]).toBe(
+      'Hegota Devnet-0',
+    );
+    expect(FEATURED_RPCS.map(({ chainId }) => chainId)).not.toContain(
+      CHAIN_IDS.MEGAETH_MAINNET,
+    );
+  });
+
   describe('popularNetwork', () => {
     it('should have correct chainIds for all popular network', () => {
       const expectedChainIds: { [key: string]: string } = {
@@ -35,7 +49,6 @@ describe('NetworkConstants', () => {
         Polygon: CHAIN_IDS.POLYGON,
         Base: CHAIN_IDS.BASE,
         Linea: CHAIN_IDS.LINEA_MAINNET,
-        MegaETH: CHAIN_IDS.MEGAETH_MAINNET,
         'BNB Smart Chain Testnet': CHAIN_IDS.BSC_TESTNET,
       };
 

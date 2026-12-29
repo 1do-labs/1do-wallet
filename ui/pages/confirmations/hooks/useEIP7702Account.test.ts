@@ -120,6 +120,27 @@ describe('useEIP7702Account', () => {
     expect(addTransactionAndRouteToConfirmationPageMock).not.toHaveBeenCalled();
   });
 
+  it('reserves authorization gas for Hegota activation and revocation without pinning fees', async () => {
+    const hook = runHook({ chainId: '0x2a0f1895' });
+    const delegate = HEGOTA_RUNTIME.accountImplementation.address;
+    await act(async () => {
+      await hook.upgradeAccount(ADDRESS_MOCK, delegate);
+      await hook.downgradeAccount(ADDRESS_MOCK);
+    });
+    for (const target of [delegate, EIP_7702_REVOKE_ADDRESS]) {
+      expect(addTransactionAndRouteToConfirmationPageMock).toHaveBeenCalledWith(
+        {
+          from: ADDRESS_MOCK,
+          to: ADDRESS_MOCK,
+          type: TransactionEnvelopeType.setCode,
+          authorizationList: [{ address: target }],
+          gas: '0x13880',
+        },
+        expect.objectContaining({ networkClientId: 'hegota' }),
+      );
+    }
+  });
+
   describe('isUpgraded', () => {
     it('returns true if account has code', async () => {
       getCodeMock.mockResolvedValue(CODE_MOCK);
@@ -127,15 +148,17 @@ describe('useEIP7702Account', () => {
       expect(result).toBe(true);
     });
 
-    // @ts-expect-error This function is missing from the Mocha type definitions
-    it.each([undefined, '', '0x'])(
-      'returns false if code is %s',
-      async (code: string) => {
-        getCodeMock.mockResolvedValue(code);
+    for (const code of [undefined, '', '0x']) {
+      it(`returns false if code is "${String(code)}"`, async () => {
+        if (code === undefined) {
+          getCodeMock.mockReset();
+        } else {
+          getCodeMock.mockResolvedValue(code);
+        }
         const result = await runHook().isUpgraded(ADDRESS_MOCK);
         expect(result).toBe(false);
-      },
-    );
+      });
+    }
   });
 
   describe('downgradeAccount', () => {

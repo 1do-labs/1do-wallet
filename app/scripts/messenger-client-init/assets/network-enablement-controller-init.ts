@@ -9,10 +9,7 @@ import {
   NetworkEnablementControllerInitMessenger,
 } from '../messengers/assets';
 import { MessengerClientInitFunction } from '../types';
-import {
-  CHAIN_IDS,
-  FEATURED_NETWORK_CHAIN_IDS,
-} from '../../../../shared/constants/network';
+import { CHAIN_IDS } from '../../../../shared/constants/network';
 
 /**
  * Generates a map of EVM chain IDs to their enabled status based on NetworkController state.
@@ -42,36 +39,19 @@ const generateDefaultNetworkEnablementControllerState = (
 ): NetworkEnablementControllerState => {
   const { networkConfigurationsByChainId } = networkControllerState;
 
-  if (process.env.IN_TEST) {
-    return {
-      enabledNetworkMap: {
-        ...generateEVMNetworkMap(networkConfigurationsByChainId, [
-          CHAIN_IDS.LOCALHOST,
-        ]),
-      },
-      nativeAssetIdentifiers: {},
-    };
-  } else if (
-    process.env.METAMASK_DEBUG ||
-    process.env.METAMASK_ENVIRONMENT === 'test'
-  ) {
-    return {
-      enabledNetworkMap: {
-        ...generateEVMNetworkMap(networkConfigurationsByChainId, [
-          CHAIN_IDS.SEPOLIA,
-        ]),
-      },
-      nativeAssetIdentifiers: {},
-    };
-  }
-
-  return {
-    enabledNetworkMap: {
-      ...generateEVMNetworkMap(
-        networkConfigurationsByChainId,
-        FEATURED_NETWORK_CHAIN_IDS,
+  // Keep the initial asset filter and the selected provider in sync. Existing
+  // wallet filters take precedence when the controller restores its state.
+  const selected = Object.values(networkConfigurationsByChainId).find(
+    ({ rpcEndpoints }) =>
+      rpcEndpoints.some(
+        ({ networkClientId }) =>
+          networkClientId === networkControllerState.selectedNetworkClientId,
       ),
-    },
+  );
+  return {
+    enabledNetworkMap: generateEVMNetworkMap(networkConfigurationsByChainId, [
+      selected?.chainId ?? CHAIN_IDS.MAINNET,
+    ]),
     nativeAssetIdentifiers: {},
   };
 };
@@ -80,18 +60,37 @@ export const NetworkEnablementControllerInit: MessengerClientInitFunction<
   NetworkEnablementController,
   NetworkEnablementControllerMessenger,
   NetworkEnablementControllerInitMessenger
-> = ({
-  controllerMessenger,
-  persistedState,
-  getMessengerClient,
-}) => {
+> = ({ controllerMessenger, persistedState, getMessengerClient }) => {
   const networkControllerState = getMessengerClient('NetworkController').state;
 
+  const previous = persistedState.NetworkEnablementController;
+  const previousMap = previous?.enabledNetworkMap;
+  const enabledIds = Object.entries(
+    previousMap?.[KnownCaipNamespace.Eip155] ?? {},
+  )
+    .filter(
+      ([id, enabled]) =>
+        enabled &&
+        networkControllerState.networkConfigurationsByChainId[id as Hex],
+    )
+    .map(([id]) => id);
+  const defaults = generateDefaultNetworkEnablementControllerState(
+    networkControllerState,
+  );
   const messengerClient = new NetworkEnablementController({
     messenger: controllerMessenger,
     state: {
-      ...generateDefaultNetworkEnablementControllerState(networkControllerState),
-      ...persistedState.NetworkEnablementController,
+      ...defaults,
+      ...previous,
+      enabledNetworkMap: {
+        ...previousMap,
+        ...(enabledIds.length > 0
+          ? generateEVMNetworkMap(
+              networkControllerState.networkConfigurationsByChainId,
+              enabledIds,
+            )
+          : defaults.enabledNetworkMap),
+      },
     },
   });
 

@@ -14,7 +14,6 @@ import { renderWithConfirmContextProvider } from '../../../../../../test/lib/con
 import { useAssetDetails } from '../../../hooks/useAssetDetails';
 import { DEFAULT_ROUTE } from '../../../../../helpers/constants/routes';
 import { ConfirmationLoader } from '../../../hooks/useConfirmationNavigation';
-import { enLocale as messages } from '../../../../../../test/lib/i18n-helpers';
 import Info from './info';
 
 jest.mock('../../simulation-details/useBalanceChanges', () => ({
@@ -24,15 +23,6 @@ jest.mock('../../simulation-details/useBalanceChanges', () => ({
 jest.mock('./hooks/useBatchApproveBalanceChanges', () => ({
   useBatchApproveBalanceChanges: jest.fn(),
 }));
-
-jest.mock(
-  '../../../../../components/app/alert-system/contexts/alertMetricsContext',
-  () => ({
-    useAlertMetrics: jest.fn(() => ({
-      trackAlertMetrics: jest.fn(),
-    })),
-  }),
-);
 
 jest.mock('../../../../../store/actions', () => ({
   ...jest.requireActual('../../../../../store/actions'),
@@ -131,7 +121,7 @@ describe('Info', () => {
     const { container } = renderWithConfirmContextProvider(<Info />, mockStore);
 
     await waitFor(() => {
-      expect(screen.getByText(messages.speed.message)).toBeInTheDocument();
+      expect(screen.getByTestId('edit-gas-fees-row')).toBeInTheDocument();
     });
 
     expect(container).toMatchSnapshot();
@@ -143,7 +133,7 @@ describe('Info', () => {
     const { container } = renderWithConfirmContextProvider(<Info />, mockStore);
 
     await waitFor(() => {
-      expect(screen.getByText(messages.speed.message)).toBeInTheDocument();
+      expect(screen.getByTestId('edit-gas-fees-row')).toBeInTheDocument();
     });
 
     expect(container).toMatchSnapshot();

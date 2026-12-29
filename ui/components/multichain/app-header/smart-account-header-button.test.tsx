@@ -188,14 +188,9 @@ describe('SmartAccountHeaderButton', () => {
     expect(screen.getByText('Try again')).toBeInTheDocument();
   });
 
-  it('renders Runtime setup in the Runtime section and reports inactive status', () => {
+  it('preserves the original Activate Runtime entry in the Runtime section', () => {
     const onStatusChange = jest.fn();
-
-    renderComponent(MOCK_CHAIN_ID, {
-      placement: 'runtime',
-      onStatusChange,
-    });
-
+    renderComponent(MOCK_CHAIN_ID, { placement: 'runtime', onStatusChange });
     expect(screen.getByTestId('smart-account-header-button')).toHaveTextContent(
       /^Activate Runtime$/u,
     );
@@ -204,6 +199,29 @@ describe('SmartAccountHeaderButton', () => {
     );
     expect(onStatusChange).toHaveBeenCalledWith({
       isActive: false,
+      isChecking: false,
+    });
+  });
+
+  it('omits the duplicate activation button when Runtime is active', () => {
+    mockUseOneDoSmartAccountStatus.mockReturnValue({
+      isActive: true,
+      isChecking: false,
+      hasError: false,
+      pendingUpgradeTransaction: undefined,
+      refresh: mockRefreshSmartAccountStatus,
+      setActive: mockSetSmartAccountActive,
+    });
+    const onStatusChange = jest.fn();
+    const { queryByTestId } = renderComponent(MOCK_CHAIN_ID, {
+      placement: 'runtime',
+      onStatusChange,
+    });
+    expect(
+      queryByTestId('smart-account-header-button'),
+    ).not.toBeInTheDocument();
+    expect(onStatusChange).toHaveBeenCalledWith({
+      isActive: true,
       isChecking: false,
     });
   });
