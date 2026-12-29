@@ -1,205 +1,4 @@
 {
-  "runtimePqTitle": {
-    "message": "Post-quantum 1Do Runtime"
-  },
-  "modeBackupDetails": {
-    "message": "备份与恢复须知"
-  },
-  "modeSubtitle": {
-    "message": "当前网络下，地址和资产保持不变。"
-  },
-  "modeEoaHint": {
-    "message": "使用原私钥签名，不启用 Runtime。"
-  },
-  "modePqHint": {
-    "message": "永久停用原私钥，改用抗量子密钥签名。"
-  },
-  "modeCurrent": {
-    "message": "当前"
-  },
-  "modeRecommended": {
-    "message": "推荐"
-  },
-  "modeExperimental": {
-    "message": "实验性"
-  },
-  "modePermanent": {
-    "message": "本网络已永久停用原 EOA 私钥。请前往账户设置，重新导出最新加密备份。"
-  },
-  "modeResume": {
-    "message": "迁移尚未完成，请使用同一密钥和最新备份继续。"
-  },
-  "modeFirst": {
-    "message": "先启用 Runtime，再升级原地址。每笔交易单独确认。"
-  },
-  "modeFinalHint": {
-    "message": "请先备份抗量子密钥。最终确认后，签名权限将永久变更。"
-  },
-  "modeFirstAction": {
-    "message": "启用 Runtime 并继续"
-  },
-  "modeRevokeHint": {
-    "message": "撤销授权后，此地址在当前网络上将停用 Runtime。"
-  },
-  "modeRevoke": {
-    "message": "撤销 Runtime 授权"
-  },
-  "modeAuthorize": {
-    "message": "确认永久升级"
-  },
-  "modeHelper": {
-    "message": "验证备份后部署迁移组件，此步不会变更签名权限。"
-  },
-  "modeImplementation": {
-    "message": "验证备份后为原地址部署签名合约，此步不会变更签名权限。"
-  },
-  "modeUnlock": {
-    "message": "可使用已有密钥、新建密钥或导入 1Do 加密备份。"
-  },
-  "modeWrongKey": {
-    "message": "密钥与当前迁移不匹配，请选择原密钥。"
-  },
-  "runtimeOnly": {
-    "message": "1Do Runtime"
-  },
-  "runtimeOnlyHint": {
-    "message": "一次授权，保留原签名密钥。"
-  },
-  "runtimeMode": {
-    "message": "Runtime 设置"
-  },
-  "runtimeReview": {
-    "message": "查看交易"
-  },
-  "runtimeSettings": {
-    "message": "账户管理"
-  },
-  "runtimeNoDelegations": {
-    "message": "暂无可管理的网络委托。"
-  },
-  "runtimeKind": {
-    "message": "账户类型"
-  },
-  "runtimeOrdinary": {
-    "message": "普通 EOA"
-  },
-  "runtimeHomeHint": {
-    "message": "Activate Runtime"
-  },
-  "runtimeKeySettings": {
-    "message": "抗量子密钥管理"
-  },
-  "runtimeBackupMismatch": {
-    "message": "请核对密码并选择含此密钥的最新加密备份。"
-  },
-  "runtimeImport": {
-    "message": "导入已有密钥"
-  },
-  "runtimeGenerate": {
-    "message": "生成密钥并保存备份"
-  },
-  "runtimeDeployAction": {
-    "message": "验证并确认部署"
-  },
-  "runtimeVerify": {
-    "message": "验证加密备份"
-  },
-  "runtimeChooseHint": {
-    "message": "选择抗量子账户使用的密钥。"
-  },
-  "runtimeExisting": {
-    "message": "使用此地址的密钥"
-  },
-  "runtimeLocal": {
-    "message": "使用本机密钥"
-  },
-  "runtimeNew": {
-    "message": "创建新密钥"
-  },
-  "runtimeNewHint": {
-    "message": "在本机生成并加密保存"
-  },
-  "runtimeImportHint": {
-    "message": "使用 1Do 加密备份文件（.json）"
-  },
-  "runtimeUnlock": {
-    "message": "输入钱包密码，自动查找本机可用密钥。"
-  },
-  "runtimeSize": {
-    "message": "请选择不超过 5 MB 的文件。"
-  },
-  "runtimePick": {
-    "message": "选择加密备份文件"
-  },
-  "runtimePasswordRequired": {
-    "message": "请先输入钱包密码。"
-  },
-  "runtimeImportWarning": {
-    "message": "请使用最新备份，导出密码须与当前钱包密码相同。恢复后请先轮换密钥，勿在多台设备上同时签名。"
-  },
-  "runtimeShortWarning": {
-    "message": "仅限测试账户。钱包助记词无法恢复此密钥，请将备份与密码分开保存。"
-  },
-  "runtimeChangeKey": {
-    "message": "重新选择密钥"
-  },
-  "runtimeResume": {
-    "message": "交易未完成或无法读取，请在重试前检查交易记录。"
-  },
-  "runtimeUnsupported": {
-    "message": "当前账户不支持 7702 授权，点击切换账户"
-  },
-  "runtimeSwitchAccount": {
-    "message": "切换账户"
-  },
-  "runtimeEnable": {
-    "message": "启用 1Do Runtime"
-  },
-  "runtimePending": {
-    "message": "有待处理的授权，请先查看进度。"
-  },
-  "runtimeFailed": {
-    "message": "无法打开确认页，请检查网络后重试。"
-  },
-  "runtimeNetwork": {
-    "message": "当前网络未验证到可信 Runtime，请切换到支持的网络。"
-  },
-  "runtimeFund": {
-    "message": "Gas 余额不足，请向此地址转入原生币后重试。"
-  },
-  "runtimeAccount": {
-    "message": "请切换到本页账户，检查网络连接后重试。"
-  },
-  "runtimeContract": {
-    "message": "合约账户无法授权，请切换到普通 EOA。"
-  },
-  "runtimeOther": {
-    "message": "该地址已授权其他合约，请切换账户。"
-  },
-  "runtimeRetry": {
-    "message": "暂时无法验证网络或账户，请重试。"
-  },
-  "runtimeCopy": {
-    "message": "复制收款地址"
-  },
-  "runtimeSwitch": {
-    "message": "切换网络"
-  },
-  "runtimeManage": {
-    "message": "管理各网络委托"
-  },
-  "runtimeHegota": {
-    "message": "抗量子模式仅支持 Hegotá Devnet-0，请使用一次性测试账户。"
-  },
-  "runtimeFresh": {
-    "message": "请创建或选择未使用过的账户密钥。"
-  },
-  "runtimeChanged": {
-    "message": "账户或迁移步骤已变化，请重新确认。"
-  },
-  "runtimeAdvanced": {
-    "message": "重新关联当前地址与管理会话密钥"
-  },
   "CSS_loadingTakingTooLongActionText": {
     "message": "如果问题仍然存在，请重启 1do。",
     "description": "Second line of the message that is shown when the initial loading of the 1do UI takes a very long time."
@@ -1898,12 +1697,6 @@
   "enableFromSettings": {
     "message": " 从设置中启用它。"
   },
-  "enableSmartContractAccount": {
-    "message": "使用智能账户"
-  },
-  "enableSmartContractAccountDescription": {
-    "message": "在支持的网络上，解锁更快的交易速度、更低的网络费用及增强的安全性。"
-  },
   "enabled": {
     "message": "已启用"
   },
@@ -2978,6 +2771,63 @@
   "mismatchedRpcUrl": {
     "message": "根据我们的记录，所提交的RPC URL值与此链 ID 的已知提供者不匹配。"
   },
+  "modeAuthorize": {
+    "message": "确认永久升级"
+  },
+  "modeBackupDetails": {
+    "message": "备份与恢复须知"
+  },
+  "modeCurrent": {
+    "message": "当前"
+  },
+  "modeEoaHint": {
+    "message": "使用原私钥签名，不启用 Runtime。"
+  },
+  "modeExperimental": {
+    "message": "实验性"
+  },
+  "modeFinalHint": {
+    "message": "请先备份抗量子密钥。最终确认后，签名权限将永久变更。"
+  },
+  "modeFirst": {
+    "message": "先启用 Runtime，再升级原地址。每笔交易单独确认。"
+  },
+  "modeFirstAction": {
+    "message": "启用 Runtime 并继续"
+  },
+  "modeHelper": {
+    "message": "验证备份后部署迁移组件，此步不会变更签名权限。"
+  },
+  "modeImplementation": {
+    "message": "验证备份后为原地址部署签名合约，此步不会变更签名权限。"
+  },
+  "modePermanent": {
+    "message": "本网络已永久停用原 EOA 私钥。请前往账户设置，重新导出最新加密备份。"
+  },
+  "modePqHint": {
+    "message": "永久停用原私钥，改用抗量子密钥签名。"
+  },
+  "modeRecommended": {
+    "message": "推荐"
+  },
+  "modeResume": {
+    "message": "迁移尚未完成，请使用同一密钥和最新备份继续。"
+  },
+  "modeRevoke": {
+    "message": "撤销 Runtime 授权"
+  },
+  "modeRevokeHint": {
+    "message": "撤销授权后，此地址在当前网络上将停用 Runtime。"
+  },
+  "modeSubtitle": {
+    "message": "当前网络下，地址和资产保持不变。"
+  },
+  "modeUnlock": {
+    "message": "可使用已有密钥、新建密钥或导入 1Do 加密备份。"
+  },
+  "modeWrongKey": {
+    "message": "密钥与当前迁移不匹配，请选择原密钥。"
+  },
   "moreAccounts": {
     "message": "+ 另外 $1 个账户",
     "description": "$1 is the number of accounts"
@@ -3732,30 +3582,6 @@
   "popularNetworks": {
     "message": "热门网络"
   },
-  "pqSetupSteps": {
-    "message": "1. 创建账户密钥 · 2. 导出备份 · 3. 部署并绑定"
-  },
-  "pqSharing": {
-    "message": "已连接的 app.1do.io 和本机 3100 端口测试页可发现此地址。"
-  },
-  "pqSharingOff": {
-    "message": "已停止共享，抗量子签名权限不变。"
-  },
-  "pqDisconnect": {
-    "message": "停止向网站共享"
-  },
-  "pqCheckBackup": {
-    "message": "校验最新加密备份"
-  },
-  "pqChecking": {
-    "message": "正在校验备份并模拟部署…"
-  },
-  "pqDeployPending": {
-    "message": "等待交易确认。可稍后返回 Runtime 继续。"
-  },
-  "pqManage": {
-    "message": "抗量子账户"
-  },
   "postQuantumWalletAccountKey": {
     "message": "账户密钥"
   },
@@ -3786,17 +3612,8 @@
   "postQuantumWalletCreateError": {
     "message": "无法创建密钥，请检查密码后重试。"
   },
-  "postQuantumWalletCreateKey": {
-    "message": "创建抗量子密钥"
-  },
   "postQuantumWalletCreateSessionKey": {
     "message": "创建 Session Pay 密钥"
-  },
-  "postQuantumWalletCreated": {
-    "message": "抗量子密钥已保存在本地加密密钥库中。"
-  },
-  "postQuantumWalletDescription": {
-    "message": "创建由钱包密码保护的实验性 leanSPHINCS 密钥。此操作只会准备一个独立密钥，不会升级或更改当前账户。"
   },
   "postQuantumWalletExportBackup": {
     "message": "下载加密密钥备份"
@@ -3822,8 +3639,35 @@
   "postQuantumWalletSessionKeyCreated": {
     "message": "Session Pay 密钥已保存在本地加密密钥库中。"
   },
-  "postQuantumWalletTitle": {
-    "message": "抗量子钱包（Hegota 开发网）"
+  "pqCheckBackup": {
+    "message": "校验最新加密备份"
+  },
+  "pqDeployPending": {
+    "message": "等待交易确认。可稍后返回 Runtime 继续。"
+  },
+  "pqDisconnect": {
+    "message": "停止向网站共享"
+  },
+  "pqManage": {
+    "message": "抗量子账户"
+  },
+  "pqMigrateConsent": {
+    "message": "我已备份此抗量子密钥，并理解旧 EOA 私钥将永久失去权限。"
+  },
+  "pqMigrateError": {
+    "message": "升级尚未完成。请核对网络、普通 7702 委托、密钥及最新加密备份，并使用同一密钥重试。已安装的委托仍需完成永久关闭旧私钥步骤。"
+  },
+  "pqMigrateWarning": {
+    "message": "仅用于测试账户。原 EOA 私钥在 Hegotá 上将永久失效，已有会话立即终止，之后仅此抗量子密钥可签名。签名后即使中断，也请重新导出备份。"
+  },
+  "pqOldKeyDisabled": {
+    "message": "永久抗量子委托 · 旧 EOA 私钥已关闭"
+  },
+  "pqSharing": {
+    "message": "已连接的 app.1do.io 和本机 3100 端口测试页可发现此地址。"
+  },
+  "pqSharingOff": {
+    "message": "已停止共享，抗量子签名权限不变。"
   },
   "preferencesAndDisplay": {
     "message": "偏好与显示"
@@ -4191,6 +4035,150 @@
   },
   "runtime": {
     "message": "运行时"
+  },
+  "runtimeAccount": {
+    "message": "请切换到本页账户，检查网络连接后重试。"
+  },
+  "runtimeAdvanced": {
+    "message": "重新关联当前地址与管理会话密钥"
+  },
+  "runtimeBackupMismatch": {
+    "message": "请核对密码并选择含此密钥的最新加密备份。"
+  },
+  "runtimeChangeKey": {
+    "message": "重新选择密钥"
+  },
+  "runtimeChanged": {
+    "message": "账户或迁移步骤已变化，请重新确认。"
+  },
+  "runtimeChooseHint": {
+    "message": "选择抗量子账户使用的密钥。"
+  },
+  "runtimeContract": {
+    "message": "合约账户无法授权，请切换到普通 EOA。"
+  },
+  "runtimeCopy": {
+    "message": "复制收款地址"
+  },
+  "runtimeDeployAction": {
+    "message": "验证并确认部署"
+  },
+  "runtimeEnable": {
+    "message": "启用 1Do Runtime"
+  },
+  "runtimeExisting": {
+    "message": "使用此地址的密钥"
+  },
+  "runtimeFailed": {
+    "message": "无法打开确认页，请检查网络后重试。"
+  },
+  "runtimeFresh": {
+    "message": "请创建或选择未使用过的账户密钥。"
+  },
+  "runtimeFund": {
+    "message": "Gas 余额不足，请向此地址转入原生币后重试。"
+  },
+  "runtimeGenerate": {
+    "message": "生成密钥并保存备份"
+  },
+  "runtimeHegota": {
+    "message": "抗量子模式仅支持 Hegotá Devnet-0，请使用一次性测试账户。"
+  },
+  "runtimeHomeHint": {
+    "message": "Activate Runtime"
+  },
+  "runtimeImport": {
+    "message": "导入已有密钥"
+  },
+  "runtimeImportHint": {
+    "message": "使用 1Do 加密备份文件（.json）"
+  },
+  "runtimeImportWarning": {
+    "message": "请使用最新备份，导出密码须与当前钱包密码相同。恢复后请先轮换密钥，勿在多台设备上同时签名。"
+  },
+  "runtimeKeySettings": {
+    "message": "抗量子密钥管理"
+  },
+  "runtimeKind": {
+    "message": "账户类型"
+  },
+  "runtimeLocal": {
+    "message": "使用本机密钥"
+  },
+  "runtimeManage": {
+    "message": "管理各网络委托"
+  },
+  "runtimeMode": {
+    "message": "Runtime 设置"
+  },
+  "runtimeNetwork": {
+    "message": "当前网络未验证到可信 Runtime，请切换到支持的网络。"
+  },
+  "runtimeNew": {
+    "message": "创建新密钥"
+  },
+  "runtimeNewHint": {
+    "message": "在本机生成并加密保存"
+  },
+  "runtimeNoDelegations": {
+    "message": "暂无可管理的网络委托。"
+  },
+  "runtimeOnly": {
+    "message": "1Do Runtime"
+  },
+  "runtimeOnlyHint": {
+    "message": "一次授权，保留原签名密钥。"
+  },
+  "runtimeOrdinary": {
+    "message": "普通 EOA"
+  },
+  "runtimeOther": {
+    "message": "该地址已授权其他合约，请切换账户。"
+  },
+  "runtimePasswordRequired": {
+    "message": "请先输入钱包密码。"
+  },
+  "runtimePending": {
+    "message": "有待处理的授权，请先查看进度。"
+  },
+  "runtimePick": {
+    "message": "选择加密备份文件"
+  },
+  "runtimePqTitle": {
+    "message": "Post-quantum 1Do Runtime"
+  },
+  "runtimeResume": {
+    "message": "交易未完成或无法读取，请在重试前检查交易记录。"
+  },
+  "runtimeRetry": {
+    "message": "暂时无法验证网络或账户，请重试。"
+  },
+  "runtimeReview": {
+    "message": "查看交易"
+  },
+  "runtimeSettings": {
+    "message": "账户管理"
+  },
+  "runtimeShortWarning": {
+    "message": "仅限测试账户。钱包助记词无法恢复此密钥，请将备份与密码分开保存。"
+  },
+  "runtimeSize": {
+    "message": "请选择不超过 5 MB 的文件。"
+  },
+  "runtimeSwitch": {
+    "message": "切换网络"
+  },
+  "runtimeSwitchAccount": {
+    "message": "切换账户"
+  },
+  "runtimeUnlock": {
+    "message": "输入钱包密码，自动查找本机可用密钥。"
+  },
+  "runtimeUnsupported": {
+    "message": "当前账户不支持 7702 授权，点击切换账户"
+  },
+  "runtimeVerify": {
+    "message": "验证加密备份"
   },
   "safeTransferFrom": {
     "message": "安全转账来自"
@@ -5526,17 +5514,5 @@
   },
   "yourWalletIsReadyFromReminder": {
     "message": "请妥善保管您的私钥助记词！"
-  },
-  "pqMigrateWarning": {
-    "message": "仅用于测试账户。原 EOA 私钥在 Hegotá 上将永久失效，已有会话立即终止，之后仅此抗量子密钥可签名。签名后即使中断，也请重新导出备份。"
-  },
-  "pqMigrateConsent": {
-    "message": "我已备份此抗量子密钥，并理解旧 EOA 私钥将永久失去权限。"
-  },
-  "pqMigrateError": {
-    "message": "升级尚未完成。请核对网络、普通 7702 委托、密钥及最新加密备份，并使用同一密钥重试。已安装的委托仍需完成永久关闭旧私钥步骤。"
-  },
-  "pqOldKeyDisabled": {
-    "message": "永久抗量子委托 · 旧 EOA 私钥已关闭"
   }
 }
