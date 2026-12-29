@@ -1,4 +1,7 @@
 {
+  "runtimePqTitle": {
+    "message": "Post-quantum 1Do Runtime"
+  },
   "modeBackupDetails": {
     "message": "Backup and restore precautions"
   },
@@ -9,7 +12,7 @@
     "message": "Use your original key without Runtime."
   },
   "modePqHint": {
-    "message": "Hegotá only · Permanently replaces EOA signing."
+    "message": "Permanently replaces the original signing key."
   },
   "modeCurrent": {
     "message": "Current"
@@ -60,10 +63,10 @@
     "message": "1Do Runtime"
   },
   "runtimeOnlyHint": {
-    "message": "One authorization. No post-quantum key."
+    "message": "One authorization. Keep your signing key."
   },
   "runtimeMode": {
-    "message": "Account mode"
+    "message": "Runtime setup"
   },
   "runtimeReview": {
     "message": "Review transaction"
@@ -81,7 +84,7 @@
     "message": "Standard EOA"
   },
   "runtimeHomeHint": {
-    "message": "Keep your address and assets"
+    "message": "Activate Runtime"
   },
   "runtimeKeySettings": {
     "message": "Post-quantum key management"
@@ -3748,7 +3751,7 @@
     "message": "Checking backup and simulating deployment…"
   },
   "pqDeployPending": {
-    "message": "Waiting for transaction confirmation. You can return to Account mode later."
+    "message": "Waiting for confirmation. You can return to Runtime later."
   },
   "pqManage": {
     "message": "Post-quantum account"

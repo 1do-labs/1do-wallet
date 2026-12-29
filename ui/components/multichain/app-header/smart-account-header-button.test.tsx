@@ -196,10 +196,9 @@ describe('SmartAccountHeaderButton', () => {
       onStatusChange,
     });
 
-    expect(screen.getByText('Account mode')).toBeInTheDocument();
-    expect(
-      screen.getByText('Keep your address and assets'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('smart-account-header-button')).toHaveTextContent(
+      /^Activate Runtime$/u,
+    );
     expect(screen.getByTestId('smart-account-header-button')).toHaveClass(
       'smart-account-header-button--runtime',
     );

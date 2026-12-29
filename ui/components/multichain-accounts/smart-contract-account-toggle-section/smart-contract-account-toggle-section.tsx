@@ -59,7 +59,7 @@ export const SmartContractAccountToggleSection = ({
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [pendingUpgrade, setPendingUpgrade] = useState(false);
-  const [choice, choose] = useState<'eoa' | 'runtime' | 'pq'>(
+  const [choice, choose] = useState<'runtime' | 'pq'>(
     initialPq ? 'pq' : 'runtime',
   );
   const targetChainId = useSelector(getCurrentChainId);
@@ -72,22 +72,18 @@ export const SmartContractAccountToggleSection = ({
   const clientId = useSelector(getSelectedNetworkClientId);
   const state = quote?.state;
   const locked = state === 'permanent' || state === 'provisional';
-  const target = locked ? 'pq' : choice;
-  const current =
-    state &&
-    (
-      {
-        active: 'runtime',
-        permanent: 'pq',
-        ready: 'eoa',
-        fund: 'eoa',
-      } as Record<string, string>
-    )[state];
+  const supportsPq = Number(targetChainId) === HEGOTA_CHAIN_ID;
+  const target = supportsPq && (locked || choice === 'pq') ? 'pq' : 'runtime';
+  const [revoke, setRevoke] = useState(false);
+  const revoking = revoke && state === 'active' && target === 'runtime';
   function badge(id: string) {
     let text;
-    if (id === current) {
+    if (
+      (id === 'runtime' && state === 'active') ||
+      (id === 'pq' && state === 'permanent')
+    ) {
       text = t('modeCurrent');
-    } else if (id === 'runtime' && !locked) {
+    } else if (id === 'runtime' && !locked && supportsPq) {
       text = t('modeRecommended');
     } else if (id === 'pq') {
       text = t('modeExperimental');
@@ -134,9 +130,9 @@ export const SmartContractAccountToggleSection = ({
     hasPendingRequests || Boolean(pendingUpgradeTransaction || unapproved);
   const switchAccount =
     state === 'account' || state === 'contract' || state === 'other';
-  const wrongChain =
-    target === 'pq' && Number(targetChainId) !== HEGOTA_CHAIN_ID;
-  const unchanged = current === target;
+  const unchanged =
+    !revoking &&
+    ((target === 'runtime' && state === 'active') || state === 'permanent');
   const funding = !unchanged && (state === 'fund' || quote?.insufficient);
   const reason = state && runtimeQuoteMessage[state];
   function notice() {
@@ -148,9 +144,6 @@ export const SmartContractAccountToggleSection = ({
     }
     if (switchAccount && reason) {
       return t(reason);
-    }
-    if (wrongChain) {
-      return t('runtimeHegota');
     }
     if (funding) {
       return t('runtimeFund');
@@ -167,7 +160,7 @@ export const SmartContractAccountToggleSection = ({
     if (target === 'pq') {
       return t(state === 'ready' ? 'modeFirst' : 'modeFinalHint');
     }
-    if (target === 'eoa' && state === 'active') {
+    if (revoking) {
       return t('modeRevokeHint');
     }
     return null;
@@ -182,16 +175,16 @@ export const SmartContractAccountToggleSection = ({
     if (switchAccount) {
       return t('runtimeSwitchAccount');
     }
-    if (wrongChain || state === 'network') {
+    if (state === 'network') {
       return t('runtimeSwitch');
     }
     if (funding || state === 'retry') {
       return t('tryAgain');
     }
     if (unchanged) {
-      return t(current === 'eoa' ? 'done' : 'runtimeSettings');
+      return t('runtimeSettings');
     }
-    if (target === 'eoa') {
+    if (revoking) {
       return t('modeRevoke');
     }
     if (target === 'pq') {
@@ -223,16 +216,12 @@ export const SmartContractAccountToggleSection = ({
       navigate(ACCOUNT_LIST_PAGE_ROUTE);
       return;
     }
-    if (wrongChain || state === 'network') {
+    if (state === 'network') {
       dispatch(toggleNetworkMenu());
       return;
     }
     if (unchanged) {
-      if (current === 'eoa') {
-        navigate(DEFAULT_ROUTE);
-      } else {
-        onManage?.();
-      }
+      onManage?.();
       return;
     }
     if (!delegate || funding || !state || state === 'retry') {
@@ -246,9 +235,9 @@ export const SmartContractAccountToggleSection = ({
         recheck();
         return;
       }
-      if (state === 'ready' && target !== 'eoa') {
+      if (state === 'ready') {
         await upgradeAccount(address as Hex, delegate);
-      } else if (state === 'active' && target === 'eoa') {
+      } else if (revoking) {
         await downgradeAccount(address as Hex);
       } else if (
         (state === 'active' || state === 'provisional') &&
@@ -266,13 +255,17 @@ export const SmartContractAccountToggleSection = ({
     }
   }
   const modes = [
-    { id: 'eoa', title: t('runtimeOrdinary'), hint: t('modeEoaHint') },
     { id: 'runtime', title: t('runtimeOnly'), hint: t('runtimeOnlyHint') },
-    { id: 'pq', title: t('pqManage'), hint: t('modePqHint') },
+    { id: 'pq', title: t('runtimePqTitle'), hint: t('modePqHint') },
   ] as const;
   return (
     <>
-      <SetupHeading title={t('runtimeMode')} description={t('modeSubtitle')} />
+      <SetupHeading
+        title={t(
+          state === 'active' || locked ? 'runtimeMode' : 'runtimeHomeHint',
+        )}
+        description={t('modeSubtitle')}
+      />
       <div className="runtime-setup__card">
         <div className="runtime-setup__row">
           <span>
@@ -285,39 +278,60 @@ export const SmartContractAccountToggleSection = ({
             {network?.name ?? targetChainId}
           </span>
         </div>
-        <div role="radiogroup" aria-label={t('runtimeMode')}>
-          {modes.map(({ id, title, hint }) => (
-            <label key={id} className="runtime-setup__row">
-              <span>
-                <strong>{title}</strong>
-                {badge(id)}
-                <small>{hint}</small>
-              </span>
-              <input
-                type="radio"
-                name="runtimeMode"
-                value={id}
-                checked={target === id}
-                disabled={pendingUpgrade || waiting || locked}
-                onChange={() => {
-                  choose(id);
-                  setFailed(false);
-                }}
-              />
-            </label>
-          ))}
-        </div>
+        {supportsPq ? (
+          <div role="radiogroup" aria-label={t('runtimeMode')}>
+            {modes.map(({ id, title, hint }) => (
+              <label key={id} className="runtime-setup__row">
+                <span>
+                  <strong>{title}</strong>
+                  {badge(id)}
+                  <small>{hint}</small>
+                </span>
+                <input
+                  type="radio"
+                  name="runtimeMode"
+                  value={id}
+                  checked={target === id}
+                  disabled={pendingUpgrade || waiting || locked}
+                  onChange={() => {
+                    setRevoke(false);
+                    choose(id);
+                    setFailed(false);
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        ) : (
+          <div className="runtime-setup__row">
+            <span>
+              <strong>{t('runtimeOnly')}</strong>
+              {badge('runtime')}
+              <small>{t('runtimeOnlyHint')}</small>
+            </span>
+          </div>
+        )}
       </div>
       <div role="status" className="runtime-setup__notice">
         {notice()}
       </div>
-      {funding && !wrongChain && (
+      {funding && (
         <button
           type="button"
           className="runtime-setup__link"
           onClick={() => navigator.clipboard.writeText(address)}
         >
           {t('runtimeCopy')}
+        </button>
+      )}
+      {state === 'active' && target === 'runtime' && !waiting && (
+        <button
+          className="runtime-setup__link"
+          type="button"
+          disabled={pendingUpgrade}
+          onClick={() => setRevoke(!revoking)}
+        >
+          {t(revoking ? 'cancel' : 'modeRevoke')}
         </button>
       )}
       <div className="runtime-setup__bottom">

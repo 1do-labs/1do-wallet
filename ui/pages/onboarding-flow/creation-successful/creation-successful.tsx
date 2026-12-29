@@ -26,6 +26,8 @@ import {
   IconName,
   IconSize,
 } from '@metamask/design-system-react';
+import { getCurrentChainId } from '../../../../shared/lib/selectors/networks';
+import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 import {
   ONBOARDING_PRIVACY_SETTINGS_ROUTE,
@@ -77,7 +79,9 @@ export default function CreationSuccessful() {
   const externalServicesOnboardingToggleState = useSelector(
     getExternalServicesOnboardingToggleState,
   );
-  const [mode, setMode] = useState<'eoa' | 'basic' | 'direct'>('eoa');
+  const supportsPq = Number(useSelector(getCurrentChainId)) === HEGOTA_CHAIN_ID;
+  const [selectedMode, setMode] = useState<'eoa' | 'basic' | 'direct'>('eoa');
+  const mode = !supportsPq && selectedMode === 'direct' ? 'eoa' : selectedMode;
   const payer = useSelector(getSelectedInternalAccount)?.address;
   const firstTimeFlowType = useSelector(getFirstTimeFlowType);
   const isSidePanelEnabled = useSidePanelEnabled();
@@ -424,23 +428,25 @@ export default function CreationSuccessful() {
             [
               ['eoa', t('runtimeOrdinary'), t('modeEoaHint')],
               ['basic', t('runtimeOnly'), t('runtimeOnlyHint')],
-              ['direct', t('pqManage'), t('modePqHint')],
+              ['direct', t('runtimePqTitle'), t('modePqHint')],
             ] as const
-          ).map(([id, title, hint]) => (
-            <label className="runtime-setup__row" key={id}>
-              <span>
-                <strong>{title}</strong>
-                <small>{hint}</small>
-              </span>
-              <input
-                type="radio"
-                name="accountType"
-                value={id}
-                checked={mode === id}
-                onChange={() => setMode(id)}
-              />
-            </label>
-          ))}
+          )
+            .filter(([id]) => id !== 'direct' || supportsPq)
+            .map(([id, title, hint]) => (
+              <label className="runtime-setup__row" key={id}>
+                <span>
+                  <strong>{title}</strong>
+                  <small>{hint}</small>
+                </span>
+                <input
+                  type="radio"
+                  name="accountType"
+                  value={id}
+                  checked={mode === id}
+                  onChange={() => setMode(id)}
+                />
+              </label>
+            ))}
         </div>
       )}
       {renderDoneButton()}

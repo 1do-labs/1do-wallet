@@ -254,7 +254,7 @@ exports[`SmartContractAccountToggleSection Network Integration displays toggle f
 </div>
 `;
 
-exports[`SmartContractAccountToggleSection offers three modes and starts with ordinary authorization for an EOA 1`] = `
+exports[`SmartContractAccountToggleSection offers two Runtime options on Hegota and starts with ordinary authorization for an EOA 1`] = `
 <div>
   <div
     class="runtime-setup__heading"
@@ -282,7 +282,7 @@ exports[`SmartContractAccountToggleSection offers three modes and starts with or
       </svg>
     </div>
     <h2>
-      Account mode
+      Activate Runtime
     </h2>
     <p>
       Same address and assets on this network.
@@ -313,31 +313,9 @@ exports[`SmartContractAccountToggleSection offers three modes and starts with or
       </span>
     </div>
     <div
-      aria-label="Account mode"
+      aria-label="Runtime setup"
       role="radiogroup"
     >
-      <label
-        class="runtime-setup__row"
-      >
-        <span>
-          <strong>
-            Standard EOA
-          </strong>
-          <span
-            class="runtime-setup__badge"
-          >
-            Current
-          </span>
-          <small>
-            Use your original key without Runtime.
-          </small>
-        </span>
-        <input
-          name="runtimeMode"
-          type="radio"
-          value="eoa"
-        />
-      </label>
       <label
         class="runtime-setup__row"
       >
@@ -351,7 +329,7 @@ exports[`SmartContractAccountToggleSection offers three modes and starts with or
             Recommended
           </span>
           <small>
-            One authorization. No post-quantum key.
+            One authorization. Keep your signing key.
           </small>
         </span>
         <input
@@ -366,7 +344,7 @@ exports[`SmartContractAccountToggleSection offers three modes and starts with or
       >
         <span>
           <strong>
-            Post-quantum account
+            Post-quantum 1Do Runtime
           </strong>
           <span
             class="runtime-setup__badge"
@@ -374,7 +352,7 @@ exports[`SmartContractAccountToggleSection offers three modes and starts with or
             Experimental
           </span>
           <small>
-            Hegotá only · Permanently replaces EOA signing.
+            Permanently replaces the original signing key.
           </small>
         </span>
         <input

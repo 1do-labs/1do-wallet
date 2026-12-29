@@ -258,6 +258,7 @@ export function RuntimePage({
     }
     return (
       <SmartContractAccountToggleSection
+        key={clientId}
         address={address}
         name={name}
         initialPq={direct || params.get('setup') === 'migrate'}

@@ -180,7 +180,7 @@ export const SmartAccountHeaderButton = ({
     }
 
     const isPending = Boolean(pendingUpgradeTransaction);
-    let visibleLabel = placement === 'runtime' ? t('runtimeMode') : 'Smart';
+    let visibleLabel = placement === 'runtime' ? t('runtimeHomeHint') : 'Smart';
     if (isPending) {
       visibleLabel = t('pending');
     } else if (isChecking) {
@@ -216,12 +216,6 @@ export const SmartAccountHeaderButton = ({
           <span className="smart-account-header-button__runtime-content">
             <Text variant={TextVariant.BodyMd} color={TextColor.TextDefault}>
               {visibleLabel}
-            </Text>
-            <Text
-              variant={TextVariant.BodySm}
-              color={TextColor.TextAlternative}
-            >
-              {t('runtimeHomeHint')}
             </Text>
           </span>
           <Icon

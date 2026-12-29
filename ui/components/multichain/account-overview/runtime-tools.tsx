@@ -130,7 +130,7 @@ export const RuntimeTools = () => {
             )
           }
         >
-          {t('runtimeMode')} · {selected ? t('pqManage') : t('runtimeOnly')}
+          {t(selected ? 'runtimePqTitle' : 'runtimeOnly')}
           {selected && (
             <span className="block break-all">
               {selected.address.slice(0, 8)}…{selected.address.slice(-6)} ·{' '}

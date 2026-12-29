@@ -17,10 +17,11 @@ import {
   SmartContractAccountToggleSection,
 } from './smart-contract-account-toggle-section';
 
+let mockChain = '0x2a0f1895';
 let mockQuote = { state: 'ready' };
 jest.mock('../../../../shared/lib/selectors/networks', () => ({
   ...jest.requireActual('../../../../shared/lib/selectors/networks'),
-  getCurrentChainId: () => '0x2a0f1895',
+  getCurrentChainId: () => mockChain,
 }));
 jest.mock('../../../store/actions', () => ({
   ...jest.requireActual('../../../store/actions'),
@@ -123,6 +124,7 @@ const render = (management = true) => {
 
 describe('SmartContractAccountToggleSection', () => {
   beforeEach(() => {
+    mockChain = '0x2a0f1895';
     jest.clearAllMocks();
     mockQuote = { state: 'ready' };
 
@@ -235,7 +237,7 @@ describe('SmartContractAccountToggleSection', () => {
   });
   it('switches back to Runtime only and skips key setup', async () => {
     render(false);
-    const [, basic, pq] = screen.getAllByRole('radio');
+    const [basic, pq] = screen.getAllByRole('radio');
     expect(basic).toBeChecked();
     fireEvent.click(pq);
     fireEvent.click(basic);
@@ -245,25 +247,36 @@ describe('SmartContractAccountToggleSection', () => {
     await waitFor(() => expect(mockUpgradeAccount).toHaveBeenCalledTimes(1));
     expect(openSetup).not.toHaveBeenCalled();
   });
-  it('offers three modes and starts with ordinary authorization for an EOA', async () => {
+  it('only offers ordinary Runtime on other networks', async () => {
+    mockChain = '0xaa36a7';
+    render(false);
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(messages.runtimePqTitle.message),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
+    await waitFor(() => expect(mockUpgradeAccount).toHaveBeenCalledTimes(1));
+  });
+  it('offers two Runtime options on Hegota and starts with ordinary authorization for an EOA', async () => {
     const { container } = render(false);
     const options = screen.getAllByRole('radio');
-    expect(options).toHaveLength(3);
-    expect(options[1]).toBeChecked();
+    expect(options).toHaveLength(2);
+    expect(options[0]).toBeChecked();
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(
       screen.queryByText(messages.runtimeManage.message),
     ).not.toBeInTheDocument();
-    fireEvent.click(options[2]);
+    fireEvent.click(options[1]);
     expect(container).toMatchSnapshot();
     fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
     await waitFor(() => expect(mockUpgradeAccount).toHaveBeenCalledTimes(1));
     expect(openSetup).not.toHaveBeenCalled();
   });
-  it('revokes the current Runtime only after explicitly selecting EOA', async () => {
+  it('revokes the current Runtime only after explicitly requesting revocation', async () => {
     mockQuote = { state: 'active' };
     render(false);
-    fireEvent.click(screen.getAllByRole('radio')[0]);
+    fireEvent.click(screen.getByText(messages.modeRevoke.message));
+    expect(mockDowngradeAccount).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
     await waitFor(() =>
       expect(mockDowngradeAccount).toHaveBeenCalledWith(mockAddress),
@@ -273,7 +286,7 @@ describe('SmartContractAccountToggleSection', () => {
   it('offers key preparation directly for an active Runtime', async () => {
     mockQuote = { state: 'active' };
     render(false);
-    fireEvent.click(screen.getAllByRole('radio')[2]);
+    fireEvent.click(screen.getAllByRole('radio')[1]);
     fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
     await waitFor(() => expect(openSetup).toHaveBeenCalledTimes(1));
     expect(mockUpgradeAccount).not.toHaveBeenCalled();
@@ -282,7 +295,7 @@ describe('SmartContractAccountToggleSection', () => {
     mockQuote = { state: 'provisional' };
     render(false);
     const options = screen.getAllByRole('radio');
-    expect(options[2]).toBeChecked();
+    expect(options[1]).toBeChecked();
     expect(options[0]).toBeDisabled();
     expect(screen.getByText(messages.modeResume.message)).toBeVisible();
     fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
@@ -293,7 +306,7 @@ describe('SmartContractAccountToggleSection', () => {
     mockQuote = { state: 'permanent' };
     render(false);
     const options = screen.getAllByRole('radio');
-    expect(options[2]).toBeChecked();
+    expect(options[1]).toBeChecked();
     expect(options[0]).toBeDisabled();
     expect(options[1]).toBeDisabled();
     expect(screen.getByText(messages.modePermanent.message)).toBeVisible();

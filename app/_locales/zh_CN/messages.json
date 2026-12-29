@@ -1,4 +1,7 @@
 {
+  "runtimePqTitle": {
+    "message": "Post-quantum 1Do Runtime"
+  },
   "modeBackupDetails": {
     "message": "备份与恢复须知"
   },
@@ -9,7 +12,7 @@
     "message": "使用原私钥签名，不启用 Runtime。"
   },
   "modePqHint": {
-    "message": "仅限 Hegotá 测试网，永久停用原私钥。"
+    "message": "永久停用原私钥，改用抗量子密钥签名。"
   },
   "modeCurrent": {
     "message": "当前"
@@ -60,10 +63,10 @@
     "message": "1Do Runtime"
   },
   "runtimeOnlyHint": {
-    "message": "仅需一次授权，无需抗量子密钥。"
+    "message": "一次授权，保留原签名密钥。"
   },
   "runtimeMode": {
-    "message": "账户模式"
+    "message": "Runtime 设置"
   },
   "runtimeReview": {
     "message": "查看交易"
@@ -81,7 +84,7 @@
     "message": "普通 EOA"
   },
   "runtimeHomeHint": {
-    "message": "保留原地址和资产"
+    "message": "Activate Runtime"
   },
   "runtimeKeySettings": {
     "message": "抗量子密钥管理"
@@ -3748,7 +3751,7 @@
     "message": "正在校验备份并模拟部署…"
   },
   "pqDeployPending": {
-    "message": "等待交易确认。也可稍后返回账户模式继续。"
+    "message": "等待交易确认。可稍后返回 Runtime 继续。"
   },
   "pqManage": {
     "message": "抗量子账户"

@@ -18,6 +18,11 @@ import { setBackgroundConnection } from '../../../store/background-connection';
 import { ONEDO_WEBSITE_LINK } from '../../../../shared/lib/ui-utils';
 import CreationSuccessful from './creation-successful';
 
+let mockChain = '0x1';
+jest.mock('../../../../shared/lib/selectors/networks', () => ({
+  ...jest.requireActual('../../../../shared/lib/selectors/networks'),
+  getCurrentChainId: () => mockChain,
+}));
 const mockUseNavigate = jest.fn();
 let mockUseLocationSearch = '';
 
@@ -106,6 +111,7 @@ describe('Wallet Ready Page', () => {
   };
 
   beforeEach(() => {
+    mockChain = '0x1';
     jest.clearAllMocks();
     mockUseNavigate.mockClear();
     setBackgroundConnection(backgroundConnectionMock as never);
@@ -117,6 +123,7 @@ describe('Wallet Ready Page', () => {
       <CreationSuccessful />,
       store,
     );
+    expect(document.querySelector('input[value=direct]')).toBeNull();
     fireEvent.click(getByRole('radio', { name: /1Do Runtime/u }));
     fireEvent.click(getByTestId('onboarding-complete-done'));
     await waitFor(() =>
@@ -128,12 +135,13 @@ describe('Wallet Ready Page', () => {
     );
   });
   it('preselects post-quantum mode for a new wallet', async () => {
+    mockChain = '0x2a0f1895';
     const store = configureMockStore([thunk])(mockState);
     const { getByRole, getByTestId } = renderWithProvider(
       <CreationSuccessful />,
       store,
     );
-    fireEvent.click(getByRole('radio', { name: /Hegot/u }));
+    fireEvent.click(getByRole('radio', { name: /Post-quantum/u }));
     fireEvent.click(getByTestId('onboarding-complete-done'));
     await waitFor(() =>
       expect(mockUseNavigate).toHaveBeenCalledWith(
