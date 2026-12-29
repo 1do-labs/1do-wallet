@@ -129,6 +129,18 @@ export async function migrationState(
   };
 }
 
+export function migrationStep(
+  state: Awaited<ReturnType<typeof migrationState>>,
+) {
+  if (state.complete) {
+    return 'complete';
+  }
+  if (state.helperMissing) {
+    return 'finalizer';
+  }
+  return state.implementationMissing ? 'implementation' : 'authorize';
+}
+
 async function selectMigrated(context: Context, publicKey: Hex) {
   const policy = await verifyWalletAccount(context.provider, context.from);
   if (
@@ -168,12 +180,14 @@ async function watchMigration(context: Context, id: string, publicKey: Hex) {
  * @param password
  * @param keyId
  * @param backup
+ * @param expectedStep - The operation reviewed by the user.
  */
 export async function migrate(
   context: Context,
   password: string,
   keyId: string,
   backup: string,
+  expectedStep: ReturnType<typeof migrationStep>,
 ) {
   const { from, provider } = context;
   const key = (await listPostQuantumKeys(password)).find(
@@ -188,7 +202,11 @@ export async function migrate(
   }
   const publicKey = key.publicKey as Hex;
   const state = await migrationState(provider, from, publicKey);
-  if (state.complete) {
+  const step = migrationStep(state);
+  if (!context.active() || step !== expectedStep) {
+    throw new Error('post_quantum_context_changed');
+  }
+  if (step === 'complete') {
     await bindPostQuantumAccountKey(password, keyId, from, publicKey);
     await selectMigrated(context, publicKey);
     return { account: from, step: 'complete' };
@@ -197,20 +215,16 @@ export async function migrate(
     throw new Error('post_quantum_backup_mismatch');
   }
   let transaction: { to: Address; data: Hex; value: Hex };
-  let step: 'finalizer' | 'implementation' | 'authorize';
   let override: Record<string, { code: Hex }> | undefined;
-  if (state.helperMissing) {
-    step = 'finalizer';
+  if (step === 'finalizer') {
     transaction = {
       to: state.plan.to,
       data: migrationTemplate.helperDeployment as Hex,
       value: '0x0',
     };
-  } else if (state.implementationMissing) {
-    step = 'implementation';
+  } else if (step === 'implementation') {
     transaction = state.plan;
   } else {
-    step = 'authorize';
     if (!key.boundAddress) {
       await commitAccountBinding(
         await stageAccountBinding(password, keyId, from, backup),
@@ -281,13 +295,25 @@ export async function migrate(
   // Include the 7702 intrinsic authorization and signature calldata costs.
   const gas =
     (BigInt(estimated) * 12n) / 10n + (step === 'authorize' ? 50000n : 0n);
+  const balance = await provider.request({
+    method: 'eth_getBalance',
+    params: [from, 'latest'],
+  });
+  const maxFeePerGas = '0x1dcd6500';
+  if (
+    typeof balance !== 'string' ||
+    !/^0x[0-9a-f]+$/iu.test(balance) ||
+    BigInt(balance) < gas * BigInt(maxFeePerGas)
+  ) {
+    throw new Error('post_quantum_insufficient_gas');
+  }
   if (!context.active() || gas <= 0n || gas > 25000000n) {
     throw new Error('post_quantum_context_changed');
   }
   const { id } = await context.submit({
     ...request,
     gas: hex(gas),
-    maxFeePerGas: '0x1dcd6500',
+    maxFeePerGas,
     maxPriorityFeePerGas: '0x2faf080',
     ...(step === 'authorize' && !state.installed
       ? {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import {
   Icon,
   IconColor,
@@ -12,20 +12,16 @@ import { Hex } from '@metamask/utils';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { KeyringTypes } from '@metamask/keyring-controller';
-import { useEIP7702Account } from '../../../pages/confirmations/hooks/useEIP7702Account';
 import { getSelectedInternalAccount } from '../../../selectors';
 import { getCurrentChainId } from '../../../../shared/lib/selectors/networks';
 import { KEYRING_TYPES_SUPPORTING_7702 } from '../../../../shared/constants/keyring';
 import {
+  ACCOUNT_LIST_PAGE_ROUTE,
   CONFIRM_TRANSACTION_ROUTE,
   MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE,
 } from '../../../helpers/constants/routes';
-import {
-  ONE_DO_7702_DELEGATE,
-  useOneDoSmartAccountStatus,
-} from '../../../hooks/accounts/useOneDoSmartAccountStatus';
+import { useOneDoSmartAccountStatus } from '../../../hooks/accounts/useOneDoSmartAccountStatus';
 import { isOneDo7702SupportedChain } from '../../../../shared/lib/eip7702-utils';
-import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 
 /* eslint-disable @metamask/design-tokens/color-no-hex */
@@ -135,97 +131,33 @@ export const SmartAccountHeaderButton = ({
   );
   const isSupportedNetwork = isOneDo7702SupportedChain(currentChainId);
 
-  const { upgradeAccount } = useEIP7702Account({
-    chainId: currentChainId,
-  });
-  const [pending, setPending] = useState(false);
-  const {
-    isActive,
-    isChecking,
-    hasError,
-    pendingUpgradeTransaction,
-    refresh: refreshSmartAccountStatus,
-    setActive: setSmartAccountActive,
-  } = useOneDoSmartAccountStatus({
-    address: address as Hex | undefined,
-    chainId: currentChainId,
-    enabled: isSupportedKeyring && isSupportedNetwork,
-  });
-
-  useEffect(() => {
-    if (pendingUpgradeTransaction) {
-      setPending(false);
-    }
-  }, [pendingUpgradeTransaction]);
+  const { isActive, isChecking, hasError, pendingUpgradeTransaction } =
+    useOneDoSmartAccountStatus({
+      address: address as Hex | undefined,
+      chainId: currentChainId,
+      enabled: isSupportedKeyring && isSupportedNetwork,
+    });
 
   useEffect(() => {
     onStatusChange?.({ isActive, isChecking });
   }, [isActive, isChecking, onStatusChange]);
 
-  const onClick = useCallback(async () => {
-    // Hegota direct accounts manage their PQ keys on this settings page.
-    // Opening it must not request an EOA delegation upgrade.
-    if (
-      address &&
-      isSupportedKeyring &&
-      Number(currentChainId) === HEGOTA_CHAIN_ID
-    ) {
-      navigate(
-        `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(address)}`,
-      );
+  const onClick = useCallback(() => {
+    if (!isSupportedKeyring) {
+      navigate(ACCOUNT_LIST_PAGE_ROUTE);
       return;
     }
     if (
-      !address ||
-      !isSupportedKeyring ||
-      !isSupportedNetwork ||
-      pending ||
-      isChecking
+      pendingUpgradeTransaction?.id &&
+      pendingUpgradeTransaction.status === 'unapproved'
     ) {
-      return;
-    }
-
-    if (pendingUpgradeTransaction?.id) {
       navigate(`${CONFIRM_TRANSACTION_ROUTE}/${pendingUpgradeTransaction.id}`);
-      return;
-    }
-
-    if (isActive) {
+    } else if (address) {
       navigate(
         `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(address)}`,
       );
-      return;
     }
-
-    setPending(true);
-    try {
-      if (await refreshSmartAccountStatus()) {
-        setSmartAccountActive(true);
-        navigate(
-          `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(
-            address,
-          )}`,
-        );
-        return;
-      }
-      await upgradeAccount(address as Hex, ONE_DO_7702_DELEGATE);
-    } finally {
-      setPending(false);
-    }
-  }, [
-    address,
-    currentChainId,
-    isSupportedKeyring,
-    isSupportedNetwork,
-    pending,
-    isChecking,
-    pendingUpgradeTransaction?.id,
-    isActive,
-    navigate,
-    upgradeAccount,
-    refreshSmartAccountStatus,
-    setSmartAccountActive,
-  ]);
+  }, [address, navigate, pendingUpgradeTransaction, isSupportedKeyring]);
 
   const content = useMemo(() => {
     if (isActive && address) {
@@ -247,8 +179,8 @@ export const SmartAccountHeaderButton = ({
       );
     }
 
-    const isPending = pending || Boolean(pendingUpgradeTransaction);
-    let visibleLabel = placement === 'runtime' ? t('setUp') : 'Smart';
+    const isPending = Boolean(pendingUpgradeTransaction);
+    let visibleLabel = placement === 'runtime' ? t('runtimeMode') : 'Smart';
     if (isPending) {
       visibleLabel = t('pending');
     } else if (isChecking) {
@@ -256,7 +188,8 @@ export const SmartAccountHeaderButton = ({
     } else if (hasError) {
       visibleLabel = t('tryAgain');
     }
-    const accessibleLabel = hasError ? visibleLabel : t('smartAccount');
+    const accessibleLabel =
+      placement === 'runtime' || hasError ? visibleLabel : t('smartAccount');
 
     if (placement === 'runtime') {
       return (
@@ -268,7 +201,6 @@ export const SmartAccountHeaderButton = ({
           aria-label={accessibleLabel}
           aria-busy={isPending || isChecking}
           title={accessibleLabel}
-          disabled={pending || isChecking}
         >
           <span className="smart-account-header-button__runtime-icon">
             {isPending || isChecking ? (
@@ -289,7 +221,7 @@ export const SmartAccountHeaderButton = ({
               variant={TextVariant.BodySm}
               color={TextColor.TextAlternative}
             >
-              {t('smartAccount')}
+              {t('runtimeHomeHint')}
             </Text>
           </span>
           <Icon
@@ -311,7 +243,6 @@ export const SmartAccountHeaderButton = ({
         aria-label={accessibleLabel}
         aria-busy={isPending || isChecking}
         title={accessibleLabel}
-        disabled={pending || isChecking}
       >
         {isPending || isChecking ? (
           <Icon
@@ -331,12 +262,26 @@ export const SmartAccountHeaderButton = ({
     isActive,
     isChecking,
     onClick,
-    pending,
     pendingUpgradeTransaction,
     placement,
     t,
   ]);
 
+  if (
+    address?.startsWith('0x') &&
+    placement === 'runtime' &&
+    !isSupportedKeyring
+  ) {
+    return (
+      <button
+        type="button"
+        className="smart-account-header-button smart-account-header-button--runtime"
+        onClick={onClick}
+      >
+        {t('runtimeUnsupported')}
+      </button>
+    );
+  }
   if (!address || !isSupportedKeyring || !isSupportedNetwork) {
     return null;
   }

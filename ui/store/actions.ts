@@ -5560,28 +5560,36 @@ export async function importPostQuantumVault(
   ]);
 }
 
-export function enrollPostQuantumAccount(
-  password: string,
-  keyId: string,
-  from: string,
-  backup: string,
-) {
-  return submitRequestToBackground<{ id?: string; account: Hex }>(
-    'enrollPostQuantumAccount',
-    [password, keyId, from, backup],
-  );
-}
-
 export function migratePostQuantumAccount(
   password: string,
   keyId: string,
   from: string,
   backup: string,
+  step: 'authorize' | 'implementation' | 'finalizer',
 ) {
   return submitRequestToBackground<{ id?: string; account: Hex; step: string }>(
     'migratePostQuantumAccount',
-    [password, keyId, from, backup],
+    [password, keyId, from, backup, step],
   );
+}
+
+export function getRuntimeQuote(from: string, chainId: string, key?: string) {
+  return submitRequestToBackground<{
+    state:
+      | 'network'
+      | 'retry'
+      | 'account'
+      | 'contract'
+      | 'other'
+      | 'active'
+      | 'permanent'
+      | 'provisional'
+      | 'key'
+      | 'fund'
+      | 'ready';
+    insufficient?: boolean;
+    step?: 'authorize' | 'implementation' | 'finalizer';
+  }>('runtimeQuote', [from, chainId, key]);
 }
 
 export function postQuantumSummary(from: string) {
@@ -5589,6 +5597,7 @@ export function postQuantumSummary(from: string) {
     address: Hex;
     balance: string;
     ecdsaDisabled: boolean;
+    sharing: boolean;
   } | null>('postQuantumSummary', [from]);
 }
 
@@ -5599,13 +5608,11 @@ export function clearPostQuantumSelection(from: string) {
 export async function bindPostQuantumAccountKey(
   password: string,
   keyId: string,
-  address: Hex,
   from: string,
 ): Promise<PostQuantumKeyMetadata> {
   return await submitRequestToBackground('bindPostQuantumAccountKey', [
     password,
     keyId,
-    address,
     from,
   ]);
 }

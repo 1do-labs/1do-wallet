@@ -12,9 +12,26 @@ import {
 import { useEIP7702Account } from '../../../pages/confirmations/hooks/useEIP7702Account';
 import { useBatchAuthorizationRequests } from '../../../pages/confirmations/hooks/useBatchAuthorizationRequests';
 import { useOneDoSmartAccountStatus } from '../../../hooks/accounts/useOneDoSmartAccountStatus';
-import ZENDESK_URLS from '../../../helpers/constants/zendesk-url';
-import { SmartContractAccountToggleSection } from './smart-contract-account-toggle-section';
+import {
+  NetworkDelegations,
+  SmartContractAccountToggleSection,
+} from './smart-contract-account-toggle-section';
 
+let mockQuote = { state: 'ready' };
+jest.mock('../../../../shared/lib/selectors/networks', () => ({
+  ...jest.requireActual('../../../../shared/lib/selectors/networks'),
+  getCurrentChainId: () => '0x2a0f1895',
+}));
+jest.mock('../../../store/actions', () => ({
+  ...jest.requireActual('../../../store/actions'),
+  getRuntimeQuote: jest.fn(async () => mockQuote),
+}));
+jest.mock('../../../hooks/accounts/useRuntimeQuote', () => ({
+  useRuntimeQuote: () => ({
+    quote: mockQuote,
+    recheck: jest.fn(),
+  }),
+}));
 // Mock the hooks
 jest.mock('../../../pages/confirmations/hooks/useEIP7702Networks');
 jest.mock('../../../pages/confirmations/hooks/useEIP7702Account');
@@ -86,13 +103,20 @@ const mockNetworksData: EIP7702NetworkConfiguration[] = [
   },
 ];
 
-const render = (stateOverride = {}) => {
+const openSetup = jest.fn();
+const render = (management = true) => {
   const store = configureStore({
     ...mockState,
-    ...stateOverride,
   });
   return renderWithProvider(
-    <SmartContractAccountToggleSection address={mockAddress} />,
+    management ? (
+      <NetworkDelegations address={mockAddress} />
+    ) : (
+      <SmartContractAccountToggleSection
+        address={mockAddress}
+        onSetup={openSetup}
+      />
+    ),
     store,
   );
 };
@@ -100,6 +124,7 @@ const render = (stateOverride = {}) => {
 describe('SmartContractAccountToggleSection', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockQuote = { state: 'ready' };
 
     // Mock the hooks used by SmartContractAccountToggle
     mockUseEIP7702Account.mockReturnValue({
@@ -136,12 +161,7 @@ describe('SmartContractAccountToggleSection', () => {
 
       expect(screen.getByTestId('network-loader')).toBeInTheDocument();
       expect(
-        screen.getByText(messages.enableSmartContractAccount.message),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          messages.enableSmartContractAccountDescription.message,
-        ),
+        screen.getByText(messages.runtimeManage.message),
       ).toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
@@ -174,8 +194,9 @@ describe('SmartContractAccountToggleSection', () => {
       expect(screen.getByText('Sepolia')).toBeInTheDocument();
       // Check that the network toggles and Runtime upgrade action are rendered.
       expect(screen.getAllByRole('checkbox')).toHaveLength(2);
-      expect(screen.getAllByRole('button')).toHaveLength(2);
-      expect(screen.getByTestId('smart-account-upgrade-button')).toBeDisabled();
+      expect(
+        screen.queryByTestId('smart-account-upgrade-button'),
+      ).not.toBeInTheDocument();
       expect(container).toMatchSnapshot();
     });
 
@@ -202,28 +223,99 @@ describe('SmartContractAccountToggleSection', () => {
     });
   });
 
-  describe('Learn More Button', () => {
-    it('opens Zendesk article when clicked', () => {
-      mockUseEIP7702Networks.mockReturnValue({
-        network7702List: [],
-        networkSupporting7702Present: false,
-        pending: false,
-      });
-
-      const { container } = render();
-
-      const learnMoreButton = screen.getByText(
-        messages.learnMoreUpperCase.message,
-      );
-      fireEvent.click(learnMoreButton);
-
-      expect(mockOpenTab).toHaveBeenCalledWith({
-        url: ZENDESK_URLS.ACCOUNT_UPGRADE,
-      });
-      expect(container).toMatchSnapshot();
+  it('opens confirmation even if the batch support list is empty', async () => {
+    mockUseEIP7702Networks.mockReturnValue({
+      network7702List: [],
+      networkSupporting7702Present: false,
+      pending: false,
     });
+    render(false);
+    fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
+    await waitFor(() => expect(mockUpgradeAccount).toHaveBeenCalled());
   });
-
+  it('switches back to Runtime only and skips key setup', async () => {
+    render(false);
+    const [, basic, pq] = screen.getAllByRole('radio');
+    expect(basic).toBeChecked();
+    fireEvent.click(pq);
+    fireEvent.click(basic);
+    fireEvent.click(
+      screen.getByRole('button', { name: messages.runtimeEnable.message }),
+    );
+    await waitFor(() => expect(mockUpgradeAccount).toHaveBeenCalledTimes(1));
+    expect(openSetup).not.toHaveBeenCalled();
+  });
+  it('offers three modes and starts with ordinary authorization for an EOA', async () => {
+    const { container } = render(false);
+    const options = screen.getAllByRole('radio');
+    expect(options).toHaveLength(3);
+    expect(options[1]).toBeChecked();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(
+      screen.queryByText(messages.runtimeManage.message),
+    ).not.toBeInTheDocument();
+    fireEvent.click(options[2]);
+    expect(container).toMatchSnapshot();
+    fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
+    await waitFor(() => expect(mockUpgradeAccount).toHaveBeenCalledTimes(1));
+    expect(openSetup).not.toHaveBeenCalled();
+  });
+  it('revokes the current Runtime only after explicitly selecting EOA', async () => {
+    mockQuote = { state: 'active' };
+    render(false);
+    fireEvent.click(screen.getAllByRole('radio')[0]);
+    fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
+    await waitFor(() =>
+      expect(mockDowngradeAccount).toHaveBeenCalledWith(mockAddress),
+    );
+    expect(mockUpgradeAccount).not.toHaveBeenCalled();
+  });
+  it('offers key preparation directly for an active Runtime', async () => {
+    mockQuote = { state: 'active' };
+    render(false);
+    fireEvent.click(screen.getAllByRole('radio')[2]);
+    fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
+    await waitFor(() => expect(openSetup).toHaveBeenCalledTimes(1));
+    expect(mockUpgradeAccount).not.toHaveBeenCalled();
+  });
+  it('resumes a partially migrated account without offering revocation', async () => {
+    mockQuote = { state: 'provisional' };
+    render(false);
+    const options = screen.getAllByRole('radio');
+    expect(options[2]).toBeChecked();
+    expect(options[0]).toBeDisabled();
+    expect(screen.getByText(messages.modeResume.message)).toBeVisible();
+    fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
+    await waitFor(() => expect(openSetup).toHaveBeenCalledTimes(1));
+    expect(mockDowngradeAccount).not.toHaveBeenCalled();
+  });
+  it('locks permanent delegation and explains why', () => {
+    mockQuote = { state: 'permanent' };
+    render(false);
+    const options = screen.getAllByRole('radio');
+    expect(options[2]).toBeChecked();
+    expect(options[0]).toBeDisabled();
+    expect(options[1]).toBeDisabled();
+    expect(screen.getByText(messages.modePermanent.message)).toBeVisible();
+  });
+  it('explains a submitted authorization without reopening signing', () => {
+    mockUseBatchAuthorizationRequests.mockReturnValue({
+      hasPendingRequests: true,
+    });
+    render(false);
+    expect(screen.getByText(messages.pqDeployPending.message)).toBeVisible();
+    expect(screen.getByTestId('smart-account-upgrade-button')).toBeEnabled();
+    expect(
+      screen.getByTestId('smart-account-upgrade-button'),
+    ).toHaveTextContent(messages.done.message);
+  });
+  it('explains low gas and offers funding and retry', () => {
+    mockQuote = { state: 'fund' };
+    render(false);
+    expect(screen.getByText(messages.runtimeFund.message)).toBeVisible();
+    expect(screen.getByText(messages.runtimeCopy.message)).toBeVisible();
+    expect(screen.getByTestId('smart-account-upgrade-button')).toBeEnabled();
+  });
   describe('Disabled State Handling', () => {
     it('disables all toggles when requests are pending', () => {
       mockUseBatchAuthorizationRequests.mockReturnValue({

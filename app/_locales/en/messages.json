@@ -1,4 +1,202 @@
 {
+  "modeBackupDetails": {
+    "message": "Backup and restore precautions"
+  },
+  "modeSubtitle": {
+    "message": "Same address and assets on this network."
+  },
+  "modeEoaHint": {
+    "message": "Use your original key without Runtime."
+  },
+  "modePqHint": {
+    "message": "Hegotá only · Permanently replaces EOA signing."
+  },
+  "modeCurrent": {
+    "message": "Current"
+  },
+  "modeRecommended": {
+    "message": "Recommended"
+  },
+  "modeExperimental": {
+    "message": "Experimental"
+  },
+  "modePermanent": {
+    "message": "Your original EOA key is permanently disabled on this network. Save a fresh encrypted backup in account settings."
+  },
+  "modeResume": {
+    "message": "Migration in progress. Continue with the same key and latest backup."
+  },
+  "modeFirst": {
+    "message": "Enable Runtime first, then migrate this address. Confirm each transaction separately."
+  },
+  "modeFinalHint": {
+    "message": "Back up the post-quantum key before permanently changing who can sign."
+  },
+  "modeFirstAction": {
+    "message": "Enable Runtime and continue"
+  },
+  "modeRevokeHint": {
+    "message": "Revoking the delegation disables Runtime on this network."
+  },
+  "modeRevoke": {
+    "message": "Revoke Runtime authorization"
+  },
+  "modeAuthorize": {
+    "message": "Review permanent upgrade"
+  },
+  "modeHelper": {
+    "message": "Verify your backup to deploy the migration helper. Signing authority stays unchanged."
+  },
+  "modeImplementation": {
+    "message": "Verify your backup to deploy the signing logic for this address. Authority stays unchanged."
+  },
+  "modeUnlock": {
+    "message": "Use a saved key, create a key or import a 1Do backup."
+  },
+  "modeWrongKey": {
+    "message": "This key does not match the migration. Choose the original key."
+  },
+  "runtimeOnly": {
+    "message": "1Do Runtime"
+  },
+  "runtimeOnlyHint": {
+    "message": "One authorization. No post-quantum key."
+  },
+  "runtimeMode": {
+    "message": "Account mode"
+  },
+  "runtimeReview": {
+    "message": "Review transaction"
+  },
+  "runtimeSettings": {
+    "message": "Account settings"
+  },
+  "runtimeNoDelegations": {
+    "message": "No network delegations available."
+  },
+  "runtimeKind": {
+    "message": "Account type"
+  },
+  "runtimeOrdinary": {
+    "message": "Standard EOA"
+  },
+  "runtimeHomeHint": {
+    "message": "Keep your address and assets"
+  },
+  "runtimeKeySettings": {
+    "message": "Post-quantum key management"
+  },
+  "runtimeBackupMismatch": {
+    "message": "Choose the latest encrypted backup for this key and check your password."
+  },
+  "runtimeImport": {
+    "message": "Import a backup"
+  },
+  "runtimeGenerate": {
+    "message": "Create key and save backup"
+  },
+  "runtimeDeployAction": {
+    "message": "Verify and review deployment"
+  },
+  "runtimeVerify": {
+    "message": "Verify your backup"
+  },
+  "runtimeChooseHint": {
+    "message": "Choose a key for your post-quantum account."
+  },
+  "runtimeExisting": {
+    "message": "Use the key for this address"
+  },
+  "runtimeLocal": {
+    "message": "Use a saved key"
+  },
+  "runtimeNew": {
+    "message": "Create a new key"
+  },
+  "runtimeNewHint": {
+    "message": "Generate and encrypt on this device"
+  },
+  "runtimeImportHint": {
+    "message": "From a 1Do encrypted backup (.json)"
+  },
+  "runtimeUnlock": {
+    "message": "Enter your wallet password to check for saved keys."
+  },
+  "runtimeSize": {
+    "message": "Choose a file no larger than 5 MB."
+  },
+  "runtimePick": {
+    "message": "Select encrypted backup"
+  },
+  "runtimePasswordRequired": {
+    "message": "Enter your wallet password first."
+  },
+  "runtimeImportWarning": {
+    "message": "Use the latest 1Do backup. Its password must match this wallet. Never sign from two copies. Rotate restored keys before use."
+  },
+  "runtimeShortWarning": {
+    "message": "Test accounts only. Your wallet recovery phrase cannot restore this key. Store the backup and password separately."
+  },
+  "runtimeChangeKey": {
+    "message": "Choose another key"
+  },
+  "runtimeResume": {
+    "message": "Transaction incomplete or unavailable. Check activity before retrying."
+  },
+  "runtimeUnsupported": {
+    "message": "This account cannot authorize 7702. Switch account"
+  },
+  "runtimeSwitchAccount": {
+    "message": "Switch account"
+  },
+  "runtimeEnable": {
+    "message": "Enable 1Do Runtime"
+  },
+  "runtimePending": {
+    "message": "An authorization is pending. Review it before continuing."
+  },
+  "runtimeFailed": {
+    "message": "Could not open confirmation. Check the network and retry."
+  },
+  "runtimeNetwork": {
+    "message": "No verified Runtime on this network. Choose a supported network."
+  },
+  "runtimeFund": {
+    "message": "Insufficient gas balance. Fund this address and retry."
+  },
+  "runtimeAccount": {
+    "message": "Select this account and check the connection, then retry."
+  },
+  "runtimeContract": {
+    "message": "Contract account. Switch to an eligible EOA."
+  },
+  "runtimeOther": {
+    "message": "This address already delegates to another contract. Switch accounts."
+  },
+  "runtimeRetry": {
+    "message": "Could not verify the network or account. Retry."
+  },
+  "runtimeCopy": {
+    "message": "Copy funding address"
+  },
+  "runtimeSwitch": {
+    "message": "Switch network"
+  },
+  "runtimeManage": {
+    "message": "Manage network delegations"
+  },
+  "runtimeHegota": {
+    "message": "Post-quantum mode requires Hegotá Devnet-0. Use test accounts only."
+  },
+  "runtimeFresh": {
+    "message": "Create or select an unused account key."
+  },
+  "runtimeChanged": {
+    "message": "Account or migration step changed. Review again."
+  },
+  "runtimeAdvanced": {
+    "message": "Reconnect this address and manage session keys"
+  },
   "CSS_loadingTakingTooLongActionText": {
     "message": "Relaunch 1do if the problem persists.",
     "description": "Second line of the message that is shown when the initial loading of the 1do UI takes a very long time."
@@ -3535,22 +3733,13 @@
     "message": "1. Create account key · 2. Export backup · 3. Deploy and bind"
   },
   "pqSharing": {
-    "message": "Binding selects the account for app.1do.io and local test pages on port 3100 connected to this payer. Export a fresh backup after binding or signing."
+    "message": "Connected sites on app.1do.io and local test pages on port 3100 can discover this address."
   },
   "pqSharingOff": {
-    "message": "Switched back to the ordinary account. Your key is still saved."
+    "message": "Sharing stopped. Your post-quantum signing authority is unchanged."
   },
   "pqDisconnect": {
-    "message": "Use ordinary account"
-  },
-  "pqDeployTitle": {
-    "message": "New post-quantum address · Hegotá Devnet-0"
-  },
-  "pqDeployInstructions": {
-    "message": "Choose the latest exported backup and enter your wallet password again. Confirm a 0 ETH deployment with up to 0.0125 test ETH in fees at the proposed rates. Retry with the same key after interruption."
-  },
-  "pqGasPayer": {
-    "message": "Gas payer"
+    "message": "Stop sharing with sites"
   },
   "pqCheckBackup": {
     "message": "Verify latest encrypted backup"
@@ -3559,13 +3748,7 @@
     "message": "Checking backup and simulating deployment…"
   },
   "pqDeployPending": {
-    "message": "Confirm deployment. After it is mined, check the wallet home page for your new address."
-  },
-  "pqDeployError": {
-    "message": "Check the backup, password, network and gas balance. Retry with the same key."
-  },
-  "pqDeploy": {
-    "message": "Deploy and bind"
+    "message": "Waiting for transaction confirmation. You can return to Account mode later."
   },
   "pqManage": {
     "message": "Post-quantum account"
@@ -3589,16 +3772,13 @@
     "message": "Use disposable test accounts only. Your recovery phrase cannot restore these keys. Keep an encrypted backup and its wallet password separately. Use the export password. A nonempty vault only accepts a larger backup preserving every key, binding and signature count or increasing the count. Password-change migration is not integrated. Old backups may undercount signing requests. Rotate restored keys before further use and never sign from parallel copies."
   },
   "postQuantumWalletBindAccount": {
-    "message": "Verify and bind contract"
+    "message": "Verify and reconnect this address"
   },
   "postQuantumWalletBindError": {
-    "message": "Could not bind. Check your password, Hegota network and contract public key."
+    "message": "Unable to verify this key for the current address."
   },
   "postQuantumWalletBound": {
-    "message": "On-chain public key verified and key bound to contract."
-  },
-  "postQuantumWalletContractAddress": {
-    "message": "Deployed Hegota post-quantum contract address"
+    "message": "On-chain public key verified. Reconnected this address."
   },
   "postQuantumWalletCreateError": {
     "message": "Could not create the key. Check the password and try again."
@@ -5344,26 +5524,11 @@
   "yourWalletIsReadyFromReminder": {
     "message": "Keep your Secret Recovery Phrase safe!"
   },
-  "pqMigrateTitle": {
-    "message": "Upgrade this ordinary 1Do 7702 account"
-  },
   "pqMigrateWarning": {
-    "message": "Hegotá Devnet-0 test accounts only. The address, assets, App settings and spent nonces are preserved. Existing sessions stop working. Final confirmation permanently disables the old EOA key, including its ability to send transactions or replace the delegation. Only the backed-up PQ key can authorize this account afterward. Deployment and authorization require separate confirmations. If interrupted, retry using the same key and a fresh backup."
+    "message": "Test accounts only. This permanently disables your EOA key on Hegotá and ends existing sessions. Only this post-quantum key can sign afterward. Export a new backup after signing, even if interrupted."
   },
   "pqMigrateConsent": {
     "message": "I backed up this PQ key and understand that the original EOA key will permanently lose authority."
-  },
-  "pqMigrateButton": {
-    "message": "Continue same-address PQ upgrade"
-  },
-  "pqMigrateNext": {
-    "message": "Review the wallet transaction. Once confirmed, return here, reload the same key and continue. After the final authorization, export an updated encrypted backup. Retry to verify completion."
-  },
-  "pqMigrateComplete": {
-    "message": "Verified permanent PQ delegation. The old EOA key is disabled and this account is selected for supported websites. Export an updated backup."
-  },
-  "pqMigrateRequires7702": {
-    "message": "This flow requires an existing ordinary 1Do 7702 account. It also supports resuming this same migration."
   },
   "pqMigrateError": {
     "message": "Upgrade was not completed. Verify the network, ordinary 7702 delegation, key and latest encrypted backup, then retry with the same key. An installed delegation must still be finalized."

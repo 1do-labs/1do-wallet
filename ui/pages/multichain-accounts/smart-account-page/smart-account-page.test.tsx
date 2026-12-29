@@ -9,23 +9,23 @@ import {
   ExportableContentType,
 } from '../../../helpers/utils/export-utils';
 import {
+  getRuntimeQuote,
   bindPostQuantumAccountKey,
   createPostQuantumKey,
   listPostQuantumKeys,
   exportPostQuantumVault,
   importPostQuantumVault,
-  verifyPassword,
   postQuantumSummary,
   migratePostQuantumAccount,
 } from '../../../store/actions';
 import { SmartAccountPage } from './smart-account-page';
 
 const mockNavigate = jest.fn();
+let mockSearch = '';
 const mockUseParams = jest.fn();
 
 // Use an address from mock-state that has HD Key Tree keyring (EIP-7702 supported)
 const MOCK_ADDRESS = '0x0dcd5d886577d5081b0c52e242ef29e70be3e7bc';
-const PQ_ADDRESS = '0x1111111111111111111111111111111111111111';
 const PQ_KEY = {
   id: 'test-key',
   parameterSet: 'leanSPHINCS:160-v1' as const,
@@ -39,13 +39,14 @@ const PQ_KEY = {
 
 jest.mock('../../../store/actions', () => ({
   ...jest.requireActual('../../../store/actions'),
+
   bindPostQuantumAccountKey: jest.fn(),
   createPostQuantumKey: jest.fn(),
   listPostQuantumKeys: jest.fn(),
   exportPostQuantumVault: jest.fn(),
   importPostQuantumVault: jest.fn(),
-  verifyPassword: jest.fn(),
   postQuantumSummary: jest.fn(),
+  getRuntimeQuote: jest.fn(),
   migratePostQuantumAccount: jest.fn(),
 }));
 
@@ -61,6 +62,10 @@ jest.mock('../../../helpers/utils/export-utils', () => ({
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
+  useLocation: () => ({
+    ...jest.requireActual('react-router-dom').useLocation(),
+    search: mockSearch,
+  }),
   useNavigate: () => mockNavigate,
   useParams: () => mockUseParams(),
 }));
@@ -69,8 +74,19 @@ jest.mock('react-router-dom', () => ({
 jest.mock(
   '../../../components/multichain-accounts/smart-contract-account-toggle-section',
   () => ({
-    SmartContractAccountToggleSection: () => (
-      <div data-testid="ordinary-runtime-toggle" />
+    NetworkDelegations: () => null,
+    SmartContractAccountToggleSection: ({
+      onSetup,
+    }: {
+      onSetup: () => void;
+    }) => (
+      <button
+        type="button"
+        onClick={onSetup}
+        data-testid="ordinary-runtime-toggle"
+      >
+        Setup
+      </button>
     ),
   }),
 );
@@ -78,6 +94,10 @@ jest.mock(
 describe('SmartAccountPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSearch = '';
+    jest
+      .mocked(getRuntimeQuote)
+      .mockResolvedValue({ state: 'active', step: 'implementation' });
     jest.mocked(getCurrentChainId).mockReturnValue('0x1');
     jest.mocked(postQuantumSummary).mockResolvedValue(null);
     mockUseParams.mockReturnValue({
@@ -86,7 +106,7 @@ describe('SmartAccountPage', () => {
     jest.mocked(createPostQuantumKey).mockResolvedValue(PQ_KEY);
     jest.mocked(bindPostQuantumAccountKey).mockResolvedValue({
       ...PQ_KEY,
-      boundAddress: PQ_ADDRESS,
+      boundAddress: MOCK_ADDRESS,
     });
     jest.mocked(listPostQuantumKeys).mockResolvedValue([PQ_KEY]);
     jest
@@ -100,6 +120,8 @@ describe('SmartAccountPage', () => {
       <SmartAccountPage />,
       configureStore({ metamask: mockState.metamask }),
     );
+    fireEvent.click(screen.getByTestId('runtime-management'));
+    fireEvent.click(screen.getByText('Post-quantum key management'));
     fireEvent.change(screen.getByLabelText('Wallet password'), {
       target: { value: 'test-password' },
     });
@@ -117,64 +139,6 @@ describe('SmartAccountPage', () => {
       target: { files: [file] },
     });
   }
-
-  it('requires consent, a backup file and password before requesting migration', async () => {
-    jest.mocked(getCurrentChainId).mockReturnValue('0x2a0f1895');
-    jest.mocked(migratePostQuantumAccount).mockResolvedValue({
-      account: MOCK_ADDRESS,
-      step: 'implementation',
-    });
-    renderBackupPage();
-    fireEvent.click(screen.getByTestId('load-post-quantum-keys'));
-    fireEvent.click(
-      await screen.findByTestId(`select-post-quantum-key-${PQ_KEY.id}`),
-    );
-    const button = screen.getByTestId('migrate-post-quantum-account');
-    expect(button).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Wallet password'), {
-      target: { value: 'test-password' },
-    });
-    fireEvent.click(screen.getByTestId('pq-migrate-consent'));
-    expect(button).toBeDisabled();
-    const file = new File(['encrypted backup'], 'backup.json', {
-      type: 'application/json',
-    });
-    Object.defineProperty(file, 'text', {
-      value: async () => 'encrypted backup',
-    });
-    fireEvent.change(screen.getByTestId('pq-migrate-backup'), {
-      target: { files: [file] },
-    });
-    expect(button).toBeEnabled();
-    fireEvent.click(button);
-    await waitFor(() =>
-      expect(migratePostQuantumAccount).toHaveBeenCalledWith(
-        'test-password',
-        PQ_KEY.id,
-        MOCK_ADDRESS,
-        'encrypted backup',
-      ),
-    );
-    await waitFor(() =>
-      expect(screen.getByLabelText('Wallet password')).toHaveValue(''),
-    );
-  });
-
-  it('hides ordinary delegation controls after permanent migration', async () => {
-    jest.mocked(getCurrentChainId).mockReturnValue('0x2a0f1895');
-    jest.mocked(postQuantumSummary).mockResolvedValue({
-      address: MOCK_ADDRESS,
-      balance: '0',
-      ecdsaDisabled: true,
-    });
-    renderBackupPage();
-    expect(
-      await screen.findByTestId('pq-migration-authority-disabled'),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('ordinary-runtime-toggle'),
-    ).not.toBeInTheDocument();
-  });
 
   it('downloads only encrypted backup data and clears the password', async () => {
     renderBackupPage();
@@ -199,7 +163,7 @@ describe('SmartAccountPage', () => {
   it('restores encrypted keys and clears the password without selecting a key', async () => {
     renderBackupPage();
     chooseBackup();
-    await screen.findByTestId(`select-post-quantum-key-${PQ_KEY.id}`);
+    await screen.findByText(PQ_KEY.publicKey);
     expect(importPostQuantumVault).toHaveBeenCalledWith(
       'test-password',
       'encrypted backup',
@@ -259,39 +223,37 @@ describe('SmartAccountPage', () => {
     expect(screen.getByLabelText('Wallet password')).toHaveValue('');
   });
 
-  it('creates an unbound account key and binds it to a deployed contract', async () => {
+  it('only reconnects the current address', async () => {
+    jest.mocked(getCurrentChainId).mockReturnValue('0x2a0f1895');
+    jest.mocked(postQuantumSummary).mockResolvedValue({
+      address: MOCK_ADDRESS,
+      ecdsaDisabled: true,
+      balance: '0',
+      sharing: false,
+    });
     renderWithProvider(
       <SmartAccountPage />,
       configureStore({ metamask: mockState.metamask }),
     );
+    fireEvent.click(screen.getByTestId('runtime-management'));
+    fireEvent.click(screen.getByText('Post-quantum key management'));
     fireEvent.change(screen.getByLabelText('Wallet password'), {
       target: { value: 'test-password' },
     });
-    fireEvent.click(screen.getByTestId('create-post-quantum-key'));
-    await waitFor(() =>
-      expect(
-        screen.getByTestId('bind-post-quantum-account'),
-      ).toBeInTheDocument(),
+    fireEvent.click(screen.getByTestId('load-post-quantum-keys'));
+    fireEvent.click(
+      await screen.findByTestId('select-post-quantum-key-test-key'),
     );
-    expect(verifyPassword).toHaveBeenCalledWith('test-password');
-    expect(createPostQuantumKey).toHaveBeenCalledWith(
-      'test-password',
-      'account',
-    );
+    expect(screen.getByTestId('bind-post-quantum-account')).toBeDisabled();
     expect(screen.getByLabelText('Wallet password')).toHaveValue('');
     fireEvent.change(screen.getByLabelText('Wallet password'), {
       target: { value: 'test-password' },
     });
-    fireEvent.change(
-      screen.getByLabelText('Deployed Hegota post-quantum contract address'),
-      { target: { value: PQ_ADDRESS } },
-    );
     fireEvent.click(screen.getByTestId('bind-post-quantum-account'));
     await waitFor(() =>
       expect(bindPostQuantumAccountKey).toHaveBeenCalledWith(
         'test-password',
         PQ_KEY.id,
-        PQ_ADDRESS,
         MOCK_ADDRESS,
       ),
     );
@@ -308,6 +270,8 @@ describe('SmartAccountPage', () => {
       <SmartAccountPage />,
       configureStore({ metamask: mockState.metamask }),
     );
+    fireEvent.click(screen.getByTestId('runtime-management'));
+    fireEvent.click(screen.getByText('Post-quantum key management'));
     expect(
       screen.queryByTestId('bind-post-quantum-account'),
     ).not.toBeInTheDocument();
@@ -315,12 +279,13 @@ describe('SmartAccountPage', () => {
       target: { value: 'test-password' },
     });
     fireEvent.click(screen.getByTestId('load-post-quantum-keys'));
-    fireEvent.click(
-      await screen.findByTestId(`select-post-quantum-key-${PQ_KEY.id}`),
+    await waitFor(() =>
+      expect(screen.getByLabelText('Wallet password')).toHaveValue(''),
     );
     expect(listPostQuantumKeys).toHaveBeenCalledWith('test-password');
-    expect(screen.getByTestId('bind-post-quantum-account')).toBeDisabled();
-    expect(screen.getByLabelText('Wallet password')).toHaveValue('');
+    expect(
+      screen.queryByTestId('bind-post-quantum-account'),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText(/Your recovery phrase cannot restore these keys/u),
     ).toBeInTheDocument();
@@ -334,6 +299,8 @@ describe('SmartAccountPage', () => {
       <SmartAccountPage />,
       configureStore({ metamask: mockState.metamask }),
     );
+    fireEvent.click(screen.getByTestId('runtime-management'));
+    fireEvent.click(screen.getByText('Post-quantum key management'));
     fireEvent.change(screen.getByLabelText('Wallet password'), {
       target: { value: 'wrong-password' },
     });
@@ -362,12 +329,121 @@ describe('SmartAccountPage', () => {
     renderWithProvider(<SmartAccountPage />, store);
 
     expect(screen.getByText(/Smart account/u)).toBeInTheDocument();
-    expect(screen.getByTestId('create-post-quantum-key')).toBeInTheDocument();
     expect(
-      screen.getByTestId('create-post-quantum-session-key'),
-    ).toBeInTheDocument();
+      screen.queryByTestId('create-post-quantum-key'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('load-post-quantum-keys'),
+    ).not.toBeInTheDocument();
   });
-
+  async function startSetup() {
+    jest.mocked(getCurrentChainId).mockReturnValue('0x2a0f1895');
+    renderWithProvider(
+      <SmartAccountPage />,
+      configureStore({ metamask: mockState.metamask }),
+    );
+    fireEvent.click(await screen.findByTestId('ordinary-runtime-toggle'));
+    fireEvent.change(await screen.findByLabelText('Wallet password'), {
+      target: { value: 'test-password' },
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('runtime-next')).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByTestId('runtime-next'));
+    await screen.findByTestId('runtime-key-create');
+  }
+  it('selects a saved key and checks the file before submitting a deployment', async () => {
+    await startSetup();
+    expect(screen.getByTestId('runtime-key-test-key')).toBeChecked();
+    fireEvent.click(screen.getByTestId('runtime-next'));
+    expect(await screen.findByTestId('pq-deploy')).toBeDisabled();
+    expect(screen.queryByText(/0.002 ETH/u)).not.toBeInTheDocument();
+    expect(createPostQuantumKey).not.toHaveBeenCalled();
+    const file = new File(['wrong'], 'backup.json');
+    Object.defineProperty(file, 'text', { value: async () => 'wrong' });
+    fireEvent.change(screen.getByTestId('pq-check-backup'), {
+      target: { files: [file] },
+    });
+    await waitFor(() => expect(screen.getByTestId('pq-deploy')).toBeEnabled());
+    fireEvent.click(screen.getByTestId('pq-deploy'));
+    await screen.findByText(/Choose the latest encrypted backup/u);
+    expect(migratePostQuantumAccount).not.toHaveBeenCalled();
+  });
+  it('generates and exports once and waits for verification', async () => {
+    jest.mocked(listPostQuantumKeys).mockResolvedValue([]);
+    await startSetup();
+    expect(screen.getByTestId('runtime-key-create')).toBeChecked();
+    fireEvent.click(screen.getByTestId('runtime-next'));
+    await screen.findByTestId('pq-check-backup');
+    expect(exportAsFile).toHaveBeenCalledTimes(1);
+    expect(createPostQuantumKey).toHaveBeenCalledTimes(1);
+    expect(migratePostQuantumAccount).not.toHaveBeenCalled();
+  });
+  function chooseVerifiedFile(id = 'pq-check-backup') {
+    const backup = '{"encryptedVault":"ciphertext"}';
+    const file = new File([backup], 'backup.json');
+    Object.defineProperty(file, 'text', { value: async () => backup });
+    fireEvent.change(screen.getByTestId(id), { target: { files: [file] } });
+    return backup;
+  }
+  it('requires a verified backup and explicit consent to authorize the same address', async () => {
+    jest
+      .mocked(getRuntimeQuote)
+      .mockResolvedValue({ state: 'active', step: 'authorize' });
+    jest.mocked(migratePostQuantumAccount).mockResolvedValue({
+      account: MOCK_ADDRESS,
+      step: 'authorize',
+      id: 'final',
+    });
+    await startSetup();
+    fireEvent.click(screen.getByTestId('runtime-next'));
+    const box = await screen.findByTestId('pq-migration-consent');
+    expect(box).toBeDisabled();
+    const backup = chooseVerifiedFile();
+    expect(screen.getByTestId('pq-deploy')).toBeDisabled();
+    fireEvent.click(box);
+    chooseVerifiedFile();
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    fireEvent.click(screen.getByTestId('pq-deploy'));
+    await waitFor(() =>
+      expect(migratePostQuantumAccount).toHaveBeenCalledWith(
+        'test-password',
+        PQ_KEY.id,
+        MOCK_ADDRESS,
+        backup,
+        'authorize',
+      ),
+    );
+  });
+  it('stops when the deployment changes into the authorization step', async () => {
+    await startSetup();
+    fireEvent.click(screen.getByTestId('runtime-next'));
+    await screen.findByTestId('pq-check-backup');
+    chooseVerifiedFile();
+    await waitFor(() => expect(screen.getByTestId('pq-deploy')).toBeEnabled());
+    jest
+      .mocked(getRuntimeQuote)
+      .mockResolvedValue({ state: 'active', step: 'authorize' });
+    fireEvent.click(screen.getByTestId('pq-deploy'));
+    expect(await screen.findByTestId('pq-migration-consent')).not.toBeChecked();
+    expect(migratePostQuantumAccount).not.toHaveBeenCalled();
+  });
+  it('accepts an imported backup without generating another key', async () => {
+    await startSetup();
+    fireEvent.click(screen.getByTestId('runtime-key-import'));
+    fireEvent.click(screen.getByTestId('runtime-next'));
+    await screen.findByTestId('runtime-import-file');
+    const backup = chooseVerifiedFile('runtime-import-file');
+    fireEvent.click(screen.getByTestId('runtime-next'));
+    await screen.findByTestId('pq-check-backup');
+    expect(importPostQuantumVault).toHaveBeenCalledWith(
+      'test-password',
+      backup,
+    );
+    expect(createPostQuantumKey).not.toHaveBeenCalled();
+    expect(migratePostQuantumAccount).not.toHaveBeenCalled();
+  });
   it('handles back button click', () => {
     mockUseParams.mockReturnValue({
       address: encodeURIComponent(MOCK_ADDRESS),

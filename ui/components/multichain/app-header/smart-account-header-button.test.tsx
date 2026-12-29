@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import configureStore from '../../../store/store';
 import { renderWithProvider } from '../../../../test/lib/render-helpers-navigate';
 import { CONFIRM_TRANSACTION_ROUTE } from '../../../helpers/constants/routes';
@@ -122,7 +122,10 @@ describe('SmartAccountHeaderButton', () => {
       isActive: false,
       isChecking: false,
       hasError: false,
-      pendingUpgradeTransaction: { id: 'pending-upgrade' },
+      pendingUpgradeTransaction: {
+        id: 'pending-upgrade',
+        status: 'unapproved',
+      },
       refresh: mockRefreshSmartAccountStatus,
       setActive: mockSetSmartAccountActive,
     });
@@ -167,7 +170,7 @@ describe('SmartAccountHeaderButton', () => {
     renderComponent();
 
     expect(screen.getByText('Loading...')).toBeInTheDocument();
-    expect(screen.getByTestId('smart-account-header-button')).toBeDisabled();
+    expect(screen.getByTestId('smart-account-header-button')).toBeEnabled();
   });
 
   it('offers a retry when smart account status detection fails', () => {
@@ -193,8 +196,10 @@ describe('SmartAccountHeaderButton', () => {
       onStatusChange,
     });
 
-    expect(screen.getByText('Set up')).toBeInTheDocument();
-    expect(screen.getByText('Smart account')).toBeInTheDocument();
+    expect(screen.getByText('Account mode')).toBeInTheDocument();
+    expect(
+      screen.getByText('Keep your address and assets'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('smart-account-header-button')).toHaveClass(
       'smart-account-header-button--runtime',
     );
@@ -213,7 +218,7 @@ describe('SmartAccountHeaderButton', () => {
     expect(mockUpgradeAccount).not.toHaveBeenCalled();
   });
 
-  it('activates the Smart account on mainnet', async () => {
+  it('opens setup on mainnet before authorizing', () => {
     renderComponent('0x1');
 
     expect(
@@ -223,11 +228,9 @@ describe('SmartAccountHeaderButton', () => {
 
     fireEvent.click(screen.getByTestId('smart-account-header-button'));
 
-    await waitFor(() => {
-      expect(mockUpgradeAccount).toHaveBeenCalledWith(
-        MOCK_ADDRESS,
-        '0x90B7a4042238509789279546f4bB9886933Ae5a7',
-      );
-    });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      `/multichain-smart-account/${MOCK_ADDRESS}`,
+    );
+    expect(mockUpgradeAccount).not.toHaveBeenCalled();
   });
 });

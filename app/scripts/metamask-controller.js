@@ -169,8 +169,8 @@ import {
   // eslint-disable-next-line import-x/no-restricted-paths
 } from '../../ui/contexts/hardware-wallets';
 import { onStreamClosed } from '../../shared/lib/stream-utils';
+import { runtimeQuote } from './lib/runtime-quote';
 import {
-  enroll,
   accountSummary,
   selectAccount,
   discoverAccount,
@@ -1563,8 +1563,20 @@ export default class MetamaskController extends EventEmitter {
         this.verifyOneDoRuntimeDeployment.bind(this),
 
       createPostQuantumKey: this.createPostQuantumKey.bind(this),
-      enrollPostQuantumAccount: this.enrollPostQuantumAccount.bind(this),
       migratePostQuantumAccount: this.migratePostQuantumAccount.bind(this),
+      runtimeQuote: async (from, chainId, key) => {
+        const id = this.networkController.state.selectedNetworkClientId;
+        const { provider } = this.networkController.getNetworkClientById(id);
+        const quote = await runtimeQuote(provider, from, chainId, key);
+        if (
+          id !== this.networkController.state.selectedNetworkClientId ||
+          this.accountsController.getSelectedAccount().address.toLowerCase() !==
+            from.toLowerCase()
+        ) {
+          return { state: 'account' };
+        }
+        return quote;
+      },
       postQuantumSummary: (from) => {
         const { provider } = this.pqContext(from);
         return accountSummary(provider, from);
@@ -5513,17 +5525,19 @@ export default class MetamaskController extends EventEmitter {
     };
   }
 
-  async enrollPostQuantumAccount(password, keyId, from, backup) {
+  async migratePostQuantumAccount(password, keyId, from, backup, step) {
     await this.verifyPassword(password);
-    return enroll(this.pqTransactionContext(from), password, keyId, backup);
+    return migrate(
+      this.pqTransactionContext(from),
+      password,
+      keyId,
+      backup,
+      step,
+    );
   }
 
-  async migratePostQuantumAccount(password, keyId, from, backup) {
-    await this.verifyPassword(password);
-    return migrate(this.pqTransactionContext(from), password, keyId, backup);
-  }
-
-  async bindPostQuantumAccountKey(password, keyId, address, from) {
+  async bindPostQuantumAccountKey(password, keyId, from) {
+    const address = from;
     if (!this.keyringController.state.isUnlocked) {
       throw new Error('wallet_locked');
     }
@@ -5531,11 +5545,11 @@ export default class MetamaskController extends EventEmitter {
     await this.verifyPassword(password);
 
     const context = this.pqContext(from);
-    const { key: publicKey } = await verifyWalletAccount(
+    const { key: publicKey, delegation } = await verifyWalletAccount(
       context.provider,
       address,
     );
-    if (!context.active()) {
+    if (!delegation?.ecdsaDisabled || !context.active()) {
       throw new Error('post_quantum_context_changed');
     }
     const bound = await bindPostQuantumAccountKey(

@@ -30,17 +30,18 @@ import { useI18nContext } from '../../../hooks/useI18nContext';
 import {
   ONBOARDING_PRIVACY_SETTINGS_ROUTE,
   ONBOARDING_WELCOME_ROUTE,
+  MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE,
   DEFAULT_ROUTE,
   SECURITY_ROUTE,
 } from '../../../helpers/constants/routes';
 import {
   getExternalServicesOnboardingToggleState,
+  getSelectedInternalAccount,
   getFirstTimeFlowType,
   getDeferredDeepLink,
 } from '../../../selectors';
 import { FirstTimeFlowType } from '../../../../shared/constants/onboarding';
 import {
-  getCompletedOnboarding,
   getIsInitialized,
   getIsPrimarySeedPhraseBackedUp,
 } from '../../../ducks/metamask/metamask';
@@ -76,9 +77,10 @@ export default function CreationSuccessful() {
   const externalServicesOnboardingToggleState = useSelector(
     getExternalServicesOnboardingToggleState,
   );
+  const [mode, setMode] = useState<'eoa' | 'basic' | 'direct'>('eoa');
+  const payer = useSelector(getSelectedInternalAccount)?.address;
   const firstTimeFlowType = useSelector(getFirstTimeFlowType);
   const isSidePanelEnabled = useSidePanelEnabled();
-  const isOnboardingCompleted = useSelector(getCompletedOnboarding);
   const deferredDeepLink: DeferredDeepLink | null =
     useSelector(getDeferredDeepLink);
 
@@ -254,6 +256,15 @@ export default function CreationSuccessful() {
       toggleExternalServices(externalServicesOnboardingToggleState),
     );
 
+    if (mode !== 'eoa' && payer && !deferredDeepLink) {
+      await dispatch(setCompletedOnboarding());
+      navigate(
+        `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(
+          payer,
+        )}${mode === 'direct' ? '?setup=direct' : '?setup=basic'}`,
+      );
+      return;
+    }
     // Side Panel - only if feature flag is enabled
     if (isSidePanelEnabled) {
       try {
@@ -302,17 +313,23 @@ export default function CreationSuccessful() {
   }, [
     isFromReminder,
     deferredDeepLink,
-    isOnboardingCompleted,
     dispatch,
     externalServicesOnboardingToggleState,
     isSidePanelEnabled,
     navigate,
     isFromSettingsSecurity,
-    firstTimeFlowType,
+    mode,
+    payer,
     handleOnDoneNavigation,
   ]);
 
+  const showAccountChoice =
+    firstTimeFlowType === FirstTimeFlowType.create &&
+    !isFromReminder &&
+    !deferredDeepLink &&
+    Boolean(payer);
   const renderDoneButton = () => {
+    const finish = isSidePanelEnabled ? t('openWallet') : t('done');
     return (
       <Box
         flexDirection={BoxFlexDirection.Column}
@@ -327,7 +344,7 @@ export default function CreationSuccessful() {
           onClick={onDone}
           disabled={isSidePanelEnabled && isSidePanelOpen}
         >
-          {isSidePanelEnabled ? t('openWallet') : t('done')}
+          {mode === 'eoa' ? finish : t('continue')}
         </Button>
       </Box>
     );
@@ -344,7 +361,11 @@ export default function CreationSuccessful() {
       flexDirection={BoxFlexDirection.Column}
       justifyContent={BoxJustifyContent.Between}
       gap={6}
-      className="creation-successful h-full"
+      className={
+        showAccountChoice
+          ? 'creation-successful h-full runtime-onboarding'
+          : 'creation-successful h-full'
+      }
       data-testid="wallet-ready"
     >
       {isFromSettingsSRPBackup && (
@@ -392,6 +413,35 @@ export default function CreationSuccessful() {
       {!isFromSettingsSRPBackup && <WalletReadyAnimation />}
       {!isFromSettingsSRPBackup && (
         <Text className="title">{t('yourWalletIsReady')}</Text>
+      )}
+      {showAccountChoice && (
+        <div
+          className="runtime-setup__card"
+          role="radiogroup"
+          aria-label={t('runtimeKind')}
+        >
+          {(
+            [
+              ['eoa', t('runtimeOrdinary'), t('modeEoaHint')],
+              ['basic', t('runtimeOnly'), t('runtimeOnlyHint')],
+              ['direct', t('pqManage'), t('modePqHint')],
+            ] as const
+          ).map(([id, title, hint]) => (
+            <label className="runtime-setup__row" key={id}>
+              <span>
+                <strong>{title}</strong>
+                <small>{hint}</small>
+              </span>
+              <input
+                type="radio"
+                name="accountType"
+                value={id}
+                checked={mode === id}
+                onChange={() => setMode(id)}
+              />
+            </label>
+          ))}
+        </div>
       )}
       {renderDoneButton()}
       {!isFromSettingsSRPBackup && (

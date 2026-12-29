@@ -1,1 +1,4 @@
-export { SmartContractAccountToggleSection } from './smart-contract-account-toggle-section';
+export {
+  NetworkDelegations,
+  SmartContractAccountToggleSection,
+} from './smart-contract-account-toggle-section';

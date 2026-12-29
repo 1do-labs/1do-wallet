@@ -111,6 +111,38 @@ describe('Wallet Ready Page', () => {
     setBackgroundConnection(backgroundConnectionMock as never);
   });
 
+  it('offers Runtime without a post-quantum account during wallet creation', async () => {
+    const store = configureMockStore([thunk])(mockState);
+    const { getByRole, getByTestId } = renderWithProvider(
+      <CreationSuccessful />,
+      store,
+    );
+    fireEvent.click(getByRole('radio', { name: /1Do Runtime/u }));
+    fireEvent.click(getByTestId('onboarding-complete-done'));
+    await waitFor(() =>
+      expect(mockUseNavigate).toHaveBeenCalledWith(
+        `/multichain-smart-account/${
+          mockState.metamask.internalAccounts.accounts.accountId.address
+        }?setup=basic`,
+      ),
+    );
+  });
+  it('preselects post-quantum mode for a new wallet', async () => {
+    const store = configureMockStore([thunk])(mockState);
+    const { getByRole, getByTestId } = renderWithProvider(
+      <CreationSuccessful />,
+      store,
+    );
+    fireEvent.click(getByRole('radio', { name: /Hegot/u }));
+    fireEvent.click(getByTestId('onboarding-complete-done'));
+    await waitFor(() =>
+      expect(mockUseNavigate).toHaveBeenCalledWith(
+        `/multichain-smart-account/${
+          mockState.metamask.internalAccounts.accounts.accountId.address
+        }?setup=direct`,
+      ),
+    );
+  });
   it('should render the wallet ready content if the seed phrase is backed up', () => {
     const mockStore = configureMockStore([thunk])(mockState);
     const { getByText } = renderWithProvider(<CreationSuccessful />, mockStore);

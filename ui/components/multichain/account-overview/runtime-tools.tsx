@@ -68,7 +68,12 @@ export const RuntimeTools = () => {
       pending = true;
       const result = await postQuantumSummary(payer).catch(() => null);
       if (!stopped) {
-        setSummary(result ? { payer, ...result } : undefined);
+        setSummary(
+          result?.ecdsaDisabled &&
+            result.address.toLowerCase() === payer.toLowerCase()
+            ? { payer, ...result }
+            : undefined,
+        );
       }
       pending = false;
     };
@@ -112,7 +117,7 @@ export const RuntimeTools = () => {
           </button>
         ) : null}
       </div>
-      {onHegota && payer && (
+      {payer && (selected || runtimeActive) && (
         <button
           type="button"
           data-testid="pq-manage"
@@ -125,7 +130,7 @@ export const RuntimeTools = () => {
             )
           }
         >
-          {t('pqManage')}{' '}
+          {t('runtimeMode')} · {selected ? t('pqManage') : t('runtimeOnly')}
           {selected && (
             <span className="block break-all">
               {selected.address.slice(0, 8)}…{selected.address.slice(-6)} ·{' '}
@@ -139,7 +144,7 @@ export const RuntimeTools = () => {
           )}
         </button>
       )}
-      {!selected?.ecdsaDisabled && (
+      {!selected && (
         <SmartAccountHeaderButton
           placement="runtime"
           onStatusChange={handleRuntimeStatusChange}

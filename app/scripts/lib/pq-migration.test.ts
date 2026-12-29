@@ -39,10 +39,14 @@ const from = '0x1111111111111111111111111111111111111111';
 const publicKey = `0x${'12'.repeat(40)}` as const;
 const plan = migrationPlan(from, publicKey);
 const key = { id: 'key', purpose: 'account', publicKey };
+let balance = '0x1000000000000000';
 let helper = '0x';
 let implementation = '0x';
 let code = `0xef0100${HEGOTA_RUNTIME.accountImplementation.address.slice(2)}`;
 const request = jest.fn(async ({ method, params }) => {
+  if (method === 'eth_getBalance') {
+    return balance;
+  }
   if (method === 'eth_chainId') {
     return '0x2a0f1895';
   }
@@ -92,6 +96,7 @@ const context = {
 };
 
 beforeEach(() => {
+  balance = '0x1000000000000000';
   jest.useFakeTimers();
   jest.clearAllMocks();
   helper = '0x';
@@ -129,20 +134,27 @@ describe('7702 migration network guard', () => {
 
   it('rejects a different delegation or stale backup without signing or submitting', async () => {
     code = `0xef0100${'22'.repeat(20)}`;
-    await expect(migrate(context, 'password', 'key', 'backup')).rejects.toThrow(
-      'post_quantum_ordinary_7702_required',
-    );
+    await expect(
+      migrate(context, 'password', 'key', 'backup', 'finalizer'),
+    ).rejects.toThrow('post_quantum_ordinary_7702_required');
     code = `0xef0100${HEGOTA_RUNTIME.accountImplementation.address.slice(2)}`;
-    await expect(migrate(context, 'password', 'key', 'stale')).rejects.toThrow(
-      'post_quantum_backup_mismatch',
-    );
+    await expect(
+      migrate(context, 'password', 'key', 'stale', 'finalizer'),
+    ).rejects.toThrow('post_quantum_backup_mismatch');
     expect(context.submit).not.toHaveBeenCalled();
     expect(signWithPostQuantumKey).not.toHaveBeenCalled();
   });
 
+  it('checks the transaction gas cap against the balance before submission', async () => {
+    balance = '0x1';
+    await expect(
+      migrate(context, 'password', 'key', 'backup', 'finalizer'),
+    ).rejects.toThrow('post_quantum_insufficient_gas');
+    expect(context.submit).not.toHaveBeenCalled();
+  });
   it('only deploys the pinned finalizer in the first step', async () => {
     await expect(
-      migrate(context, 'password', 'key', 'backup'),
+      migrate(context, 'password', 'key', 'backup', 'finalizer'),
     ).resolves.toMatchObject({ step: 'finalizer' });
     expect(context.submit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -158,7 +170,7 @@ describe('7702 migration network guard', () => {
   it('deploys the account-specific implementation before changing authority', async () => {
     helper = '0x600035a7';
     await expect(
-      migrate(context, 'password', 'key', 'backup'),
+      migrate(context, 'password', 'key', 'backup', 'implementation'),
     ).resolves.toMatchObject({ step: 'implementation' });
     expect(context.submit).toHaveBeenCalledWith(
       expect.objectContaining({ to: plan.to, data: plan.data }),
@@ -166,11 +178,22 @@ describe('7702 migration network guard', () => {
     expect(signWithPostQuantumKey).not.toHaveBeenCalled();
   });
 
+  it('never promotes a deployment approval to an authority change', async () => {
+    helper = '0x600035a7';
+    implementation = '0x6003';
+    await expect(
+      migrate(context, 'password', 'key', 'backup', 'implementation'),
+    ).rejects.toThrow('post_quantum_context_changed');
+    expect(signWithPostQuantumKey).not.toHaveBeenCalled();
+    expect(commitAccountBinding).not.toHaveBeenCalled();
+    expect(context.submit).not.toHaveBeenCalled();
+  });
+
   it('binds before reserving the PQ signature and requests the exact 7702 implementation', async () => {
     helper = '0x600035a7';
     implementation = '0x6003';
     await expect(
-      migrate(context, 'password', 'key', 'backup'),
+      migrate(context, 'password', 'key', 'backup', 'authorize'),
     ).resolves.toMatchObject({ step: 'authorize' });
     expect(commitAccountBinding).toHaveBeenCalledWith(
       expect.objectContaining({ before: 'a', after: 'b' }),
@@ -203,7 +226,7 @@ describe('7702 migration network guard', () => {
     jest
       .mocked(listPostQuantumKeys)
       .mockResolvedValue([{ ...key, boundAddress: from } as never]);
-    await migrate(context, 'password', 'key', 'backup');
+    await migrate(context, 'password', 'key', 'backup', 'authorize');
     expect(context.submit.mock.calls[0][0]).not.toHaveProperty(
       'authorizationList',
     );

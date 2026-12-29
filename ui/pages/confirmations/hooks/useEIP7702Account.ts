@@ -23,7 +23,11 @@ import { selectDefaultRpcEndpointByChainId } from '../../../selectors';
 import { useConfirmationNavigation } from './useConfirmationNavigation';
 
 export function useEIP7702Account(
-  { chainId, onRedirect }: { chainId: Hex; onRedirect?: () => void } = {
+  {
+    chainId,
+    onRedirect,
+    clientId,
+  }: { chainId: Hex; onRedirect?: (id: string) => void; clientId?: string } = {
     chainId: '0x',
   },
 ) {
@@ -33,7 +37,9 @@ export function useEIP7702Account(
   const defaultRpcEndpoint = useSelector((state) =>
     selectDefaultRpcEndpointByChainId(state, chainId),
   ) ?? { defaultRpcEndpoint: {} };
-  const { networkClientId } = defaultRpcEndpoint as { networkClientId: string };
+  const networkClientId =
+    clientId ??
+    (defaultRpcEndpoint as { networkClientId: string }).networkClientId;
 
   const isRedirectPending = confirmations.some(
     (conf) => conf.id === transactionId,
@@ -166,9 +172,9 @@ export function useEIP7702Account(
   }, [networkClientId]);
 
   useEffect(() => {
-    if (isRedirectPending) {
+    if (isRedirectPending && transactionId) {
+      onRedirect?.(transactionId);
       navigateToId(transactionId);
-      onRedirect?.();
     }
   }, [isRedirectPending, navigateToId, transactionId, onRedirect]);
 

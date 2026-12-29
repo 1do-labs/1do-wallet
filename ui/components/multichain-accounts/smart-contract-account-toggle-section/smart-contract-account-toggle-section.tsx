@@ -3,163 +3,348 @@ import { Hex } from '@metamask/utils';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { TransactionMeta } from '@metamask/transaction-controller';
-import {
-  Box,
-  ButtonLink,
-  ButtonLinkSize,
-  ButtonPrimary,
-  ButtonPrimarySize,
-  Text,
-} from '../../component-library';
+import { Box } from '../../component-library';
 import {
   AlignItems,
   Display,
   JustifyContent,
-  BlockSize,
-  TextVariant,
-  TextColor,
-  BackgroundColor,
 } from '../../../helpers/constants/design-system';
 import { useI18nContext } from '../../../hooks/useI18nContext';
-import ZENDESK_URLS from '../../../helpers/constants/zendesk-url';
 import { useEIP7702Networks } from '../../../pages/confirmations/hooks/useEIP7702Networks';
 import { useEIP7702Account } from '../../../pages/confirmations/hooks/useEIP7702Account';
 import { useBatchAuthorizationRequests } from '../../../pages/confirmations/hooks/useBatchAuthorizationRequests';
 import { SmartContractAccountToggle } from '../smart-contract-account-toggle';
 import Preloader from '../../ui/icon/preloader';
-import { CONFIRM_TRANSACTION_ROUTE } from '../../../helpers/constants/routes';
+import {
+  ACCOUNT_LIST_PAGE_ROUTE,
+  DEFAULT_ROUTE,
+  MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE,
+  CONFIRM_TRANSACTION_ROUTE,
+} from '../../../helpers/constants/routes';
 import { unconfirmedTransactionsListSelector } from '../../../selectors';
 import { setRedirectAfterDefaultPage } from '../../../ducks/history/history';
-import { getCurrentChainId } from '../../../../shared/lib/selectors/networks';
+import {
+  getCurrentChainId,
+  getNetworkConfigurationsByChainId,
+  getSelectedNetworkClientId,
+} from '../../../../shared/lib/selectors/networks';
 import { useOneDoSmartAccountStatus } from '../../../hooks/accounts/useOneDoSmartAccountStatus';
+
+import { runtimeQuoteMessage } from '../../../hooks/accounts/runtime-quote-message';
+import { useRuntimeQuote } from '../../../hooks/accounts/useRuntimeQuote';
+import { getOneDo7702Delegate } from '../../../../shared/lib/eip7702-utils';
+import { toggleNetworkMenu, getRuntimeQuote } from '../../../store/actions';
+import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
+import { SetupHeading } from '../../../pages/multichain-accounts/smart-account-page/setup-heading';
 
 type SmartContractAccountToggleSectionProps = {
   address: string;
+  name?: string;
+  initialPq?: boolean;
+  onSetup?: () => void;
+  onManage?: () => void;
+
   returnToPage?: string; // Optional page to return to after transaction
 };
 
 export const SmartContractAccountToggleSection = ({
   address,
   returnToPage,
+  name,
+  initialPq,
+  onSetup,
+  onManage,
 }: SmartContractAccountToggleSectionProps) => {
   const t = useI18nContext();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [pendingUpgrade, setPendingUpgrade] = useState(false);
-  const { network7702List, pending } = useEIP7702Networks(address);
-  const selectedChainId = useSelector(getCurrentChainId);
-  const currentNetwork =
-    network7702List?.find(
-      (network) =>
-        network.chainIdHex === selectedChainId &&
-        network.upgradeContractAddress,
-    ) ?? network7702List?.find((network) => network.upgradeContractAddress);
-  const targetChainId = currentNetwork?.chainIdHex ?? ('0x' as Hex);
-  const { upgradeAccount } = useEIP7702Account({
+  const [choice, choose] = useState<'eoa' | 'runtime' | 'pq'>(
+    initialPq ? 'pq' : 'runtime',
+  );
+  const targetChainId = useSelector(getCurrentChainId);
+  const network = useSelector(getNetworkConfigurationsByChainId)?.[
+    targetChainId
+  ];
+  const delegate = getOneDo7702Delegate(targetChainId);
+  const { quote, recheck } = useRuntimeQuote(address, targetChainId);
+  const [failed, setFailed] = useState(false);
+  const clientId = useSelector(getSelectedNetworkClientId);
+  const state = quote?.state;
+  const locked = state === 'permanent' || state === 'provisional';
+  const target = locked ? 'pq' : choice;
+  const current =
+    state &&
+    (
+      {
+        active: 'runtime',
+        permanent: 'pq',
+        ready: 'eoa',
+        fund: 'eoa',
+      } as Record<string, string>
+    )[state];
+  function badge(id: string) {
+    let text;
+    if (id === current) {
+      text = t('modeCurrent');
+    } else if (id === 'runtime' && !locked) {
+      text = t('modeRecommended');
+    } else if (id === 'pq') {
+      text = t('modeExperimental');
+    }
+    return text && <span className="runtime-setup__badge">{text}</span>;
+  }
+  const afterAuthorization = useCallback(
+    (id: string) => {
+      if (target !== 'pq') {
+        return;
+      }
+      const path = `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(
+        address,
+      )}?setup=migrate&deployment=${encodeURIComponent(id)}`;
+      dispatch(setRedirectAfterDefaultPage({ path, address }));
+    },
+    [target, address, dispatch],
+  );
+  const { upgradeAccount, downgradeAccount } = useEIP7702Account({
     chainId: targetChainId,
-    onRedirect: () => null,
+    clientId,
+    onRedirect: afterAuthorization,
   });
   const { hasPendingRequests } = useBatchAuthorizationRequests(
     address as Hex,
     targetChainId,
   );
-  const {
-    isActive,
-    pendingUpgradeTransaction,
-    refresh: refreshSmartAccountStatus,
-    setActive: setSmartAccountActive,
-  } = useOneDoSmartAccountStatus({
+  const { pendingUpgradeTransaction } = useOneDoSmartAccountStatus({
     address: address as Hex,
     chainId: targetChainId,
-    enabled: Boolean(currentNetwork?.upgradeContractAddress),
+    enabled: Boolean(delegate),
   });
   const unconfirmedTransactions = useSelector(
     unconfirmedTransactionsListSelector,
   );
 
-  const findAndRedirectToTransaction = useCallback(() => {
-    if (pendingUpgradeTransaction?.id) {
-      navigate(`${CONFIRM_TRANSACTION_ROUTE}/${pendingUpgradeTransaction.id}`);
-      return true;
+  const unapproved = unconfirmedTransactions.find(
+    (tx: TransactionMeta) =>
+      tx.txParams?.from?.toLowerCase() === address.toLowerCase() &&
+      tx.chainId === targetChainId &&
+      Boolean(tx.txParams.authorizationList?.length),
+  );
+  const waiting =
+    hasPendingRequests || Boolean(pendingUpgradeTransaction || unapproved);
+  const switchAccount =
+    state === 'account' || state === 'contract' || state === 'other';
+  const wrongChain =
+    target === 'pq' && Number(targetChainId) !== HEGOTA_CHAIN_ID;
+  const unchanged = current === target;
+  const funding = !unchanged && (state === 'fund' || quote?.insufficient);
+  const reason = state && runtimeQuoteMessage[state];
+  function notice() {
+    if (waiting) {
+      return t(unapproved ? 'runtimePending' : 'pqDeployPending');
     }
-
-    const matchingTransactions = unconfirmedTransactions.filter(
-      (tx: TransactionMeta) =>
-        tx.txParams?.from === address && tx.chainId === targetChainId,
-    );
-
-    if (matchingTransactions.length === 0) {
-      return false;
+    if (failed) {
+      return t('runtimeFailed');
     }
-
-    const latestTransaction = matchingTransactions.sort(
-      (a: TransactionMeta, b: TransactionMeta) => b.time - a.time,
-    )[0];
-
-    if (returnToPage) {
-      const redirectPath =
-        returnToPage === '/account-details'
-          ? `${returnToPage}/${address}`
-          : returnToPage;
-      dispatch(setRedirectAfterDefaultPage({ path: redirectPath, address }));
+    if (switchAccount && reason) {
+      return t(reason);
     }
-
-    navigate(`${CONFIRM_TRANSACTION_ROUTE}/${latestTransaction.id}`);
-    return true;
-  }, [
-    unconfirmedTransactions,
-    address,
-    targetChainId,
-    pendingUpgradeTransaction?.id,
-    navigate,
-    returnToPage,
-    dispatch,
-  ]);
-
-  const handleUpgradeClick = useCallback(async () => {
-    if (
-      !currentNetwork?.upgradeContractAddress ||
-      hasPendingRequests ||
-      pendingUpgradeTransaction ||
-      isActive
-    ) {
-      findAndRedirectToTransaction();
+    if (wrongChain) {
+      return t('runtimeHegota');
+    }
+    if (funding) {
+      return t('runtimeFund');
+    }
+    if (reason && !unchanged) {
+      return t(reason);
+    }
+    if (state === 'permanent') {
+      return t('modePermanent');
+    }
+    if (state === 'provisional') {
+      return t('modeResume');
+    }
+    if (target === 'pq') {
+      return t(state === 'ready' ? 'modeFirst' : 'modeFinalHint');
+    }
+    if (target === 'eoa' && state === 'active') {
+      return t('modeRevokeHint');
+    }
+    return null;
+  }
+  function label() {
+    if (waiting) {
+      return t(unapproved ? 'runtimeReview' : 'done');
+    }
+    if (!state || pendingUpgrade) {
+      return t('loading');
+    }
+    if (switchAccount) {
+      return t('runtimeSwitchAccount');
+    }
+    if (wrongChain || state === 'network') {
+      return t('runtimeSwitch');
+    }
+    if (funding || state === 'retry') {
+      return t('tryAgain');
+    }
+    if (unchanged) {
+      return t(current === 'eoa' ? 'done' : 'runtimeSettings');
+    }
+    if (target === 'eoa') {
+      return t('modeRevoke');
+    }
+    if (target === 'pq') {
+      return t(state === 'ready' ? 'modeFirstAction' : 'continue');
+    }
+    return t('runtimeEnable');
+  }
+  async function handleUpgradeClick() {
+    if (pendingUpgrade) {
       return;
     }
-
-    setPendingUpgrade(true);
-    try {
-      if (await refreshSmartAccountStatus()) {
-        setSmartAccountActive(true);
+    if (waiting) {
+      if (!unapproved) {
+        navigate(DEFAULT_ROUTE);
         return;
       }
-      await upgradeAccount(
-        address as Hex,
-        currentNetwork.upgradeContractAddress,
-      );
-      findAndRedirectToTransaction();
+      if (returnToPage) {
+        const path =
+          returnToPage === '/account-details'
+            ? `${returnToPage}/${address}`
+            : returnToPage;
+        dispatch(setRedirectAfterDefaultPage({ path, address }));
+      }
+      navigate(`${CONFIRM_TRANSACTION_ROUTE}/${unapproved.id}`);
+      return;
+    }
+    setFailed(false);
+    if (switchAccount) {
+      navigate(ACCOUNT_LIST_PAGE_ROUTE);
+      return;
+    }
+    if (wrongChain || state === 'network') {
+      dispatch(toggleNetworkMenu());
+      return;
+    }
+    if (unchanged) {
+      if (current === 'eoa') {
+        navigate(DEFAULT_ROUTE);
+      } else {
+        onManage?.();
+      }
+      return;
+    }
+    if (!delegate || funding || !state || state === 'retry') {
+      recheck();
+      return;
+    }
+    setPendingUpgrade(true);
+    try {
+      const latest = await getRuntimeQuote(address, targetChainId);
+      if (latest.state !== state || latest.insufficient) {
+        recheck();
+        return;
+      }
+      if (state === 'ready' && target !== 'eoa') {
+        await upgradeAccount(address as Hex, delegate);
+      } else if (state === 'active' && target === 'eoa') {
+        await downgradeAccount(address as Hex);
+      } else if (
+        (state === 'active' || state === 'provisional') &&
+        target === 'pq'
+      ) {
+        onSetup?.();
+      } else {
+        recheck();
+      }
+    } catch {
+      setFailed(true);
+      recheck();
     } finally {
       setPendingUpgrade(false);
     }
-  }, [
-    address,
-    currentNetwork?.upgradeContractAddress,
-    findAndRedirectToTransaction,
-    hasPendingRequests,
-    pendingUpgradeTransaction,
-    isActive,
-    refreshSmartAccountStatus,
-    setSmartAccountActive,
-    upgradeAccount,
-  ]);
+  }
+  const modes = [
+    { id: 'eoa', title: t('runtimeOrdinary'), hint: t('modeEoaHint') },
+    { id: 'runtime', title: t('runtimeOnly'), hint: t('runtimeOnlyHint') },
+    { id: 'pq', title: t('pqManage'), hint: t('modePqHint') },
+  ] as const;
+  return (
+    <>
+      <SetupHeading title={t('runtimeMode')} description={t('modeSubtitle')} />
+      <div className="runtime-setup__card">
+        <div className="runtime-setup__row">
+          <span>
+            <strong>{name || t('account')}</strong>
+            <small title={address}>
+              {address.slice(0, 8)}…{address.slice(-6)}
+            </small>
+          </span>
+          <span className="runtime-setup__tag">
+            {network?.name ?? targetChainId}
+          </span>
+        </div>
+        <div role="radiogroup" aria-label={t('runtimeMode')}>
+          {modes.map(({ id, title, hint }) => (
+            <label key={id} className="runtime-setup__row">
+              <span>
+                <strong>{title}</strong>
+                {badge(id)}
+                <small>{hint}</small>
+              </span>
+              <input
+                type="radio"
+                name="runtimeMode"
+                value={id}
+                checked={target === id}
+                disabled={pendingUpgrade || waiting || locked}
+                onChange={() => {
+                  choose(id);
+                  setFailed(false);
+                }}
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+      <div role="status" className="runtime-setup__notice">
+        {notice()}
+      </div>
+      {funding && !wrongChain && (
+        <button
+          type="button"
+          className="runtime-setup__link"
+          onClick={() => navigator.clipboard.writeText(address)}
+        >
+          {t('runtimeCopy')}
+        </button>
+      )}
+      <div className="runtime-setup__bottom">
+        <button
+          className="runtime-setup__primary"
+          type="button"
+          disabled={pendingUpgrade || (!state && !waiting)}
+          aria-busy={pendingUpgrade || (!state && !waiting)}
+          onClick={handleUpgradeClick}
+          data-testid="smart-account-upgrade-button"
+        >
+          {label()}
+        </button>
+      </div>
+    </>
+  );
+};
 
-  const isUpgradeButtonDisabled =
-    pending ||
-    pendingUpgrade ||
-    !currentNetwork?.upgradeContractAddress ||
-    currentNetwork.isSupported ||
-    isActive;
-
+export function NetworkDelegations({
+  address,
+  returnToPage,
+}: {
+  address: string;
+  returnToPage?: string;
+}) {
+  const t = useI18nContext();
+  const { network7702List, pending } = useEIP7702Networks(address);
   const networkList = useMemo(() => {
     if (pending) {
       return (
@@ -191,53 +376,12 @@ export const SmartContractAccountToggleSection = ({
   }, [pending, network7702List, address, returnToPage]);
 
   return (
-    <Box
-      width={BlockSize.Full}
-      backgroundColor={BackgroundColor.backgroundSection}
-      paddingTop={3}
-      paddingBottom={4}
-      paddingLeft={4}
-      paddingRight={2}
-      style={{ borderRadius: '8px' }}
-    >
-      <Box paddingRight={2}>
-        <Text variant={TextVariant.bodyMdMedium} marginBottom={2}>
-          {t('enableSmartContractAccount')}
-        </Text>
-        <Text color={TextColor.textAlternative} variant={TextVariant.bodySm}>
-          {t('enableSmartContractAccountDescription')}{' '}
-          <ButtonLink
-            onClick={() => {
-              global.platform.openTab({
-                url: ZENDESK_URLS.ACCOUNT_UPGRADE,
-              });
-            }}
-            size={ButtonLinkSize.Sm}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              height: '22px',
-              fontSize: '14px',
-              lineHeight: '22px',
-              verticalAlign: 'baseline',
-            }}
-          >
-            {t('learnMoreUpperCase')}
-          </ButtonLink>
-        </Text>
-        <ButtonPrimary
-          block
-          marginTop={4}
-          size={ButtonPrimarySize.Lg}
-          loading={pendingUpgrade}
-          disabled={isUpgradeButtonDisabled}
-          onClick={handleUpgradeClick}
-          data-testid="smart-account-upgrade-button"
-        >
-          {t('upgradeSmartAccount')}
-        </ButtonPrimary>
-      </Box>
-      <Box>{networkList}</Box>
-    </Box>
+    <details className="runtime-setup__card">
+      <summary className="runtime-setup__row">{t('runtimeManage')}</summary>
+      {networkList}
+      {!pending && !network7702List.length && (
+        <p>{t('runtimeNoDelegations')}</p>
+      )}
+    </details>
   );
-};
+}
