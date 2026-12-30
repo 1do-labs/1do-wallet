@@ -2798,9 +2798,6 @@
   "modeFinalHint": {
     "message": "Back up the post-quantum key before permanently changing who can sign."
   },
-  "modeFirst": {
-    "message": "Check your gas balance before upgrading."
-  },
   "modePermanent": {
     "message": "Your original EOA key is permanently disabled on this network. Save a fresh encrypted backup in account settings."
   },
@@ -3642,9 +3639,6 @@
   "pqDisconnect": {
     "message": "Stop sharing with sites"
   },
-  "pqManage": {
-    "message": "Post-quantum account"
-  },
   "pqFrameCap": {
     "message": "Maximum fee"
   },
@@ -3654,6 +3648,9 @@
   "pqFrameError": {
     "message": "Check your wallet password, key and network, then try again."
   },
+  "pqManage": {
+    "message": "Post-quantum account"
+  },
   "pqMigrateConsent": {
     "message": "I backed up this PQ key and understand that the original EOA key will permanently lose authority."
   },
@@ -3662,12 +3659,6 @@
   },
   "pqMigrateWarning": {
     "message": "Test accounts only. This permanently disables your EOA key on Hegotá and ends existing sessions. Only this post-quantum key can sign afterward. Export a new backup after signing, even if interrupted."
-  },
-  "pqUpgradeActivity": {
-    "message": "Post-quantum upgrade"
-  },
-  "pqUpgradeConfirmation": {
-    "message": "Your address stays the same. Your original key will permanently lose signing access on this network. Existing sessions will end."
   },
   "pqSharing": {
     "message": "Connected sites on app.1do.io and local test pages on port 3100 can discover this address."
@@ -3693,11 +3684,11 @@
   "pqTxPending": {
     "message": "Waiting for a transaction hash. Do not submit again."
   },
-  "pqTxReview": {
-    "message": "Confirmation required. Nothing has been sent yet."
-  },
   "pqTxReverted": {
     "message": "The upgrade transaction reverted. Check the receipt before retrying with the same key."
+  },
+  "pqTxReview": {
+    "message": "Confirmation required. Nothing has been sent yet."
   },
   "pqTxStopped": {
     "message": "Upgrade submission failed. Check your network and use the same key when retrying."
@@ -3707,6 +3698,12 @@
   },
   "pqTxUnknown": {
     "message": "Submission could not be verified. Check activity before retrying."
+  },
+  "pqUpgradeActivity": {
+    "message": "Post-quantum upgrade"
+  },
+  "pqUpgradeConfirmation": {
+    "message": "Your address stays the same. Your original key will permanently lose signing access on this network. Existing sessions will end."
   },
   "preferencesAndDisplay": {
     "message": "Preferences and display"
@@ -4081,11 +4078,26 @@
   "runtimeAddApp": {
     "message": "Add app"
   },
+  "runtimeBackupConflict": {
+    "message": "This backup is missing local keys or has different bindings or key data. Local keys are unchanged."
+  },
   "runtimeBackupHint": {
     "message": "Save a file or copy an encrypted code"
   },
+  "runtimeBackupInvalid": {
+    "message": "Choose a valid 1Do post-quantum backup file or paste its encrypted code."
+  },
   "runtimeBackupMismatch": {
     "message": "Choose the latest encrypted backup for this key and check your password."
+  },
+  "runtimeBackupOptions": {
+    "message": "Backup options"
+  },
+  "runtimeBackupPassword": {
+    "message": "Could not unlock the backup. Check that this wallet uses the password from export and that the backup is intact."
+  },
+  "runtimeBackupStale": {
+    "message": "This backup has an older signing count. Export a fresh backup from the wallet you last used."
   },
   "runtimeBackupTitle": {
     "message": "Back up keys"
@@ -4099,11 +4111,26 @@
   "runtimeChooseHint": {
     "message": "Choose a key for your post-quantum account."
   },
+  "runtimeChooseNetwork": {
+    "message": "Choose a supported network"
+  },
+  "runtimeCodeCopied": {
+    "message": "Encrypted code copied. Save it privately and clear your clipboard."
+  },
+  "runtimeCodeCopyFailed": {
+    "message": "Could not copy the code. Download the encrypted file instead."
+  },
+  "runtimeCodeLabel": {
+    "message": "Encrypted backup code or JSON"
+  },
   "runtimeContract": {
     "message": "Contract account. Switch to an eligible EOA."
   },
   "runtimeCopy": {
     "message": "Copy funding address"
+  },
+  "runtimeCopyCode": {
+    "message": "Copy encrypted backup code"
   },
   "runtimeEnable": {
     "message": "Enable 1Do Runtime"
@@ -4129,68 +4156,23 @@
   "runtimeHomeHint": {
     "message": "Activate Runtime"
   },
-  "runtimeUnavailable": {
-    "message": "Runtime unavailable on Devnet-1. Retry"
-  },
-  "runtimeUpgradePq": {
-    "message": "Upgrade to PQ"
-  },
-  "runtimeResumeMismatch": {
-    "message": "Choose the backup for this address and key."
-  },
   "runtimeHomeResume": {
     "message": "Resume upgrade"
   },
   "runtimeImport": {
     "message": "Import a backup"
   },
-  "runtimeChooseNetwork": {
-    "message": "Choose a supported network"
+  "runtimeImportBusy": {
+    "message": "Checking backup…"
   },
   "runtimeImportDescription": {
     "message": "Choose your latest Devnet-1 backup."
   },
-  "runtimeImportReview": {
-    "message": "Import and review"
-  },
-  "runtimePaste": {
-    "message": "Paste a backup instead"
-  },
-  "runtimeCodeLabel": {
-    "message": "Encrypted backup code or JSON"
-  },
-  "runtimeCopyCode": {
-    "message": "Copy encrypted backup code"
-  },
-  "runtimeCodeCopied": {
-    "message": "Encrypted code copied. Save it privately and clear your clipboard."
-  },
-  "runtimeCodeCopyFailed": {
-    "message": "Could not copy the code. Download the encrypted file instead."
-  },
-  "runtimeBackupStale": {
-    "message": "This backup has an older signing count. Export a fresh backup from the wallet you last used."
-  },
-  "runtimeBackupConflict": {
-    "message": "This backup is missing local keys or has different bindings or key data. Local keys are unchanged."
-  },
-  "runtimeBackupInvalid": {
-    "message": "Choose a valid 1Do post-quantum backup file or paste its encrypted code."
-  },
-  "runtimeBackupPassword": {
-    "message": "Could not unlock the backup. Check that this wallet uses the password from export and that the backup is intact."
-  },
-  "runtimeVerifiedHint": {
-    "message": "Backup verified. Confirm the permanent change to your signing key."
-  },
-  "runtimeBackupOptions": {
-    "message": "Backup options"
-  },
-  "runtimeImportBusy": {
-    "message": "Checking backup…"
-  },
   "runtimeImportHint": {
     "message": "Encrypted file or backup code"
+  },
+  "runtimeImportReview": {
+    "message": "Import and review"
   },
   "runtimeImportWarning": {
     "message": "Use the wallet password from export. Never sign from two copies. Rotate used keys first."
@@ -4240,6 +4222,9 @@
   "runtimePasswordRequired": {
     "message": "Enter your wallet password first."
   },
+  "runtimePaste": {
+    "message": "Paste a backup instead"
+  },
   "runtimePending": {
     "message": "An authorization is pending. Review it before continuing."
   },
@@ -4254,6 +4239,9 @@
   },
   "runtimeRestoreHint": {
     "message": "Choose a file or paste an encrypted backup"
+  },
+  "runtimeResumeMismatch": {
+    "message": "Choose the backup for this address and key."
   },
   "runtimeRetry": {
     "message": "Could not verify the network or account. Retry."
@@ -4285,11 +4273,20 @@
   "runtimeSwitchAccount": {
     "message": "Switch account"
   },
+  "runtimeUnavailable": {
+    "message": "Runtime unavailable on Devnet-1. Retry"
+  },
   "runtimeUnlock": {
     "message": "Unlock once for this setup. Your recovery phrase cannot restore these keys."
   },
   "runtimeUnsupported": {
     "message": "This account cannot authorize 7702. Switch account"
+  },
+  "runtimeUpgradePq": {
+    "message": "Upgrade to PQ"
+  },
+  "runtimeVerifiedHint": {
+    "message": "Backup verified. Confirm the permanent change to your signing key."
   },
   "runtimeWalletOrigin": {
     "message": "1Do Wallet"
