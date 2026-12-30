@@ -3586,7 +3586,7 @@
     "message": "Could not export the backup. Check your password and saved keys."
   },
   "postQuantumWalletBackupExported": {
-    "message": "Backup downloaded. Keep the file and wallet password separate. Verify the backup before upgrading."
+    "message": "Backup downloaded. Keep the file and wallet password separate."
   },
   "postQuantumWalletBackupImportError": {
     "message": "Could not restore the backup. Check the encrypted backup and try again."
@@ -3668,6 +3668,72 @@
   },
   "pqSimulationUnavailable": {
     "message": "Balance simulation unavailable. Gas is estimated separately."
+  },
+  "pqStateActive": {
+    "message": "Active"
+  },
+  "pqStateBackup": {
+    "message": "Backup"
+  },
+  "pqStateCheck": {
+    "message": "Verify backup"
+  },
+  "pqStateChecked": {
+    "message": "Backup verified for this address. Verify a fresh backup after signing again."
+  },
+  "pqStateCopied": {
+    "message": "Address copied"
+  },
+  "pqStateCopy": {
+    "message": "Copy address"
+  },
+  "pqStateDetails": {
+    "message": "Key details"
+  },
+  "pqStateEmptyHint": {
+    "message": "No local key vault was found. Restore the latest encrypted backup."
+  },
+  "pqStateFail": {
+    "message": "Could not copy address"
+  },
+  "pqStateFoot": {
+    "message": "Only the post-quantum key can sign on this network. Your recovery phrase cannot restore it."
+  },
+  "pqStateHint": {
+    "message": "Check a saved file or backup code against this address and the latest signing count. This does not restore or replace any keys."
+  },
+  "pqStateKey": {
+    "message": "Signing key"
+  },
+  "pqStateMismatch": {
+    "message": "Could not verify this backup. Check the file, password and address."
+  },
+  "pqStateMissing": {
+    "message": "Restore needed"
+  },
+  "pqStateProtected": {
+    "message": "Post-quantum"
+  },
+  "pqStateRestore": {
+    "message": "Restore key"
+  },
+  "pqStateSave": {
+    "message": "Back up key"
+  },
+  "pqStateStale": {
+    "message": "Update needed"
+  },
+  "pqStateStaleHint": {
+    "message": "Your vault changed. Save a new backup and verify it."
+  },
+  "pqStateUnchecked": {
+    "message": "Not verified"
+  },
+  "pqStateUnknown": {
+    "message": "Unavailable"
+  },
+  "pqStateVerified": {
+    "message": "Verified"
   },
   "pqTxCancelled": {
     "message": "Upgrade transaction cancelled. No new authorization was sent."

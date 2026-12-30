@@ -3586,7 +3586,7 @@
     "message": "无法导出备份，请检查钱包密码与已保存密钥。"
   },
   "postQuantumWalletBackupExported": {
-    "message": "已请求下载加密备份。请分开保存文件和钱包密码，升级前验证备份。"
+    "message": "已下载备份。请分开保存备份文件和钱包密码。"
   },
   "postQuantumWalletBackupImportError": {
     "message": "无法恢复备份，请检查加密备份后重试。"
@@ -3668,6 +3668,72 @@
   },
   "pqSimulationUnavailable": {
     "message": "暂时无法模拟余额变化。Gas 费用已单独估算。"
+  },
+  "pqStateActive": {
+    "message": "已激活"
+  },
+  "pqStateBackup": {
+    "message": "备份"
+  },
+  "pqStateCheck": {
+    "message": "验证备份"
+  },
+  "pqStateChecked": {
+    "message": "已验证此地址的备份。再次签名后请更新并验证备份。"
+  },
+  "pqStateCopied": {
+    "message": "地址已复制"
+  },
+  "pqStateCopy": {
+    "message": "复制地址"
+  },
+  "pqStateDetails": {
+    "message": "密钥详情"
+  },
+  "pqStateEmptyHint": {
+    "message": "未找到本地密钥库，请恢复最新的加密备份。"
+  },
+  "pqStateFail": {
+    "message": "无法复制地址"
+  },
+  "pqStateFoot": {
+    "message": "此网络仅接受抗量子密钥签名，助记词无法恢复该密钥。"
+  },
+  "pqStateHint": {
+    "message": "用已保存的文件或备份码核对当前地址和最新签名次数。验证不会恢复或替换密钥。"
+  },
+  "pqStateKey": {
+    "message": "签名密钥"
+  },
+  "pqStateMismatch": {
+    "message": "无法验证备份，请检查文件、密码和地址。"
+  },
+  "pqStateMissing": {
+    "message": "需要恢复"
+  },
+  "pqStateProtected": {
+    "message": "抗量子"
+  },
+  "pqStateRestore": {
+    "message": "恢复密钥"
+  },
+  "pqStateSave": {
+    "message": "备份密钥"
+  },
+  "pqStateStale": {
+    "message": "需要更新"
+  },
+  "pqStateStaleHint": {
+    "message": "密钥库已变更，请保存并验证新备份。"
+  },
+  "pqStateUnchecked": {
+    "message": "待验证"
+  },
+  "pqStateUnknown": {
+    "message": "暂不可用"
+  },
+  "pqStateVerified": {
+    "message": "已验证"
   },
   "pqTxCancelled": {
     "message": "已取消升级交易，未发送新的授权。"

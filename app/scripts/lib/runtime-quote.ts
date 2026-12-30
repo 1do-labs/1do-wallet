@@ -12,6 +12,7 @@ import {
 import { HEGOTA_CHAIN_ID } from '../../../shared/lib/onedo-runtime/post-quantum';
 import { matchesMigrator } from '../../../shared/lib/onedo-runtime/pq-migration';
 import { verifyWalletAccount } from '../../../shared/lib/onedo-runtime/pq-onboarding';
+import { backupStatus } from './post-quantum-vault';
 import {
   migrationState,
   migrationStep,
@@ -106,7 +107,12 @@ export async function runtimeQuote(
           state: 'permanent',
           enabledApps: await getEnabledApps(provider, from, chainId),
         }
-      : { state: 'permanent' };
+      : {
+          state: 'permanent',
+          backup: await backupStatus(from, account.key).catch(
+            () => 'unknown' as const,
+          ),
+        };
   }
   const delegate = getEip7702DelegationAddress(code);
   let state = 'ready';

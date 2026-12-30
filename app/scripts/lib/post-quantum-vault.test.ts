@@ -9,6 +9,8 @@ import {
 import { encryptorFactory } from './encryptor-factory';
 import { createStandardSigner, STANDARD_REQUEST_LIMIT } from './lean-sphincs';
 import {
+  verifyCurrentBackup,
+  backupStatus,
   bindPostQuantumSessionKey,
   createPostQuantumKey,
   exportPostQuantumVault,
@@ -91,6 +93,44 @@ describe('Post quantum encrypted vault', () => {
     }));
   });
 
+  it('only verifies the current vault for this bound key and expires on a signing attempt', async () => {
+    const receipts = new Map<string, string>();
+    getItem.mockImplementation(
+      async (k) =>
+        receipts.get(k) ?? (k.includes('.verified.') ? null : stored),
+    );
+    setItem.mockImplementation(async (k, v) => {
+      if (k.includes('.verified.')) {
+        receipts.set(k, v as string);
+      } else {
+        stored = v as string;
+      }
+      return v;
+    });
+    expect(await backupStatus(address, publicKey)).toBe('missing');
+    await seedVault({ purpose: 'account', boundAddress: address });
+    const backup = await exportPostQuantumVault('password');
+    expect(await backupStatus(address, publicKey)).toBe('unchecked');
+    await expect(
+      verifyCurrentBackup('password', backup, address, '0x1234'),
+    ).rejects.toThrow('key_mismatch');
+    await expect(
+      verifyCurrentBackup('wrong', backup, address, publicKey),
+    ).rejects.toThrow('wrong_password');
+    await verifyCurrentBackup('password', backup, address, publicKey);
+    expect(await backupStatus(address, publicKey)).toBe('verified');
+    expect(await backupStatus(address, '0x1234')).toBe('unchecked');
+    expect(await backupStatus('0x1234', publicKey)).toBe('unchecked');
+    await signWithPostQuantumKey('password', 'key1', digest, {
+      purpose: 'account',
+      walletAddress: address,
+    });
+    expect(await backupStatus(address, publicKey)).toBe('stale');
+    await expect(
+      verifyCurrentBackup('password', backup, address, publicKey),
+    ).rejects.toThrow('backup_mismatch');
+    expect((await listPostQuantumKeys('password'))[0].requestCount).toBe(1);
+  });
   async function seedVault(overrides: Record<string, unknown> = {}) {
     stored = await encryptor.encrypt('password', storedVault(overrides));
   }

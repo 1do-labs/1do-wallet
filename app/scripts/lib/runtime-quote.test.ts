@@ -6,6 +6,9 @@ import { runtimeQuote } from './runtime-quote';
 jest.mock('../../../shared/lib/onedo-runtime/verify-deployment', () => ({
   verifyOneDoRuntimeDeployment: jest.fn(),
 }));
+jest.mock('./post-quantum-vault', () => ({
+  backupStatus: jest.fn(async () => 'unchecked'),
+}));
 jest.mock('./pq-migration', () => ({
   ...jest.requireActual('./pq-migration'),
   migrationState: jest.fn(),

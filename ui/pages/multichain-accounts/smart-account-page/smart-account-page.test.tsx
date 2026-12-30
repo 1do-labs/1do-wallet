@@ -13,6 +13,7 @@ import {
   bindPostQuantumAccountKey,
   createPostQuantumKey,
   listPostQuantumKeys,
+  verifyPostQuantumBackup,
   exportPostQuantumVault,
   importPostQuantumVault,
   postQuantumSummary,
@@ -46,6 +47,7 @@ jest.mock('../../../store/actions', () => ({
   bindPostQuantumAccountKey: jest.fn(),
   createPostQuantumKey: jest.fn(),
   listPostQuantumKeys: jest.fn(),
+  verifyPostQuantumBackup: jest.fn(),
   exportPostQuantumVault: jest.fn(),
   importPostQuantumVault: jest.fn(),
   postQuantumSummary: jest.fn(),
@@ -181,6 +183,38 @@ describe('SmartAccountPage', () => {
       screen.queryByTestId('select-post-quantum-key-test-key'),
     ).not.toBeInTheDocument();
     expect(createPostQuantumKey).not.toHaveBeenCalled();
+  });
+
+  it('validates a saved backup without restoring or replacing keys', async () => {
+    jest.mocked(getCurrentChainId).mockReturnValue('0x29e15438');
+    jest.mocked(postQuantumSummary).mockResolvedValue({
+      address: MOCK_ADDRESS,
+      ecdsaDisabled: true,
+      sharing: false,
+      balance: '0',
+    });
+    renderBackupPage();
+    fireEvent.click(await screen.findByTestId('pq-verify-mode'));
+    expect(screen.getByTestId('export-post-quantum-backup')).toBeDisabled();
+    const file = new File([BACKUP], 'current.json', {
+      type: 'application/json',
+    });
+    Object.defineProperty(file, 'text', { value: async () => BACKUP });
+    fireEvent.change(screen.getByTestId('pq-check-current'), {
+      target: { files: [file] },
+    });
+    fireEvent.click(screen.getByTestId('export-post-quantum-backup'));
+    await waitFor(() =>
+      expect(verifyPostQuantumBackup).toHaveBeenCalledWith(
+        MOCK_ADDRESS,
+        'test-password',
+        BACKUP,
+      ),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Backup verified');
+    expect(importPostQuantumVault).not.toHaveBeenCalled();
+    expect(exportPostQuantumVault).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Wallet password')).toHaveValue('');
   });
 
   it('downloads only encrypted backup data and clears the password', async () => {

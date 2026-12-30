@@ -90,6 +90,7 @@ export function RuntimePage({
   const resume = params.get('setup') === 'resume';
   const [setup, setSetup] = useState(Boolean(deployment) || resume);
   const [manage, setManage] = useState<ManagementView>();
+  const [fromStatus, setFromStatus] = useState(false);
   const managingKeys = Boolean(manage);
   const [pendingId, setPendingId] = useState<string>();
   const [attempt, retry] = useState(0);
@@ -183,7 +184,8 @@ export function RuntimePage({
   }
   function back() {
     if (manage) {
-      setManage(manage === 'menu' ? undefined : 'menu');
+      setManage(fromStatus || manage === 'menu' ? undefined : 'menu');
+      setFromStatus(false);
     } else if (setup) {
       setPendingId(undefined);
       setSetup(false);
@@ -329,7 +331,10 @@ export function RuntimePage({
         name={name}
         initialPq={direct || params.get('setup') === 'migrate'}
         onSetup={() => setSetup(true)}
-        onManage={() => setManage('menu')}
+        onManage={(view) => {
+          setFromStatus(view !== 'menu');
+          setManage(view);
+        }}
       />
     );
   }

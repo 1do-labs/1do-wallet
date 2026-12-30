@@ -14,6 +14,7 @@ import {
   bindPostQuantumAccountKey,
   listPostQuantumKeys,
   exportPostQuantumVault,
+  verifyPostQuantumBackup,
   importPostQuantumVault,
 } from '../../../store/actions';
 import {
@@ -49,6 +50,7 @@ export function RuntimeManagement({
   const t = useI18nContext();
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState('');
+  const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<BackupSource>();
   const [keys, setKeys] = useState<PostQuantumKeyMetadata[]>();
@@ -174,7 +176,21 @@ export function RuntimeManagement({
     setStatus('');
     let failure = t('postQuantumWalletLoadError');
     try {
-      if (reconnect && selected) {
+      if (checking) {
+        if (!file) {
+          return;
+        }
+        failure = t('pqStateMismatch');
+        await verifyPostQuantumBackup(
+          address,
+          password,
+          await readBackup(file),
+        );
+        setStatus(t('pqStateChecked'));
+        setFile(undefined);
+        setChecking(false);
+        onRefresh();
+      } else if (reconnect && selected) {
         failure = t('postQuantumWalletBindError');
         const bound = await bindPostQuantumAccountKey(
           password,
@@ -215,7 +231,8 @@ export function RuntimeManagement({
         setKeys(await listPostQuantumKeys(password));
       }
     } catch (err) {
-      const message = restore && !reconnect ? backupError(err) : undefined;
+      const message =
+        (restore || checking) && !reconnect ? backupError(err) : undefined;
       setStatus(message ? t(message) : failure);
     } finally {
       setPassword('');
@@ -243,12 +260,16 @@ export function RuntimeManagement({
       autoComplete="off"
     >
       <SetupHeading
-        title={action?.title ?? t('runtimeKeySettings')}
-        description={description()}
+        title={
+          checking
+            ? t('pqStateCheck')
+            : (action?.title ?? t('runtimeKeySettings'))
+        }
+        description={checking ? t('pqStateHint') : description()}
       />
-      {restore && !keys && (
+      {(restore || checking) && !keys && (
         <BackupInput
-          testId="import-post-quantum-backup"
+          testId={checking ? 'pq-check-current' : 'import-post-quantum-backup'}
           value={file}
           disabled={busy}
           onChange={(next, tooLarge) => {
@@ -356,11 +377,28 @@ export function RuntimeManagement({
               data-testid={
                 reconnect ? 'bind-post-quantum-account' : action?.submitId
               }
-              disabled={busy || !password || (restore && !keys && !file)}
+              disabled={
+                busy || !password || ((checking || restore) && !keys && !file)
+              }
             >
-              {submitLabel()}
+              {checking && !busy ? t('pqStateCheck') : submitLabel()}
             </button>
-            {backup && (
+            {backup && permanent && (
+              <button
+                type="button"
+                data-testid="pq-verify-mode"
+                className="runtime-setup__link"
+                disabled={busy}
+                onClick={() => {
+                  setStatus('');
+                  setFile(undefined);
+                  setChecking(!checking);
+                }}
+              >
+                {t(checking ? 'runtimeBackupTitle' : 'pqStateCheck')}
+              </button>
+            )}
+            {backup && !checking && (
               <button
                 type="button"
                 className="runtime-setup__link"

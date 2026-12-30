@@ -34,6 +34,8 @@ import { useRuntimeQuote } from '../../../hooks/accounts/useRuntimeQuote';
 import { getOneDo7702Delegate } from '../../../../shared/lib/eip7702-utils';
 import { toggleNetworkMenu, getRuntimeQuote } from '../../../store/actions';
 import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
+import type { ManagementView } from '../../../pages/multichain-accounts/smart-account-page/runtime-management';
+import { PostQuantumStatus } from '../../../pages/multichain-accounts/smart-account-page/post-quantum-status';
 import { SetupHeading } from '../../../pages/multichain-accounts/smart-account-page/setup-heading';
 
 type SmartContractAccountToggleSectionProps = {
@@ -41,7 +43,7 @@ type SmartContractAccountToggleSectionProps = {
   name?: string;
   initialPq?: boolean;
   onSetup?: () => void;
-  onManage?: () => void;
+  onManage: (view: ManagementView) => void;
 
   returnToPage?: string; // Optional page to return to after transaction
 };
@@ -70,17 +72,14 @@ export const SmartContractAccountToggleSection = ({
   const [failed, setFailed] = useState(false);
   const clientId = useSelector(getSelectedNetworkClientId);
   const state = quote?.state;
-  const locked = state === 'permanent' || state === 'provisional';
+  const locked = state === 'provisional';
   const supportsPq = Number(targetChainId) === HEGOTA_CHAIN_ID;
   const target = supportsPq && (locked || choice === 'pq') ? 'pq' : 'runtime';
   const [revoke, setRevoke] = useState(false);
   const revoking = revoke && state === 'active' && target === 'runtime';
   function badge(id: string) {
     let text;
-    if (
-      (id === 'runtime' && state === 'active') ||
-      (id === 'pq' && state === 'permanent')
-    ) {
+    if (id === 'runtime' && state === 'active') {
       text = t('modeCurrent');
     } else if (id === 'runtime' && !locked && supportsPq) {
       text = t('modeRecommended');
@@ -118,9 +117,7 @@ export const SmartContractAccountToggleSection = ({
     hasPendingRequests || Boolean(pendingUpgradeTransaction || unapproved);
   const switchAccount =
     state === 'account' || state === 'contract' || state === 'other';
-  const unchanged =
-    !revoking &&
-    ((target === 'runtime' && state === 'active') || state === 'permanent');
+  const unchanged = !revoking && target === 'runtime' && state === 'active';
   const funding =
     !unchanged &&
     (state === 'fund' ||
@@ -145,9 +142,6 @@ export const SmartContractAccountToggleSection = ({
     }
     if (reason && !unchanged) {
       return t(reason);
-    }
-    if (state === 'permanent') {
-      return t('modePermanent');
     }
     if (state === 'provisional') {
       return t('modeResume');
@@ -216,7 +210,7 @@ export const SmartContractAccountToggleSection = ({
       return;
     }
     if (unchanged) {
-      onManage?.();
+      onManage('menu');
       return;
     }
     if (
@@ -259,6 +253,15 @@ export const SmartContractAccountToggleSection = ({
     } finally {
       setPendingUpgrade(false);
     }
+  }
+  if (state === 'permanent' && supportsPq) {
+    return (
+      <PostQuantumStatus
+        address={address}
+        backup={quote?.backup}
+        onOpen={onManage}
+      />
+    );
   }
   const modes = [
     { id: 'runtime', title: t('runtimeOnly'), hint: t('runtimeOnlyHint') },

@@ -183,6 +183,7 @@ import {
   createPostQuantumKey,
   bindPostQuantumAccountKey,
   listPostQuantumKeys,
+  verifyCurrentBackup,
   exportPostQuantumVault,
   importPostQuantumVault,
   removePostQuantumKey,
@@ -1605,6 +1606,18 @@ export default class MetamaskController extends EventEmitter {
 
       exportPostQuantumVault: this.exportPostQuantumVault.bind(this),
 
+      verifyPostQuantumBackup: async (from, password, backupJson) => {
+        const context = this.pqContext(from);
+        await this.verifyPassword(password);
+        const policy = await verifyWalletAccount(context.provider, from);
+        if (!context.active()) {
+          throw new Error('post_quantum_context_changed');
+        }
+        await verifyCurrentBackup(password, backupJson, from, policy.key);
+        if (!context.active()) {
+          throw new Error('post_quantum_context_changed');
+        }
+      },
       importPostQuantumVault: this.importPostQuantumVault.bind(this),
 
       signWithPostQuantumKey: this.signWithPostQuantumKey.bind(this),

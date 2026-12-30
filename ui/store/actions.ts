@@ -5557,6 +5557,18 @@ export async function exportPostQuantumVault(
   return await submitRequestToBackground('exportPostQuantumVault', [password]);
 }
 
+export async function verifyPostQuantumBackup(
+  address: string,
+  password: string,
+  backup: string,
+) {
+  return await submitRequestToBackground<void>('verifyPostQuantumBackup', [
+    address,
+    password,
+    backup,
+  ]);
+}
+
 export async function importPostQuantumVault(
   password: string,
   backupJson: string,
@@ -5618,6 +5630,7 @@ export function getRuntimeQuote(
     insufficient?: boolean;
     pqInsufficient?: boolean;
     pqFeeUnavailable?: boolean;
+    backup?: 'verified' | 'stale' | 'missing' | 'unchecked' | 'unknown';
     step?: 'authorize' | 'native';
   }>('runtimeQuote', [from, chainId, key, statusOnly]);
 }

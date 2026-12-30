@@ -8,7 +8,7 @@
  * consumes a request, matching the STANDARD profile limit.
  */
 import localforage from 'localforage';
-import { hashStruct, type Hex } from 'viem';
+import { hashStruct, keccak256, stringToHex, type Hex } from 'viem';
 import {
   HEGOTA_CHAIN_ID,
   PQ_PARAMETER_SET,
@@ -29,6 +29,65 @@ import { encryptorFactory } from './encryptor-factory';
 import { createStandardSigner, STANDARD_REQUEST_LIMIT } from './lean-sphincs';
 
 const STORAGE_KEY = 'onedo.postQuantumVault.702633016.v1';
+// A receipt is specific to an account and its on-chain signing key. Never
+// persist a second copy of the vault, or mark downloads as verified.
+function receiptKey(address: string, publicKey: string) {
+  return `${STORAGE_KEY}.verified.${keccak256(
+    stringToHex([address, publicKey].join(':').toLowerCase()),
+  )}`;
+}
+
+export async function backupStatus(address: string, publicKey: string) {
+  return withLock(async () => {
+    const encrypted = await localforage.getItem<string>(STORAGE_KEY);
+    if (!encrypted) {
+      return 'missing' as const;
+    }
+    const receipt = await localforage.getItem<string>(
+      receiptKey(address, publicKey),
+    );
+    if (!receipt) {
+      return 'unchecked' as const;
+    }
+    return receipt === keccak256(stringToHex(encrypted))
+      ? ('verified' as const)
+      : ('stale' as const);
+  });
+}
+
+// Verification never imports data or changes bindings and request counters.
+export async function verifyCurrentBackup(
+  password: string,
+  backup: string,
+  address: string,
+  publicKey: string,
+) {
+  const encrypted = parseEncryptedBackup(backup);
+  return withLock(async () => {
+    if (
+      !password ||
+      (await localforage.getItem<string>(STORAGE_KEY)) !== encrypted
+    ) {
+      throw Error('post_quantum_backup_mismatch');
+    }
+    const vault = await decryptVault(password, encrypted);
+    const matches = vault.keys.some(
+      (key) =>
+        key.purpose === 'account' &&
+        key.boundAddress?.toLowerCase() === address.toLowerCase() &&
+        key.publicKey.toLowerCase() === publicKey.toLowerCase(),
+    );
+    if (!matches) {
+      throw Error('post_quantum_deployment_key_mismatch');
+    }
+    verifyKeyMaterial(vault);
+    await localforage.setItem(
+      receiptKey(address, publicKey),
+      keccak256(stringToHex(encrypted)),
+    );
+  });
+}
+
 const ENCRYPTION_ITERATIONS = 600_000;
 const VERSION = 1;
 const encryptor = encryptorFactory(ENCRYPTION_ITERATIONS);

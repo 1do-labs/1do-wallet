@@ -20,6 +20,7 @@ import {
 let mockChain = '0x29e15438';
 let mockQuote: {
   state: string;
+  backup?: string;
   pqInsufficient?: boolean;
   pqFeeUnavailable?: boolean;
 } = { state: 'ready' };
@@ -109,6 +110,7 @@ const mockNetworksData: EIP7702NetworkConfiguration[] = [
 ];
 
 const openSetup = jest.fn();
+const openManage = jest.fn();
 const render = (management = true) => {
   const store = configureStore({
     ...mockState,
@@ -120,6 +122,7 @@ const render = (management = true) => {
       <SmartContractAccountToggleSection
         address={mockAddress}
         onSetup={openSetup}
+        onManage={openManage}
       />
     ),
     store,
@@ -306,15 +309,33 @@ describe('SmartContractAccountToggleSection', () => {
     await waitFor(() => expect(openSetup).toHaveBeenCalledTimes(1));
     expect(mockDowngradeAccount).not.toHaveBeenCalled();
   });
-  it('locks permanent delegation and explains why', () => {
-    mockQuote = { state: 'permanent' };
-    render(false);
-    const options = screen.getAllByRole('radio');
-    expect(options[1]).toBeChecked();
-    expect(options[0]).toBeDisabled();
-    expect(options[1]).toBeDisabled();
-    expect(screen.getByText(messages.modePermanent.message)).toBeVisible();
-  });
+  it.each([
+    ['verified', 'Verified'],
+    ['missing', 'Restore needed'],
+    ['unchecked', 'Not verified'],
+    ['stale', 'Update needed'],
+    ['unknown', 'Unavailable'],
+  ])(
+    'shows a permanent account with %s backup status and direct key actions',
+    (backup, label) => {
+      mockQuote = { state: 'permanent', backup };
+      render(false);
+      expect(screen.queryByRole('radio')).toBeNull();
+      expect(screen.queryByTestId('smart-account-upgrade-button')).toBeNull();
+      expect(screen.getByTestId('pq-security')).toHaveTextContent(label);
+      expect(screen.getByText(messages.pqStateFoot.message)).toBeVisible();
+      fireEvent.click(screen.getByTestId('runtime-open-backup'));
+      fireEvent.click(screen.getByTestId('runtime-open-restore'));
+      fireEvent.click(screen.getByTestId('runtime-open-keys'));
+      expect(openManage.mock.calls).toEqual([
+        ['backup'],
+        ['restore'],
+        ['keys'],
+      ]);
+      expect(mockUpgradeAccount).not.toHaveBeenCalled();
+      expect(mockDowngradeAccount).not.toHaveBeenCalled();
+    },
+  );
   it('explains a submitted authorization without reopening signing', () => {
     mockUseBatchAuthorizationRequests.mockReturnValue({
       hasPendingRequests: true,
