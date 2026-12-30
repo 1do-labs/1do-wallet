@@ -3,6 +3,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { approvePostQuantumApp } from '../../../../store/actions';
 import { PostQuantumAppConfirmation } from './post-quantum-app-confirmation';
 
+jest.mock('../../../../hooks/useI18nContext', () => ({
+  useI18nContext: () => (key: string) => {
+    const en = jest.requireActual(
+      '../../../../../app/_locales/en/messages.json',
+    );
+    return en[key]?.message ?? key;
+  },
+}));
 jest.mock('../../../../store/actions', () => ({
   approvePostQuantumApp: jest.fn(),
 }));
@@ -30,7 +38,7 @@ it('shows session permissions and requires explicit confirmation', async () => {
   );
   expect(screen.getByText('https://app.example')).toBeInTheDocument();
   expect(screen.getByText(request.terms.payee)).toBeInTheDocument();
-  expect(screen.getByText('100')).toBeInTheDocument();
+  expect(screen.getByText('0.0000000000000001 ETH')).toBeInTheDocument();
   expect(screen.getByText(/updated encrypted backup/u)).toBeInTheDocument();
   expect(approvePostQuantumApp).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('Wallet password'), {
@@ -41,4 +49,56 @@ it('shows session permissions and requires explicit confirmation', async () => {
     expect(approvePostQuantumApp).toHaveBeenCalledWith('id', 'test-password'),
   );
   expect(screen.getByLabelText('Wallet password')).toHaveValue('');
+});
+
+it('uses the existing Clear Signing order rows and keeps raw amounts in details', () => {
+  const message = {
+    erc20: '0x612Ec0b5Dda84e5E9Ef90E05029B892e3439CF6b',
+    nativeAmount: '1000000000000000000',
+    tokenAmount: '1000001',
+    expiry: '4102444800',
+    nonce: '0',
+  };
+  const typedData = {
+    primaryType: 'NativeForTokenOrder',
+    domain: {
+      name: 'Dex Order on 1Do',
+      version: '1',
+      chainId: request.chainId,
+      verifyingContract: request.wallet,
+    },
+    types: {
+      NativeForTokenOrder: Object.keys(message).map((name) => ({
+        name,
+        type: name === 'erc20' ? 'address' : 'uint256',
+      })),
+    },
+    message,
+  };
+  render(
+    <PostQuantumAppConfirmation
+      approvalId="dex"
+      origin="https://app.example"
+      request={{ ...request, kind: 'app', typedData }}
+    />,
+  );
+  expect(screen.getByText('Create Dex native order on 1Do')).toBeVisible();
+  expect(screen.getByText('1 ETH')).toBeVisible();
+  expect(screen.getByText('1.000001 tUSDC')).toBeVisible();
+  expect(screen.getByText(message.nativeAmount)).not.toBeVisible();
+  fireEvent.click(screen.getByText('Advanced details'));
+  expect(screen.getByText(message.nativeAmount)).toBeVisible();
+  expect(screen.getByText('ERC-7730')).toBeVisible();
+});
+
+it('does not offer signing on another network', () => {
+  render(
+    <PostQuantumAppConfirmation
+      approvalId="wrong-chain"
+      origin="https://app.example"
+      request={{ ...request, chainId: 11155111 }}
+    />,
+  );
+  expect(screen.getByRole('alert')).toBeVisible();
+  expect(screen.queryByTestId('pq-app-confirm')).not.toBeInTheDocument();
 });

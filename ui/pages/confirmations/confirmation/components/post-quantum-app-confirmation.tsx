@@ -1,28 +1,18 @@
-import React, { useState } from 'react';
-import {
-  Box,
-  BoxFlexDirection,
-  Button,
-  Text,
-  TextVariant,
-} from '@metamask/design-system-react';
-import {
-  TextField,
-  TextFieldType,
-} from '../../../../components/component-library';
+import React from 'react';
+import { zeroAddress } from 'viem';
 import { approvePostQuantumApp } from '../../../../store/actions';
+import { useI18nContext } from '../../../../hooks/useI18nContext';
 import {
   appApprovalRows,
   type PostQuantumAppApproval,
 } from '../../../../../shared/lib/onedo-runtime/post-quantum-app-rpc';
+import {
+  getOneDoClearSigningForPayload,
+  tokenAmountRow,
+  type OneDoClearSigningRow,
+} from '../../utils/onedo-clear-signing';
+import { localExpiry, PostQuantumReview } from './post-quantum-review';
 
-/**
- * Show the exact business request held by the wallet approval service.
- * @param options0
- * @param options0.approvalId
- * @param options0.origin
- * @param options0.request
- */
 export function PostQuantumAppConfirmation({
   approvalId,
   origin,
@@ -32,78 +22,112 @@ export function PostQuantumAppConfirmation({
   origin: string;
   request: PostQuantumAppApproval;
 }) {
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const rows = [
-    ['Website', origin],
-    ['Network', 'Hegotá Devnet-1'],
-    ['Signature algorithm', 'leanSPHINCS:160-v1'],
-    ...appApprovalRows(request),
-  ];
-  const confirm = async () => {
-    if (busy || !password) {
-      return;
+  const t = useI18nContext();
+  const account = { label: t('pqReviewAccount'), value: request.wallet };
+  const details = appApprovalRows(request).map(([label, value]) => ({
+    label,
+    value,
+  }));
+  let title = t('pqReviewApp');
+  let headline: OneDoClearSigningRow | undefined;
+  let rows: OneDoClearSigningRow[] = [account];
+  if (request.kind === 'app') {
+    const info = getOneDoClearSigningForPayload(
+      request.typedData,
+      request.wallet,
+    );
+    if (info) {
+      title = info.title;
+      rows = info.rows;
+      details.push({ label: 'ERC-7730', value: info.descriptorId });
+      for (const item of info.advancedRows ?? []) {
+        if (item.valueType === 'address') {
+          rows.push(item);
+        }
+      }
+    } else {
+      rows = details;
     }
-    setBusy(true);
-    setError('');
-    const credential = password;
-    setPassword('');
-    try {
-      await approvePostQuantumApp(approvalId, credential);
-    } catch {
-      setError(
-        'Authorization failed. Check the password, bound key, network and request validity.',
+  } else if (
+    request.kind === 'create-session' ||
+    request.kind === 'sign-session'
+  ) {
+    const terms =
+      request.kind === 'create-session' ? request.terms : request.grant;
+    const limit = tokenAmountRow(
+      t('pqReviewSpend'),
+      terms.spendLimit,
+      terms.token,
+    );
+    title = t(
+      request.kind === 'create-session' ? 'pqReviewSpend' : 'pqReviewTotal',
+    );
+    headline =
+      request.kind === 'create-session'
+        ? limit
+        : tokenAmountRow(title, request.newTotalPaid, terms.token);
+    rows.push({ label: t('pqReviewPayee'), value: terms.payee });
+    if (request.kind === 'sign-session') {
+      rows.push(limit, {
+        label: t('pqReviewSession'),
+        value: request.grant.sessionKey,
+      });
+    }
+    if (terms.token !== zeroAddress) {
+      rows.push({ label: t('pqReviewAsset'), value: terms.token });
+    }
+    rows.push({
+      label: t('pqReviewExpires'),
+      value: localExpiry(terms.sessionExpiresAt, t),
+    });
+  } else {
+    if (request.kind === 'revoke-session') {
+      title = t('pqReviewRevoke');
+      rows.push({ label: t('pqReviewSessionId'), value: request.sessionId });
+    } else {
+      if (request.kind === 'set-app-enabled') {
+        title = t(request.enabled ? 'pqReviewEnable' : 'pqReviewDisable');
+      }
+      rows.push(
+        ...details.filter(
+          ({ label }) =>
+            ![
+              'Account',
+              'Operation',
+              'Key epoch',
+              'Expires at',
+              'Order nonce',
+              'Order hash',
+            ].includes(label),
+        ),
       );
-    } finally {
-      setBusy(false);
     }
-  };
+    rows.push({
+      label: t('pqReviewExpires'),
+      value: localExpiry(request.deadline, t),
+    });
+  }
   return (
-    <Box flexDirection={BoxFlexDirection.Column} gap={3} padding={4}>
-      <Text variant={TextVariant.HeadingSm}>
-        Confirm post-quantum authorization
-      </Text>
-      {rows.map(([label, value]) => (
-        <Box key={label}>
-          <Text>{label}</Text>
-          <Text style={{ overflowWrap: 'anywhere' }}>{value}</Text>
-        </Box>
-      ))}
-      <Text>
-        The website can submit this authorization. Each signing attempt consumes
-        a signing request.
-      </Text>
-      <Text>
-        Token amounts use the smallest unit. Timestamps use Unix seconds. Check
-        the account and asset addresses.
-      </Text>
-      {request.kind === 'create-session' && (
-        <Text>
-          A new session key will be stored in the encrypted wallet. Export an
-          updated encrypted backup after creating the session.
-        </Text>
+    <PostQuantumReview
+      key={approvalId}
+      approvalId={approvalId}
+      origin={origin}
+      chainId={request.chainId}
+      title={title}
+      headline={headline}
+      rows={rows}
+      details={details}
+      notice={t('pqReviewAppNotice')}
+      warning={
+        request.kind === 'create-session' ? t('pqReviewBackup') : undefined
+      }
+      action={t(
+        request.kind === 'create-session'
+          ? 'pqReviewGrant'
+          : 'pqReviewAuthorize',
       )}
-      <TextField
-        type={TextFieldType.Password}
-        value={password}
-        disabled={busy}
-        inputProps={{ 'aria-label': 'Wallet password' }}
-        autoComplete={false}
-        onChange={(event) => setPassword(event.target.value)}
-      />
-      {error && (
-        <div role="alert">
-          <Text>{error}</Text>
-        </div>
-      )}
-      <Button
-        disabled={busy || !password}
-        onClick={confirm}
-        data-testid="pq-app-confirm"
-      >
-        {busy ? 'Signing…' : 'Authorize'}
-      </Button>
-    </Box>
+      approve={approvePostQuantumApp}
+      testId="pq-app-confirm"
+    />
   );
 }

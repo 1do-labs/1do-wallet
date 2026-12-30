@@ -97,3 +97,11 @@ export const runtimeAppsByChain: Record<
   11155111: standardApps,
   702633016: hegotaApps,
 };
+
+// Display metadata from 1do-core/packages/deployments/hegota-devnet-1.json.
+export const HEGOTA_DEVNET_1_ASSETS: Record<string, readonly [number, string]> =
+  {
+    '0x612ec0b5dda84e5e9ef90e05029b892e3439cf6b': [6, 'tUSDC'],
+    '0x215aee46587d167c6fbaeaa6ec62d2178f37ca97': [6, 'tUSDT'],
+    '0x6d3155be4b640a56e3ec9f233edea5bfc8661505': [18, '1DO'],
+  };

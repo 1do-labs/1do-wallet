@@ -390,7 +390,7 @@ const formatUnixSeconds = (value: unknown) => {
   }
 
   const seconds = Number(stringValue);
-  if (!Number.isFinite(seconds)) {
+  if (!Number.isFinite(seconds) || Math.abs(seconds) > 8640000000000) {
     return stringValue;
   }
 
@@ -410,7 +410,7 @@ const row = (label: string, value: unknown): OneDoClearSigningRow => ({
 
 const rawAmount = (value: unknown) => `${formatValue(value)} raw units`;
 
-const tokenAmountRow = (
+export const tokenAmountRow = (
   label: string,
   value: unknown,
   tokenAddress: unknown,
@@ -531,7 +531,7 @@ const hasRequiredFields = (
 
 const isWalletScopedTypedData = (
   typedData: TypedDataPayload,
-  confirmation?: SignatureRequestType,
+  signer?: string,
 ) => {
   const verifyingContract = typedData.domain?.verifyingContract;
 
@@ -539,7 +539,6 @@ const isWalletScopedTypedData = (
     return false;
   }
 
-  const signer = confirmation?.msgParams?.from;
   return !isAddress(signer) || isSameAddress(verifyingContract, signer);
 };
 
@@ -1031,10 +1030,12 @@ const getWalletNativeTransferTypedDataRows = (
   }
 };
 
-export const getOneDoTypedDataClearSigning = (
-  confirmation?: SignatureRequestType,
+// Both ordinary signatures and wallet-validated post-quantum requests use the
+// same typed data rows and trusted ERC-7730 descriptors.
+export const getOneDoClearSigningForPayload = (
+  typedData: ExecuteWithSigTypedDataPayload | undefined,
+  signer?: string,
 ): OneDoClearSigningInfo | undefined => {
-  const typedData = parseTypedData(confirmation?.msgParams?.data);
   const domain = typedData?.domain;
   const message = typedData?.message;
   const primaryType = typedData?.primaryType;
@@ -1043,7 +1044,7 @@ export const getOneDoTypedDataClearSigning = (
     !domain ||
     !message ||
     !primaryType ||
-    !isWalletScopedTypedData(typedData, confirmation)
+    !isWalletScopedTypedData(typedData, signer)
   ) {
     return undefined;
   }
@@ -1272,6 +1273,15 @@ export const getOneDoTypedDataClearSigning = (
   }
 
   return undefined;
+};
+
+export const getOneDoTypedDataClearSigning = (
+  confirmation?: SignatureRequestType,
+): OneDoClearSigningInfo | undefined => {
+  return getOneDoClearSigningForPayload(
+    parseTypedData(confirmation?.msgParams?.data),
+    confirmation?.msgParams?.from,
+  );
 };
 
 type RuntimeAccessUpdate = {

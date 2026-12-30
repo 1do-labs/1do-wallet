@@ -1,34 +1,25 @@
-import React, { useState } from 'react';
-
-import {
-  Box,
-  BoxFlexDirection,
-  Button,
-  Text,
-  TextVariant,
-} from '@metamask/design-system-react';
-
-import {
-  TextField,
-  TextFieldType,
-} from '../../../../components/component-library';
-
+import React from 'react';
+import { zeroAddress } from 'viem';
 import { approvePostQuantumPayment } from '../../../../store/actions';
+import { useI18nContext } from '../../../../hooks/useI18nContext';
+import {
+  paymentWithEpoch,
+  type PaymentApproval,
+} from '../../../../../shared/lib/onedo-runtime/post-quantum-payment-rpc';
+import { buildPostQuantumPaymentAuthorization } from '../../../../../shared/lib/onedo-runtime/post-quantum-payment';
+import { getOneDoClearSigningForPayload } from '../../utils/onedo-clear-signing';
+import { localExpiry, PostQuantumReview } from './post-quantum-review';
 
-import type { PaymentApproval } from '../../../../../shared/lib/onedo-runtime/post-quantum-payment-rpc';
-
-/**
- * Render the exact structured payment held by the background approval service.
- *
- * @param props - Wallet-owned approval details.
- *
- * @param props.approvalId - Pending request identifier.
- *
- * @param props.origin - Requesting website origin.
- *
- * @param props.payment - Validated on-chain payment fields.
- *
- */
+function paymentInfo(payment: PaymentApproval) {
+  try {
+    const { typedData } = buildPostQuantumPaymentAuthorization(
+      paymentWithEpoch(payment, BigInt(payment.keyEpoch)),
+    );
+    return getOneDoClearSigningForPayload(typedData, payment.wallet);
+  } catch {
+    return undefined;
+  }
+}
 
 export function PostQuantumPaymentConfirmation({
   approvalId,
@@ -39,113 +30,70 @@ export function PostQuantumPaymentConfirmation({
   origin: string;
   payment: PaymentApproval;
 }) {
-  const [password, setPassword] = useState('');
-
-  const [busy, setBusy] = useState(false);
-
-  const [error, setError] = useState('');
-
+  const t = useI18nContext();
+  const info = React.useMemo(() => paymentInfo(payment), [payment]);
   const nft = payment.purpose === 'gift';
-  const bearer = /^0x0{40}$/iu.test(payment.to);
-  const transferLabel = payment.purpose
-    ? ({ gift: 'NFT gift', redpacket: 'redpacket' } as const)[payment.purpose]
-    : 'payment';
+  const packet = payment.purpose === 'redpacket';
+  const headline = info?.rows.find((item) =>
+    nft ? item.label === 'Token ID' : item.valueType === 'tokenAmount',
+  );
+  if (!info || !headline) {
+    return <div role="alert">{t('pqReviewInvalid')}</div>;
+  }
+  const bearer = payment.to.toLowerCase() === zeroAddress;
+  const [title, action] = {
+    gift: ['pqReviewGift', 'pqReviewSignGift'],
+    redpacket: ['pqReviewRedpacket', 'pqReviewSignPacket'],
+    payment: ['pqReviewPayment', 'pqReviewSign'],
+  }[payment.purpose ?? 'payment'];
   const rows = [
-    ['Authorization', transferLabel],
-    ['Website', origin],
-    ['Network', `Hegotá Devnet-1 (${payment.chainId})`],
-
-    ['Paying account', payment.wallet],
-    ['Recipient', bearer ? 'Anyone holding the claim link' : payment.to],
-
-    ['Asset contract (zero address means ETH)', payment.asset],
-
-    [nft ? 'NFT token ID' : 'Amount in smallest units', payment.value],
-    ['Payment nonce', payment.nonce],
-
-    [
-      'Expires at (UTC)',
-      BigInt(payment.deadline) <= 8640000000000n
-        ? new Date(Number(payment.deadline) * 1000).toISOString()
-        : `${payment.deadline} seconds since Unix epoch`,
-    ],
-
-    ['Key epoch', payment.keyEpoch],
-    ['Signature algorithm', 'leanSPHINCS:160-v1'],
+    { label: t('pqReviewTo'), value: bearer ? t('pqReviewClaim') : payment.to },
+    { label: t('pqReviewFrom'), value: payment.wallet },
+    ...(payment.asset.toLowerCase() === zeroAddress
+      ? []
+      : [
+          {
+            label: t(nft ? 'pqReviewNFT' : 'pqReviewAsset'),
+            value: payment.asset,
+          },
+        ]),
+    { label: t('pqReviewExpires'), value: localExpiry(payment.deadline, t) },
   ];
-
-  const confirm = async () => {
-    if (busy || !password) {
-      return;
-    }
-
-    setBusy(true);
-
-    setError('');
-
-    const credential = password;
-
-    setPassword('');
-
-    try {
-      await approvePostQuantumPayment(approvalId, credential);
-    } catch {
-      setError(
-        'Payment was not signed. Check the password, bound key, network, and payment expiry.',
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  const details = [
+    { label: 'From', value: payment.wallet },
+    { label: 'To', value: payment.to },
+    { label: 'Asset contract', value: payment.asset },
+    {
+      label: nft ? 'NFT token ID' : 'Amount in smallest units',
+      value: payment.value,
+    },
+    { label: 'Payment nonce', value: payment.nonce },
+    {
+      label: 'Expires (UTC)',
+      value:
+        info.rows.find((item) => item.label === 'Expires')?.value ??
+        payment.deadline,
+    },
+    { label: 'Key epoch', value: payment.keyEpoch },
+    { label: 'ERC-7730', value: info.descriptorId },
+  ];
   return (
-    <Box flexDirection={BoxFlexDirection.Column} gap={3} padding={4}>
-      <Text variant={TextVariant.HeadingSm}>
-        Confirm post-quantum {transferLabel}
-      </Text>
-
-      {rows.map(([label, value]) => (
-        <Box key={label}>
-          <Text>{label}</Text>
-          <Text style={{ overflowWrap: 'anywhere' }}>{value}</Text>
-        </Box>
-      ))}
-
-      {bearer && (
-        <div role="alert">
-          <Text>
-            Anyone holding the claim link can receive this asset. Share it only
-            with the intended recipient.
-          </Text>
-        </div>
-      )}
-      <Text>
-        The website can submit this payment after signing. A signing request is
-        consumed even if settlement fails.
-      </Text>
-
-      <TextField
-        type={TextFieldType.Password}
-        value={password}
-        disabled={busy}
-        inputProps={{ 'aria-label': 'Wallet password' }}
-        autoComplete={false}
-        onChange={(event) => setPassword(event.target.value)}
-      />
-
-      {error && (
-        <div role="alert">
-          <Text>{error}</Text>
-        </div>
-      )}
-
-      <Button
-        disabled={busy || !password}
-        onClick={confirm}
-        data-testid="pq-payment-confirm"
-      >
-        {busy ? 'Signing…' : `Sign ${transferLabel}`}
-      </Button>
-    </Box>
+    <PostQuantumReview
+      key={approvalId}
+      approvalId={approvalId}
+      origin={origin}
+      chainId={payment.chainId}
+      title={t(title)}
+      headline={
+        nft ? { label: 'NFT', value: `NFT #${headline.value}` } : headline
+      }
+      rows={rows}
+      details={details}
+      notice={t(nft || packet ? 'pqReviewGiftNotice' : 'pqReviewNotice')}
+      warning={bearer ? t('pqReviewClaimWarning') : undefined}
+      action={t(action)}
+      approve={approvePostQuantumPayment}
+      testId="pq-payment-confirm"
+    />
   );
 }

@@ -21,6 +21,7 @@ import {
 } from '../../../../../helpers/constants/design-system';
 import { DEFAULT_ROUTE } from '../../../../../helpers/constants/routes';
 import useAlerts from '../../../../../hooks/useAlerts';
+import { WalletSigningPassword } from '../../../confirmation/components/post-quantum-review';
 import { useI18nContext } from '../../../../../hooks/useI18nContext';
 import { useConfirmationNavigation } from '../../../hooks/useConfirmationNavigation';
 import {
@@ -459,22 +460,10 @@ const Footer = () => {
             ETH
           </div>
           {frame === 'execute' && (
-            <input
-              type="password"
-              autoComplete="off"
-              aria-label={t('password')}
-              placeholder={t('password')}
+            <WalletSigningPassword
               value={framePassword}
-              onChange={(event) => setFramePassword(event.target.value)}
-              style={{
-                width: '100%',
-                color: 'inherit',
-                background: 'transparent',
-                border: '1px solid var(--color-border-default)',
-                borderRadius: 8,
-                marginTop: 8,
-                padding: 10,
-              }}
+              onChange={setFramePassword}
+              disabled={signingFrame}
             />
           )}
           {frameError && <div role="alert">{frameError}</div>}

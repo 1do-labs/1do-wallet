@@ -3669,6 +3669,117 @@
   "pqSimulationUnavailable": {
     "message": "暂时无法模拟余额变化。Gas 费用已单独估算。"
   },
+  "pqReviewAccount": {
+    "message": "账户"
+  },
+  "pqReviewApp": {
+    "message": "应用授权"
+  },
+  "pqReviewAppNotice": {
+    "message": "签名后该网站可提交授权。每次尝试签名都会消耗一次签名额度。"
+  },
+  "pqReviewAsset": {
+    "message": "资产"
+  },
+  "pqReviewAuthorize": {
+    "message": "确认授权"
+  },
+  "pqReviewBackup": {
+    "message": "钱包将保存会话密钥。签名后请重新导出加密备份。"
+  },
+  "pqReviewClaim": {
+    "message": "持链接者均可领取"
+  },
+  "pqReviewClaimWarning": {
+    "message": "任何持有链接的人都能领取，请只分享给指定收款人。"
+  },
+  "pqReviewDetails": {
+    "message": "高级详情"
+  },
+  "pqReviewDisable": {
+    "message": "停用应用"
+  },
+  "pqReviewEnable": {
+    "message": "启用应用"
+  },
+  "pqReviewError": {
+    "message": "未签名。请检查钱包密码、签名密钥、网络和有效期。"
+  },
+  "pqReviewExpireLong": {
+    "message": "秒（Unix 时间戳）"
+  },
+  "pqReviewExpires": {
+    "message": "有效期至"
+  },
+  "pqReviewFrom": {
+    "message": "付款账户"
+  },
+  "pqReviewGift": {
+    "message": "赠送 NFT"
+  },
+  "pqReviewGiftNotice": {
+    "message": "签名后该网站可提交转账。即使转账失败，也会消耗一次签名额度。"
+  },
+  "pqReviewGrant": {
+    "message": "创建会话支付密钥"
+  },
+  "pqReviewInvalid": {
+    "message": "无法验证该请求，请取消后重试。"
+  },
+  "pqReviewNetwork": {
+    "message": "网络"
+  },
+  "pqReviewNFT": {
+    "message": "NFT 合约"
+  },
+  "pqReviewNotice": {
+    "message": "签名后该网站可提交付款。即使付款失败，也会消耗一次签名额度。"
+  },
+  "pqReviewPassword": {
+    "message": "输入钱包解锁密码"
+  },
+  "pqReviewPayee": {
+    "message": "收款方"
+  },
+  "pqReviewPayment": {
+    "message": "确认付款"
+  },
+  "pqReviewRaw": {
+    "message": "最小单位"
+  },
+  "pqReviewRedpacket": {
+    "message": "创建红包"
+  },
+  "pqReviewRevoke": {
+    "message": "撤销会话支付密钥"
+  },
+  "pqReviewSession": {
+    "message": "会话密钥"
+  },
+  "pqReviewSessionId": {
+    "message": "会话 ID"
+  },
+  "pqReviewSign": {
+    "message": "签名付款"
+  },
+  "pqReviewSignGift": {
+    "message": "签名赠送"
+  },
+  "pqReviewSigning": {
+    "message": "签名中…"
+  },
+  "pqReviewSignPacket": {
+    "message": "签名创建红包"
+  },
+  "pqReviewSpend": {
+    "message": "支付上限"
+  },
+  "pqReviewTo": {
+    "message": "收款方"
+  },
+  "pqReviewTotal": {
+    "message": "新的累计支付金额"
+  },
   "pqStateActive": {
     "message": "已激活"
   },

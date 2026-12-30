@@ -3669,6 +3669,117 @@
   "pqSimulationUnavailable": {
     "message": "Balance simulation unavailable. Gas is estimated separately."
   },
+  "pqReviewAccount": {
+    "message": "Account"
+  },
+  "pqReviewApp": {
+    "message": "App authorization"
+  },
+  "pqReviewAppNotice": {
+    "message": "This site can submit the authorization after you sign. Each signing attempt uses one request."
+  },
+  "pqReviewAsset": {
+    "message": "Asset"
+  },
+  "pqReviewAuthorize": {
+    "message": "Authorize"
+  },
+  "pqReviewBackup": {
+    "message": "A session key will be saved in your wallet. Export an updated encrypted backup after signing."
+  },
+  "pqReviewClaim": {
+    "message": "Anyone with the link"
+  },
+  "pqReviewClaimWarning": {
+    "message": "Anyone holding the claim link can receive this asset. Share it only with the intended recipient."
+  },
+  "pqReviewDetails": {
+    "message": "Advanced details"
+  },
+  "pqReviewDisable": {
+    "message": "Disable app"
+  },
+  "pqReviewEnable": {
+    "message": "Enable app"
+  },
+  "pqReviewError": {
+    "message": "Not signed. Check your wallet password, signing key, network and expiry."
+  },
+  "pqReviewExpireLong": {
+    "message": "seconds since Unix epoch"
+  },
+  "pqReviewExpires": {
+    "message": "Expires"
+  },
+  "pqReviewFrom": {
+    "message": "From"
+  },
+  "pqReviewGift": {
+    "message": "Send NFT gift"
+  },
+  "pqReviewGiftNotice": {
+    "message": "This site can submit the transfer after you sign. Signing uses one request even if the transfer fails."
+  },
+  "pqReviewGrant": {
+    "message": "Create Session Pay key"
+  },
+  "pqReviewInvalid": {
+    "message": "Cannot verify this request. Cancel and try again."
+  },
+  "pqReviewNetwork": {
+    "message": "Network"
+  },
+  "pqReviewNFT": {
+    "message": "NFT collection"
+  },
+  "pqReviewNotice": {
+    "message": "This site can submit the payment after you sign. Signing uses one request even if payment fails."
+  },
+  "pqReviewPassword": {
+    "message": "Enter your wallet unlock password"
+  },
+  "pqReviewPayee": {
+    "message": "Payee"
+  },
+  "pqReviewPayment": {
+    "message": "Confirm payment"
+  },
+  "pqReviewRaw": {
+    "message": "raw units"
+  },
+  "pqReviewRedpacket": {
+    "message": "Create red packet"
+  },
+  "pqReviewRevoke": {
+    "message": "Revoke Session Pay key"
+  },
+  "pqReviewSession": {
+    "message": "Session key"
+  },
+  "pqReviewSessionId": {
+    "message": "Session ID"
+  },
+  "pqReviewSign": {
+    "message": "Sign payment"
+  },
+  "pqReviewSignGift": {
+    "message": "Sign gift"
+  },
+  "pqReviewSigning": {
+    "message": "Signing…"
+  },
+  "pqReviewSignPacket": {
+    "message": "Sign red packet"
+  },
+  "pqReviewSpend": {
+    "message": "Spending limit"
+  },
+  "pqReviewTo": {
+    "message": "To"
+  },
+  "pqReviewTotal": {
+    "message": "New cumulative payment"
+  },
   "pqStateActive": {
     "message": "Active"
   },
