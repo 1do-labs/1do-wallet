@@ -5989,8 +5989,8 @@ __metadata:
   linkType: hard
 
 "@metamask/gator-permissions-controller@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "@metamask/gator-permissions-controller@npm:3.0.0"
+  version: 3.0.1
+  resolution: "@metamask/gator-permissions-controller@npm:3.0.1"
   dependencies:
     "@metamask/7715-permission-types": "npm:^0.5.0"
     "@metamask/base-controller": "npm:^9.0.1"
@@ -6000,9 +6000,9 @@ __metadata:
     "@metamask/snaps-controllers": "npm:^19.0.0"
     "@metamask/snaps-sdk": "npm:^11.0.0"
     "@metamask/snaps-utils": "npm:^12.1.2"
-    "@metamask/transaction-controller": "npm:^63.3.1"
+    "@metamask/transaction-controller": "npm:^64.0.0"
     "@metamask/utils": "npm:^11.9.0"
-  checksum: 10/9694949d0a4c2b2c153c42b8aeff3916d18f2d46b0b22ebf614413eafbdc38b896d12d2185559f0fe99f0c84cd24cc5efaddd948374b2cd09edeeb4cce2301cc
+  checksum: 10/1c269752cc1a601d533ff09c329bcebf374f73bd7e01ec0c85f44289b2bd648dabbceaaa8c7cd2e795b8e9d5647356a0754763b310fcf0eaaf79dae0339cd7fc
   languageName: node
   linkType: hard
 
