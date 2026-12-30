@@ -526,6 +526,34 @@ describe('1Do clear signing utilities', () => {
     });
   });
 
+  it('recognizes verified permanent Runtime self-calls on Hegota', () => {
+    const tx = {
+      chainId: '0x29e15438',
+      delegationAddress: '0x3Ad4230Caef52e992C0652E20A468479B52d6125',
+      id: 'pq-runtime-app',
+      networkClientId: 'hegota',
+      status: TransactionStatus.unapproved,
+      time: Date.now(),
+      type: TransactionType.contractInteraction,
+      txParams: {
+        from: WALLET_ADDRESS,
+        to: WALLET_ADDRESS,
+        data: accountRuntimeInterface.encodeFunctionData('enableApp', [
+          '0x5E9d62a5B9E6607A6F7203fBdEc6097143a4718A',
+        ]),
+      },
+    } as const;
+    expect(getOneDoTransactionClearSigning(tx)?.title).toBe('Enable Dex');
+    expect(
+      getOneDoTransactionClearSigning({
+        ...tx,
+        delegationAddress: WALLET_ADDRESS,
+      }),
+    ).toBeUndefined();
+    expect(
+      getOneDoTransactionClearSigning({ ...tx, chainId: '0xaa36a7' }),
+    ).toBeUndefined();
+  });
   it('recognizes nested disableApp transactions inside executeBatch', () => {
     const disableData = accountRuntimeInterface.encodeFunctionData(
       'disableApp',

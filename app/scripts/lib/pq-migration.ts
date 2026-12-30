@@ -58,6 +58,12 @@ type Context = {
 };
 const hex = (n: bigint) => `0x${n.toString(16)}` as Hex;
 
+// Before a migration proof exists, only its calldata floor is known.
+// Native enrollment uses a fixed frame budget and can be quoted exactly.
+export function minimumPqBalance(empty: boolean, maxFeePerGas: bigint) {
+  return (empty ? enrollmentGas : 300000n) * maxFeePerGas;
+}
+
 export async function migrationState(
   provider: Provider,
   from: Address,
@@ -214,8 +220,7 @@ export async function migrate(
   if (
     typeof initialBalance !== 'string' ||
     !/^0x[0-9a-f]+$/iu.test(initialBalance) ||
-    BigInt(initialBalance) <
-      (state.empty ? enrollmentGas : 300000n) * BigInt(maxFeePerGas)
+    BigInt(initialBalance) < minimumPqBalance(state.empty, BigInt(maxFeePerGas))
   ) {
     throw new Error('post_quantum_insufficient_gas');
   }

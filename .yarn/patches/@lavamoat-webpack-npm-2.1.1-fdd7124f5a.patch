@@ -30,3 +30,9 @@ diff --git a/package.json b/package.json
 +++ b/package.json
 @@ -51,0 +52 @@
 +    "diff": "8.0.2",
+diff --git a/src/runtime/runtime.js b/src/runtime/runtime.js
+--- a/src/runtime/runtime.js
++++ b/src/runtime/runtime.js
+@@ -351 +351 @@
+-    const supportedRuntimeItems = ['O', 'n', 'd', 'o', 'r', 's', 't', 'b', 'j']
++    const supportedRuntimeItems = ['O', 'n', 'd', 'dn', 'o', 'r', 's', 't', 'b', 'j']

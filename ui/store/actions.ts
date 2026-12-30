@@ -5616,6 +5616,8 @@ export function getRuntimeQuote(
       | 'ready';
     enabledApps?: string[];
     insufficient?: boolean;
+    pqInsufficient?: boolean;
+    pqFeeUnavailable?: boolean;
     step?: 'authorize' | 'native';
   }>('runtimeQuote', [from, chainId, key, statusOnly]);
 }

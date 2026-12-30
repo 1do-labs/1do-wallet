@@ -2,18 +2,24 @@ diff --git a/dist/TransactionController.cjs b/dist/TransactionController.cjs
 index 0bdf736..6f1d207 100644
 --- a/dist/TransactionController.cjs
 +++ b/dist/TransactionController.cjs
-@@ -416,8 +416,10 @@ class TransactionController extends base_controller_1.BaseController {
+@@ -227,2 +227,3 @@
+         this.messenger = messenger;
++        this.isPermanentSelfCall = hooks?.isPermanentSelfCall;
+         __classPrivateFieldSet(this, _TransactionController_afterAdd, hooks?.afterAdd ?? (() => Promise.resolve({})), "f");
+@@ -416,8 +417,12 @@ class TransactionController extends base_controller_1.BaseController {
              ? undefined
              : await __classPrivateFieldGet(this, _TransactionController_getPermittedAccounts, "f")?.call(this, origin);
          const internalAccounts = __classPrivateFieldGet(this, _TransactionController_instances, "m", _TransactionController_getInternalAccounts).call(this);
-+        const delegationAddress = await (0, eip7702_1.getDelegationAddress)(txParams.to, this.messenger, networkClientId).catch(() => undefined);
++        const delegationAddress = await (0, eip7702_1.getDelegationAddress)(txParams.to, this.messenger, networkClientId,
++            (code) => this.isPermanentSelfCall?.(chainId, txParams.from, txParams.to, code)
++        ).catch(() => undefined);
          await (0, validation_1.validateTransactionOrigin)({
              data: txParams.data,
 +            delegationAddress,
              from: txParams.from,
              internalAccounts,
              origin,
-@@ -425,7 +427,7 @@ class TransactionController extends base_controller_1.BaseController {
+@@ -425,7 +430,7 @@ class TransactionController extends base_controller_1.BaseController {
              txParams,
              type,
          });
@@ -34,7 +40,11 @@ index c0da68a..694d4ba 100644
  import type { Hex } from "@metamask/utils";
  import type { IncomingTransactionOptions } from "./helpers/IncomingTransactionHelper.cjs";
  import type { TransactionControllerMethodActions } from "./TransactionController-method-action-types.cjs";
-@@ -191,7 +190,7 @@ declare const controllerName = "TransactionController";
+@@ -153,2 +152,3 @@
+         /** Additional logic to execute after adding a transaction. */
+         afterAdd?: AfterAddHook;
++        isPermanentSelfCall?: (chainId: string, from: string, to: string | undefined, code: string) => boolean;
+@@ -191,7 +191,7 @@ declare const controllerName = "TransactionController";
  /**
   * The external actions available to the {@link TransactionController}.
   */
@@ -55,7 +65,11 @@ index 749a7c2..85068aa 100644
  import type { Hex } from "@metamask/utils";
  import type { IncomingTransactionOptions } from "./helpers/IncomingTransactionHelper.mjs";
  import type { TransactionControllerMethodActions } from "./TransactionController-method-action-types.mjs";
-@@ -191,7 +190,7 @@ declare const controllerName = "TransactionController";
+@@ -153,2 +152,3 @@
+         /** Additional logic to execute after adding a transaction. */
+         afterAdd?: AfterAddHook;
++        isPermanentSelfCall?: (chainId: string, from: string, to: string | undefined, code: string) => boolean;
+@@ -191,7 +191,7 @@ declare const controllerName = "TransactionController";
  /**
   * The external actions available to the {@link TransactionController}.
   */
@@ -68,18 +82,24 @@ diff --git a/dist/TransactionController.mjs b/dist/TransactionController.mjs
 index 71bdaf9..275498f 100644
 --- a/dist/TransactionController.mjs
 +++ b/dist/TransactionController.mjs
-@@ -414,8 +414,10 @@ export class TransactionController extends BaseController {
+@@ -225,2 +225,3 @@
+         this.messenger = messenger;
++        this.isPermanentSelfCall = hooks?.isPermanentSelfCall;
+         __classPrivateFieldSet(this, _TransactionController_afterAdd, hooks?.afterAdd ?? (() => Promise.resolve({})), "f");
+@@ -414,8 +415,12 @@ export class TransactionController extends BaseController {
              ? undefined
              : await __classPrivateFieldGet(this, _TransactionController_getPermittedAccounts, "f")?.call(this, origin);
          const internalAccounts = __classPrivateFieldGet(this, _TransactionController_instances, "m", _TransactionController_getInternalAccounts).call(this);
-+        const delegationAddress = await getDelegationAddress(txParams.to, this.messenger, networkClientId).catch(() => undefined);
++        const delegationAddress = await getDelegationAddress(txParams.to, this.messenger, networkClientId,
++            (code) => this.isPermanentSelfCall?.(chainId, txParams.from, txParams.to, code)
++        ).catch(() => undefined);
          await validateTransactionOrigin({
              data: txParams.data,
 +            delegationAddress,
              from: txParams.from,
              internalAccounts,
              origin,
-@@ -423,7 +425,7 @@ export class TransactionController extends BaseController {
+@@ -423,7 +428,7 @@ export class TransactionController extends BaseController {
              txParams,
              type,
          });
@@ -477,3 +497,27 @@ index 708fce3..e61190d 100644
      "@metamask/rpc-errors": "^7.0.2",
      "@metamask/utils": "^11.9.0",
      "async-mutex": "^0.5.0",
+diff --git a/dist/utils/eip7702.cjs b/dist/utils/eip7702.cjs
+--- a/dist/utils/eip7702.cjs
++++ b/dist/utils/eip7702.cjs
+@@ -49,2 +49,2 @@
+-async function getDelegationAddress(address, messenger, networkClientId) {
++async function getDelegationAddress(address, messenger, networkClientId, isPermanentSelfCall) {
+     const code = (await (0, provider_1.rpcRequest)({
+@@ -56,3 +56,3 @@
+     const normalizedCode = (0, utils_1.add0x)(code?.toLowerCase?.() ?? '');
+-    const hasDelegation = code?.length === 48 && normalizedCode.startsWith(exports.DELEGATION_PREFIX);
++    const hasDelegation = code?.length === 48 && (normalizedCode.startsWith(exports.DELEGATION_PREFIX) || isPermanentSelfCall?.(normalizedCode));
+     return hasDelegation
+diff --git a/dist/utils/eip7702.mjs b/dist/utils/eip7702.mjs
+--- a/dist/utils/eip7702.mjs
++++ b/dist/utils/eip7702.mjs
+@@ -45,2 +45,2 @@
+-export async function getDelegationAddress(address, messenger, networkClientId) {
++export async function getDelegationAddress(address, messenger, networkClientId, isPermanentSelfCall) {
+     const code = (await rpcRequest({
+@@ -52,3 +52,3 @@
+     const normalizedCode = add0x(code?.toLowerCase?.() ?? '');
+-    const hasDelegation = code?.length === 48 && normalizedCode.startsWith(DELEGATION_PREFIX);
++    const hasDelegation = code?.length === 48 && (normalizedCode.startsWith(DELEGATION_PREFIX) || isPermanentSelfCall?.(normalizedCode));
+     return hasDelegation

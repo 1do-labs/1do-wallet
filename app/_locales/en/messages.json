@@ -3663,6 +3663,12 @@
   "pqMigrateWarning": {
     "message": "Test accounts only. This permanently disables your EOA key on Hegotá and ends existing sessions. Only this post-quantum key can sign afterward. Export a new backup after signing, even if interrupted."
   },
+  "pqUpgradeActivity": {
+    "message": "Post-quantum upgrade"
+  },
+  "pqUpgradeConfirmation": {
+    "message": "Your address stays the same. Your original key will permanently lose signing access on this network. Existing sessions will end."
+  },
   "pqSharing": {
     "message": "Connected sites on app.1do.io and local test pages on port 3100 can discover this address."
   },

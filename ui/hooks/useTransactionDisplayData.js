@@ -29,6 +29,7 @@ import { isEqualCaseInsensitive } from '../../shared/lib/string-utils';
 import { getTokenValueParam } from '../../shared/lib/metamask-controller-utils';
 import { calcTokenAmount } from '../../shared/lib/transactions-controller-utils';
 
+import { isPqUpgrade } from '../../shared/lib/onedo-runtime/frame-review';
 import { isOneDo7702UpgradeAuthorization } from '../../shared/lib/eip7702-utils';
 import { useI18nContext } from './useI18nContext';
 import { useTokenFiatAmount } from './useTokenFiatAmount';
@@ -103,10 +104,13 @@ export function useTransactionDisplayData(transactionGroup) {
   const mounted = useRef(true);
 
   const primaryValue = primaryTransaction.txParams?.value;
-  const isOneDoSmartAccountUpgrade = isOneDo7702UpgradeAuthorization(
-    initialTransaction.txParams?.authorizationList?.[0]?.address,
-    initialTransaction.chainId,
-  );
+  const postQuantumUpgrade = isPqUpgrade(initialTransaction);
+  const isOneDoSmartAccountUpgrade =
+    postQuantumUpgrade ||
+    isOneDo7702UpgradeAuthorization(
+      initialTransaction.txParams?.authorizationList?.[0]?.address,
+      initialTransaction.chainId,
+    );
 
   let prefix = '-';
   let recipientAddress = to;
@@ -226,7 +230,7 @@ export function useTransactionDisplayData(transactionGroup) {
   if (signatureTypes.includes(type)) {
     title = t('signatureRequest');
   } else if (isOneDoSmartAccountUpgrade) {
-    title = t('upgradeSmartAccount');
+    title = t(postQuantumUpgrade ? 'pqUpgradeActivity' : 'upgradeSmartAccount');
   } else if (type === TransactionType.tokenMethodApprove) {
     prefix = '';
     title = t('approveSpendingCap', [

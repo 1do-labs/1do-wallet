@@ -18,7 +18,11 @@ import {
 } from './smart-contract-account-toggle-section';
 
 let mockChain = '0x29e15438';
-let mockQuote = { state: 'ready' };
+let mockQuote: {
+  state: string;
+  pqInsufficient?: boolean;
+  pqFeeUnavailable?: boolean;
+} = { state: 'ready' };
 jest.mock('../../../../shared/lib/selectors/networks', () => ({
   ...jest.requireActual('../../../../shared/lib/selectors/networks'),
   getCurrentChainId: () => mockChain,
@@ -321,6 +325,27 @@ describe('SmartContractAccountToggleSection', () => {
     expect(
       screen.getByTestId('smart-account-upgrade-button'),
     ).toHaveTextContent(messages.done.message);
+  });
+  it('keeps ordinary activation available if only PQ gas is insufficient', async () => {
+    mockQuote = { state: 'ready', pqInsufficient: true };
+    render(false);
+    const [basic, pq] = screen.getAllByRole('radio');
+    fireEvent.click(pq);
+    expect(screen.getByText(messages.runtimeFund.message)).toBeVisible();
+    fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
+    expect(openSetup).not.toHaveBeenCalled();
+    fireEvent.click(basic);
+    expect(screen.queryByText(messages.runtimeFund.message)).toBeNull();
+    fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
+    await waitFor(() => expect(mockUpgradeAccount).toHaveBeenCalledTimes(1));
+  });
+  it('allows a retry before key generation if the PQ fee is unavailable', () => {
+    mockQuote = { state: 'ready', pqFeeUnavailable: true };
+    render(false);
+    fireEvent.click(screen.getAllByRole('radio')[1]);
+    expect(screen.getByText(messages.pqTxFeeUnavailable.message)).toBeVisible();
+    fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
+    expect(openSetup).not.toHaveBeenCalled();
   });
   it('explains low gas and offers funding and retry', () => {
     mockQuote = { state: 'fund' };

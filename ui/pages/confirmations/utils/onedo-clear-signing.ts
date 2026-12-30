@@ -10,6 +10,7 @@ import {
 import { isOneDoRuntimeAccessUpdateTransaction } from '../../../../shared/lib/onedo-runtime-access';
 import { managementApprovalRows } from '../../../../shared/lib/onedo-runtime/post-quantum-app-rpc';
 import { runtimeAppsByChain } from '../../../../shared/lib/onedo-runtime/deployment-manifest';
+import { migrationTemplate } from '../../../../shared/lib/onedo-runtime/pq-migration';
 import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import type { SignatureRequestType } from '../types/confirm';
 
@@ -2122,6 +2123,9 @@ function parseRuntimeExecutionRows(
 }
 
 const hasOneDoDelegationContext = (transaction?: TransactionMeta) =>
+  (Number(transaction?.chainId) === HEGOTA_CHAIN_ID &&
+    isSameAddress(transaction?.delegationAddress, migrationTemplate.runtime) &&
+    isSameAddress(transaction?.txParams.from, transaction?.txParams.to)) ||
   isOneDo7702UpgradeAuthorization(
     transaction?.delegationAddress,
     transaction?.chainId,

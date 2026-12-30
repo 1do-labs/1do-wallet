@@ -110,7 +110,9 @@ export const SmartContractAccountToggleSection = ({
     (tx: TransactionMeta) =>
       tx.txParams?.from?.toLowerCase() === address.toLowerCase() &&
       tx.chainId === targetChainId &&
-      Boolean(tx.txParams.authorizationList?.length),
+      (Boolean(tx.txParams.authorizationList?.length) ||
+        (tx as TransactionMeta & { oneDoFrame?: string }).oneDoFrame ===
+          'enroll'),
   );
   const waiting =
     hasPendingRequests || Boolean(pendingUpgradeTransaction || unapproved);
@@ -119,8 +121,15 @@ export const SmartContractAccountToggleSection = ({
   const unchanged =
     !revoking &&
     ((target === 'runtime' && state === 'active') || state === 'permanent');
-  const funding = !unchanged && (state === 'fund' || quote?.insufficient);
-  const reason = state && runtimeQuoteMessage[state];
+  const funding =
+    !unchanged &&
+    (state === 'fund' ||
+      quote?.insufficient ||
+      (target === 'pq' && quote?.pqInsufficient));
+  const noFee = target === 'pq' && quote?.pqFeeUnavailable;
+  const reason = noFee
+    ? 'pqTxFeeUnavailable'
+    : state && runtimeQuoteMessage[state];
   function notice() {
     if (waiting) {
       return t(unapproved ? 'runtimePending' : 'pqDeployPending');
@@ -164,7 +173,7 @@ export const SmartContractAccountToggleSection = ({
     if (state === 'network') {
       return t('runtimeSwitch');
     }
-    if (funding || state === 'retry') {
+    if (funding || noFee || state === 'retry') {
       return t('tryAgain');
     }
     if (unchanged) {
@@ -210,14 +219,25 @@ export const SmartContractAccountToggleSection = ({
       onManage?.();
       return;
     }
-    if (!delegate || funding || !state || state === 'retry' || state === 'unavailable') {
+    if (
+      !delegate ||
+      funding ||
+      noFee ||
+      !state ||
+      state === 'retry' ||
+      state === 'unavailable'
+    ) {
       recheck();
       return;
     }
     setPendingUpgrade(true);
     try {
       const latest = await getRuntimeQuote(address, targetChainId);
-      if (latest.state !== state || latest.insufficient) {
+      if (
+        latest.state !== state ||
+        latest.insufficient ||
+        (target === 'pq' && (latest.pqInsufficient || latest.pqFeeUnavailable))
+      ) {
         recheck();
         return;
       }

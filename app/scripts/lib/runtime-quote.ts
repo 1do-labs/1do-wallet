@@ -12,7 +12,11 @@ import {
 import { HEGOTA_CHAIN_ID } from '../../../shared/lib/onedo-runtime/post-quantum';
 import { matchesMigrator } from '../../../shared/lib/onedo-runtime/pq-migration';
 import { verifyWalletAccount } from '../../../shared/lib/onedo-runtime/pq-onboarding';
-import { migrationState, migrationStep } from './pq-migration';
+import {
+  migrationState,
+  migrationStep,
+  minimumPqBalance,
+} from './pq-migration';
 
 const appView = parseAbi([
   'function isAppEnabled(address app) view returns (bool)',
@@ -82,8 +86,9 @@ export async function runtimeQuote(
   if (
     Number(chainId) === HEGOTA_CHAIN_ID &&
     deployment.status === 'not_deployed'
-  )
+  ) {
     return { state: 'unavailable' };
+  }
   if (deployment.status !== 'trusted') {
     return { state: deployment.status === 'unavailable' ? 'retry' : 'network' };
   }
@@ -132,18 +137,45 @@ export async function runtimeQuote(
   if (typeof balance !== 'string' || !/^0x[0-9a-f]+$/iu.test(balance)) {
     return { state: 'retry' };
   }
-  const gasPrice = await provider.request({
-    method: 'eth_gasPrice',
-    params: [],
-  });
-  if (typeof gasPrice !== 'string' || !/^0x[0-9a-f]+$/iu.test(gasPrice)) {
+  const [gasPrice, block] = await Promise.all([
+    provider.request({ method: 'eth_gasPrice', params: [] }),
+    hegota
+      ? provider
+          .request({
+            method: 'eth_getBlockByNumber',
+            params: ['latest', false],
+          })
+          .catch(() => undefined)
+      : undefined,
+  ]);
+  const baseFee = (block as { baseFeePerGas?: string } | undefined)
+    ?.baseFeePerGas;
+  if (
+    typeof gasPrice !== 'string' ||
+    !/^0x[0-9a-f]+$/iu.test(gasPrice) ||
+    BigInt(gasPrice) === 0n
+  ) {
     return { state: 'retry' };
   }
   const gas = BigInt(runtimeAuthorizationGas(chainId, target) ?? 46000);
   const insufficient =
     BigInt(balance) < gas * BigInt(gasPrice) || BigInt(balance) === 0n;
+  const pqBudget =
+    hegota &&
+    typeof baseFee === 'string' &&
+    /^0x[0-9a-f]{1,64}$/iu.test(baseFee) &&
+    BigInt(gasPrice) > BigInt(baseFee)
+      ? {
+          pqInsufficient:
+            BigInt(balance) <
+            minimumPqBalance(
+              state === 'ready',
+              BigInt(gasPrice) + BigInt(baseFee),
+            ),
+        }
+      : { pqFeeUnavailable: hegota };
   if (state === 'ready' && !(key && hegota)) {
-    return { state: insufficient ? 'fund' : 'ready' };
+    return { state: insufficient ? 'fund' : 'ready', ...pqBudget };
   }
   if (key && hegota) {
     try {
@@ -151,7 +183,14 @@ export async function runtimeQuote(
       if (step === 'complete') {
         return { state: 'retry' };
       }
-      return { state, insufficient, step };
+      if (pqBudget.pqFeeUnavailable) {
+        return { state: 'retry', pqFeeUnavailable: true };
+      }
+      return {
+        state,
+        insufficient: insufficient || pqBudget.pqInsufficient,
+        step,
+      };
     } catch (error) {
       if (
         error instanceof Error &&
@@ -162,5 +201,5 @@ export async function runtimeQuote(
       throw error;
     }
   }
-  return { state, insufficient };
+  return { state, insufficient, ...pqBudget };
 }

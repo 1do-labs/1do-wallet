@@ -19,6 +19,7 @@ import {
 import {
   beforeFrameSign,
   classifyFrame,
+  isPermanentSelfCall,
   publishFrame,
 } from '../../lib/native-frames';
 
@@ -105,6 +106,7 @@ export const TransactionControllerInit: MessengerClientInitFunction<
     // @ts-expect-error Controller uses string for names rather than enum
     trace,
     hooks: {
+      isPermanentSelfCall,
       afterAdd: ({ transactionMeta }) =>
         classifyFrame(transactionMeta, providerFor),
       beforeSign: ({ transactionMeta }) =>

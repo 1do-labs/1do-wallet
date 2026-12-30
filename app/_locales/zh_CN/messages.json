@@ -3663,6 +3663,12 @@
   "pqMigrateWarning": {
     "message": "仅用于测试账户。原 EOA 私钥在 Hegotá 上将永久失效，已有会话立即终止，之后仅此抗量子密钥可签名。签名后即使中断，也请重新导出备份。"
   },
+  "pqUpgradeActivity": {
+    "message": "抗量子升级"
+  },
+  "pqUpgradeConfirmation": {
+    "message": "地址保持不变。原私钥将永久失去在此网络上的签名权限，已有会话将终止。"
+  },
   "pqSharing": {
     "message": "已连接的 app.1do.io 和本机 3100 端口测试页可发现此地址。"
   },

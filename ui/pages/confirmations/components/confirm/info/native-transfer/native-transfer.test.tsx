@@ -61,6 +61,31 @@ describe('NativeTransferInfo', () => {
     expect(container).toMatchSnapshot();
   });
 
+  it('explains permanent enrollment without a transfer heading, preserving fee review', () => {
+    const from = '0x1111111111111111111111111111111111111111';
+    const tx = {
+      id: 'pq-enroll',
+      chainId: CHAIN_IDS.HEGOTA_DEVNET_1,
+      networkClientId: 'hegota-devnet-1',
+      origin: 'metamask',
+      status: TransactionStatus.unapproved,
+      time: Date.now(),
+      type: TransactionType.simpleSend,
+      oneDoFrame: 'enroll',
+      txParams: { from, to: from, value: '0x0', gas: '0x2dc6c0' },
+    };
+    const state = { ...getMockConfirmStateForTransaction(tx), DNS: DNS_STATE };
+    const { getByText, getByTestId, queryByTestId } =
+      renderWithConfirmContextProvider(
+        <NativeTransferInfo />,
+        configureMockStore([])(state),
+      );
+    expect(getByText('Post-quantum upgrade')).toBeInTheDocument();
+    expect(getByText(/permanently lose signing access/u)).toBeInTheDocument();
+    expect(getByTestId('gas-fee-section')).toBeInTheDocument();
+    expect(queryByTestId('confirmation__transaction-flow')).toBeNull();
+  });
+
   it('renders 1Do clear signing for simpleSend enableApp calldata', async () => {
     const walletAddress = '0x1111111111111111111111111111111111111111';
     const transaction = {

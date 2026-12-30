@@ -11,6 +11,11 @@ import { mockNetworkState } from '../../test/stub/networks';
 import { CHAIN_IDS } from '../../shared/constants/network';
 import { renderHookWithProvider } from '../../test/lib/render-helpers-navigate';
 import { ONE_DO_7702_DELEGATE } from '../../shared/lib/eip7702-utils';
+import {
+  migrationPlan,
+  migrationTemplate,
+} from '../../shared/lib/onedo-runtime/pq-migration';
+import { PQ_SIGNATURE_BYTES } from '../../shared/lib/onedo-runtime/post-quantum';
 import * as i18nhooks from './useI18nContext';
 import * as useTokenFiatAmountHooks from './useTokenFiatAmount';
 import { useTransactionDisplayData } from './useTransactionDisplayData';
@@ -246,6 +251,63 @@ describe('useTransactionDisplayData', () => {
       DEFAULT_ROUTE,
     );
     expect(result.current).toStrictEqual(expectedResults[0]);
+  });
+
+  function renderUpgrade(kind) {
+    const from = '0x9eca64466f257793eaa52fcfff5066894b76a149';
+    const plan = migrationPlan(from, `0x${'11'.repeat(40)}`);
+    const tx = {
+      id: 'pq-activity',
+      time: 1700000000000,
+      status: 'confirmed',
+      chainId: CHAIN_IDS.HEGOTA_DEVNET_1,
+      type: 'simpleSend',
+      origin: kind === 'external' ? 'https://app.1do.io' : 'metamask',
+      oneDoFrame: kind === 'enroll' ? 'enroll' : undefined,
+      txParams: {
+        from,
+        to: from,
+        value: '0x0',
+        data:
+          kind === 'enroll'
+            ? '0x1234'
+            : plan.data(100n, `0x${'11'.repeat(PQ_SIGNATURE_BYTES)}`),
+        authorizationList:
+          kind === 'migrate'
+            ? [{ address: migrationTemplate.migrator }]
+            : undefined,
+      },
+    };
+    const group = {
+      initialTransaction: tx,
+      primaryTransaction: tx,
+      transactions: [tx],
+      nonce: '0x1',
+      hasRetried: false,
+      hasCancelled: false,
+    };
+    const { result } = renderHookWithProvider(
+      () => useTransactionDisplayData(group),
+      getMockState(),
+      DEFAULT_ROUTE,
+    );
+    return result.current;
+  }
+
+  it.each(['enroll', 'migrate', 'retry'])(
+    'labels PQ activity for %s',
+    (kind) => {
+      const data = renderUpgrade(kind);
+      expect(data.title).toBe(messages.pqUpgradeActivity.message);
+      expect(data.primaryCurrency).toBe('');
+      expect(data.secondaryCurrency).toBeUndefined();
+    },
+  );
+
+  it('never labels a dapp request as an internal upgrade', () => {
+    expect(renderUpgrade('external').title).not.toBe(
+      messages.pqUpgradeActivity.message,
+    );
   });
 
   it('returns smart account upgrade display data for a 1Do 7702 authorization transaction', () => {

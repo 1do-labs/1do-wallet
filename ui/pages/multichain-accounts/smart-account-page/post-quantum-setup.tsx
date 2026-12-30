@@ -37,7 +37,6 @@ type Props = {
   address: string;
   chainId: Hex;
   resumeKey: string;
-  onBack: () => void;
   onPending: (id: string, keyId: string) => void;
   onManage: () => void;
 };
@@ -58,7 +57,6 @@ export function PostQuantumSetup({
   address,
   chainId,
   resumeKey,
-  onBack,
   onManage,
   onPending,
 }: Props) {
@@ -85,11 +83,15 @@ export function PostQuantumSetup({
     chainId,
     deploying ? selected?.publicKey : undefined,
   );
-  const reason =
+  const quoteReason =
     quote &&
-    (needsGas || quote.insufficient
-      ? 'runtimeFund'
+    (quote.pqFeeUnavailable
+      ? 'pqTxFeeUnavailable'
       : runtimeQuoteMessage[quote.state]);
+  const reason =
+    needsGas || quote?.insufficient || quote?.pqInsufficient
+      ? 'runtimeFund'
+      : quoteReason;
   const blocked = Boolean(reason);
   const finalStep =
     deploying && (quote?.step === 'authorize' || quote?.step === 'native');
@@ -353,20 +355,16 @@ export function PostQuantumSetup({
     }
     return t('continue');
   }
-  if (quote && ['fund', 'permanent'].includes(quote.state)) {
-    const complete = quote.state === 'permanent';
+  if (quote?.state === 'permanent') {
     return (
       <>
-        <SetupHeading
-          title={t(complete ? 'pqManage' : 'runtimeMode')}
-          description={t(complete ? 'modePermanent' : 'modeFirst')}
-        />
+        <SetupHeading title={t('pqManage')} description={t('modePermanent')} />
         <button
           className="runtime-setup__primary"
           type="button"
-          onClick={complete ? onManage : onBack}
+          onClick={onManage}
         >
-          {t(complete ? 'runtimeSettings' : 'runtimeMode')}
+          {t('runtimeSettings')}
         </button>
       </>
     );

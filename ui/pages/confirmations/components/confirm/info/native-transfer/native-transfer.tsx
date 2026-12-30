@@ -1,5 +1,13 @@
 import React from 'react';
 import { TransactionMeta } from '@metamask/transaction-controller';
+import {
+  Box,
+  Text,
+  TextVariant,
+  TextColor,
+} from '@metamask/design-system-react';
+import { isPqUpgrade } from '../../../../../../../shared/lib/onedo-runtime/frame-review';
+import { useI18nContext } from '../../../../../../hooks/useI18nContext';
 import { useConfirmContext } from '../../../../context/confirm';
 import { SimulationDetails } from '../../../simulation-details';
 import { AdvancedDetails } from '../shared/advanced-details/advanced-details';
@@ -15,6 +23,34 @@ const NativeTransferInfo = () => {
     useConfirmContext<TransactionMeta>();
   useMaxValueRefresher();
 
+  const t = useI18nContext();
+  if (isPqUpgrade(transactionMeta)) {
+    return (
+      <>
+        <Box
+          padding={4}
+          style={{
+            borderRadius: 16,
+            background: 'linear-gradient(110deg, #eab7c72b, #edc8d21a)',
+          }}
+        >
+          <Text variant={TextVariant.HeadingSm}>{t('pqUpgradeActivity')}</Text>
+          <Text
+            variant={TextVariant.BodySm}
+            style={{ overflowWrap: 'anywhere' }}
+          >
+            {transactionMeta.txParams.from}
+          </Text>
+          <Text variant={TextVariant.BodySm} color={TextColor.TextAlternative}>
+            {t('pqUpgradeConfirmation')}
+          </Text>
+        </Box>
+        <TokenDetailsSection />
+        <GasFeesSection />
+        <AdvancedDetails />
+      </>
+    );
+  }
   const isWalletInitiated = transactionMeta.origin === 'metamask';
   return (
     <>

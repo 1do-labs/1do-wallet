@@ -23,6 +23,7 @@ import {
   HEGOTA_CHAIN_ID,
   requireHegota,
 } from '../../../shared/lib/onedo-runtime/post-quantum';
+import { migrationTemplate } from '../../../shared/lib/onedo-runtime/pq-migration';
 import { verifyWalletAccount } from '../../../shared/lib/onedo-runtime/pq-onboarding';
 import {
   frameReview,
@@ -47,6 +48,23 @@ export function enrollmentData(key: Hex) {
     functionName: 'initializeNative',
     args: [sliceHex(key, 0, 20), sliceHex(key, 20)],
   });
+}
+
+// Only the reviewed permanent Runtime is eligible for dapp calls to the
+// wallet's own address. Approval separately verifies the live policy and key.
+export function isPermanentSelfCall(
+  chainId: string,
+  from: string,
+  to: string | undefined,
+  code: string,
+) {
+  return (
+    Number(chainId) === HEGOTA_CHAIN_ID &&
+    /^0x[0-9a-f]{40}$/iu.test(from) &&
+    from.toLowerCase() === to?.toLowerCase() &&
+    code.toLowerCase() ===
+      `0xef0101${migrationTemplate.runtime.slice(2).toLowerCase()}`
+  );
 }
 
 async function mode(provider: Provider, tx: FrameMeta) {

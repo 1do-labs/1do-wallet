@@ -7,6 +7,7 @@ jest.mock('../../../shared/lib/onedo-runtime/verify-deployment', () => ({
   verifyOneDoRuntimeDeployment: jest.fn(),
 }));
 jest.mock('./pq-migration', () => ({
+  ...jest.requireActual('./pq-migration'),
   migrationState: jest.fn(),
   migrationStep: () => 'authorize',
 }));
@@ -19,11 +20,12 @@ const from = '0x1111111111111111111111111111111111111111';
 const chain = '0x29e15438';
 const read = (code = '0x', balance = '0x13880') => ({
   request: async ({ method }: { method: string }) =>
-    new Map([
+    new Map<string, unknown>([
       ['eth_chainId', chain],
       ['eth_getCode', code],
       ['eth_getBalance', balance],
       ['eth_gasPrice', '0x1'],
+      ['eth_getBlockByNumber', { baseFeePerGas: '0x0' }],
     ]).get(method),
 });
 beforeEach(() => {
@@ -50,11 +52,46 @@ it('checks the minimum balance without exposing estimates', async () => {
   );
   const target = getOneDo7702Delegate(chain)?.slice(2);
   expect(
-    await runtimeQuote(read(`0xef0100${target}`), from, chain, '0xab'),
+    await runtimeQuote(
+      read(`0xef0100${target}`, '0x50000'),
+      from,
+      chain,
+      '0xab',
+    ),
   ).toEqual({ state: 'active', insufficient: false, step: 'authorize' });
   expect(
     (await runtimeQuote(read(`0xef0101${target}`), from, chain)).state,
   ).toBe('permanent');
+});
+it('separates ordinary gas from the native frame budget before creating a key', async () => {
+  expect(await runtimeQuote(read(), from, chain)).toMatchObject({
+    state: 'ready',
+    pqInsufficient: true,
+  });
+  expect(await runtimeQuote(read('0x', '0x2dc6c0'), from, chain)).toMatchObject(
+    { state: 'ready', pqInsufficient: false },
+  );
+  expect(await runtimeQuote(read(), from, chain, '0xab')).toMatchObject({
+    insufficient: true,
+  });
+});
+it('keeps basic activation available if the PQ base fee cannot be read', async () => {
+  const provider = {
+    request: async ({ method }: { method: string }) => {
+      if (method === 'eth_getBlockByNumber') {
+        throw Error('unavailable');
+      }
+      return read().request({ method });
+    },
+  };
+  expect(await runtimeQuote(provider, from, chain)).toMatchObject({
+    state: 'ready',
+    pqFeeUnavailable: true,
+  });
+  expect(await runtimeQuote(provider, from, chain, '0xab')).toMatchObject({
+    state: 'retry',
+    pqFeeUnavailable: true,
+  });
 });
 it('distinguishes active, foreign and contract accounts', async () => {
   expect(

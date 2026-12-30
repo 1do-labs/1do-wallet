@@ -14,6 +14,7 @@ import {
 } from './post-quantum-vault';
 import {
   classifyFrame,
+  isPermanentSelfCall,
   beforeFrameSign,
   publishFrame,
   approveExecution,
@@ -111,6 +112,23 @@ function setup(enroll: boolean) {
 }
 
 describe('Hegota native transaction approval', () => {
+  it('recognizes only permanent Runtime self-calls on the pinned network', () => {
+    const { tx } = setup(false);
+    const { from } = tx.txParams;
+    const code = `0xef0101${migrationTemplate.runtime.slice(2)}`;
+    expect(
+      isPermanentSelfCall(tx.chainId, from, from.toLowerCase(), code),
+    ).toBe(true);
+    expect(isPermanentSelfCall('0x1', from, from, code)).toBe(false);
+    expect(
+      isPermanentSelfCall(tx.chainId, from, migrationTemplate.runtime, code),
+    ).toBe(false);
+    expect(isPermanentSelfCall(tx.chainId, from, undefined, code)).toBe(false);
+    expect(
+      isPermanentSelfCall(tx.chainId, from, from, `0xef0101${from.slice(2)}`),
+    ).toBe(false);
+    expect(isPermanentSelfCall(tx.chainId, from, from, '0x')).toBe(false);
+  });
   beforeEach(() => {
     jest.useFakeTimers();
   });

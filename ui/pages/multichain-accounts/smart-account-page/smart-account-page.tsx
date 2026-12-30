@@ -319,7 +319,6 @@ export function RuntimePage({
             setPendingId(id);
           }}
           onManage={() => setManage('menu')}
-          onBack={back}
         />
       );
     }
