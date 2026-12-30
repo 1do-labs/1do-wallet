@@ -1,10 +1,7 @@
 import {
   bytesToHex,
-  decodeFunctionResult,
-  encodeFunctionData,
   hexToBytes,
   keccak256,
-  parseAbi,
   type Address,
   type Hex,
 } from 'viem';
@@ -12,12 +9,9 @@ import { HEGOTA_RUNTIME } from '../../../shared/lib/onedo-runtime/deployment-man
 import {
   migrationPlan,
   migrationTemplate,
-  matchesMigrationTemplate,
 } from '../../../shared/lib/onedo-runtime/pq-migration';
 import {
   HEGOTA_CHAIN_ID,
-  postQuantumExecutionCalldata,
-  postQuantumExecutionDigest,
   requireHegota,
 } from '../../../shared/lib/onedo-runtime/post-quantum';
 import { verifyWalletAccount } from '../../../shared/lib/onedo-runtime/pq-onboarding';
@@ -31,6 +25,12 @@ import {
   stageAccountBinding,
 } from './post-quantum-vault';
 import { selectAccount } from './pq-enrollment';
+
+import {
+  enrollmentData,
+  enrollmentGas,
+  prepareEnrollment,
+} from './native-frames';
 
 type Provider = {
   request(input: { method: string; params: unknown[] }): Promise<unknown>;
@@ -56,10 +56,6 @@ type Context = {
   ): Promise<{ id: string }>;
   status(id: string): { hash?: string; status?: string } | undefined;
 };
-const abi = parseAbi([
-  'function executeWithSigNonce() view returns(uint256)',
-  'function disableECDSAAuthority()',
-]);
 const hex = (n: bigint) => `0x${n.toString(16)}` as Hex;
 
 export async function migrationState(
@@ -71,62 +67,41 @@ export async function migrationState(
     Number(await provider.request({ method: 'eth_chainId', params: [] })),
   );
   const plan = migrationPlan(from, publicKey);
-  const [runtime, code, helper, verifier, factory, trust] = await Promise.all([
-    provider.request({
-      method: 'eth_getCode',
-      params: [plan.implementation, 'latest'],
-    }),
+  const [code, trust, ...dependencies] = await Promise.all([
     provider.request({ method: 'eth_getCode', params: [from, 'latest'] }),
-    provider.request({
-      method: 'eth_getCode',
-      params: [migrationTemplate.finalizer, 'latest'],
-    }),
-    provider.request({
-      method: 'eth_getCode',
-      params: [migrationTemplate.verifier, 'latest'],
-    }),
-    provider.request({ method: 'eth_getCode', params: [plan.to, 'latest'] }),
     verifyOneDoRuntimeDeployment(provider, HEGOTA_RUNTIME),
+    ...(
+      ['runtime', 'migrator', 'verifier', 'finalizer', 'frameGate'] as const
+    ).map(async (name) => {
+      const actual = await provider.request({
+        method: 'eth_getCode',
+        params: [migrationTemplate[name], 'latest'],
+      });
+      return (
+        typeof actual === 'string' &&
+        keccak256(actual as Hex) === migrationTemplate[`${name}CodeHash`]
+      );
+    }),
   ]);
   const ordinary =
     `0xef0100${HEGOTA_RUNTIME.accountImplementation.address.slice(2)}`.toLowerCase();
-  const provisional = `0xef0100${plan.implementation.slice(2)}`.toLowerCase();
+  const provisional = `0xef0100${plan.migrator.slice(2)}`.toLowerCase();
   const permanent = `0xef0101${plan.implementation.slice(2)}`.toLowerCase();
   if (
     typeof code !== 'string' ||
-    ![ordinary, provisional, permanent].includes(code.toLowerCase())
+    !['0x', ordinary, provisional, permanent].includes(code.toLowerCase())
   ) {
     throw new Error('post_quantum_ordinary_7702_required');
-  }
-  for (const [actual, expected] of [
-    [verifier, migrationTemplate.verifierCodeHash],
-    [factory, migrationTemplate.factoryHash],
-  ]) {
-    if (typeof actual !== 'string' || keccak256(actual as Hex) !== expected) {
-      throw new Error('post_quantum_migration_dependency_mismatch');
-    }
   }
   if (trust.status !== 'trusted') {
     throw new Error('post_quantum_runtime_unavailable');
   }
-  if (
-    helper !== '0x' &&
-    (typeof helper !== 'string' ||
-      keccak256(helper as Hex) !== migrationTemplate.finalizerCodeHash)
-  ) {
+  if (!dependencies.every(Boolean)) {
     throw new Error('post_quantum_migration_dependency_mismatch');
-  }
-  if (
-    runtime !== '0x' &&
-    (typeof runtime !== 'string' ||
-      !matchesMigrationTemplate(from, plan.implementation, runtime as Hex))
-  ) {
-    throw new Error('post_quantum_migration_code_mismatch');
   }
   return {
     plan,
-    helperMissing: helper === '0x',
-    implementationMissing: runtime === '0x',
+    empty: code === '0x',
     installed: code.toLowerCase() === provisional,
     complete: code.toLowerCase() === permanent,
   };
@@ -138,10 +113,7 @@ export function migrationStep(
   if (state.complete) {
     return 'complete';
   }
-  if (state.helperMissing) {
-    return 'finalizer';
-  }
-  return state.implementationMissing ? 'implementation' : 'authorize';
+  return state.empty ? 'native' : 'authorize';
 }
 
 async function selectMigrated(context: Context, publicKey: Hex) {
@@ -218,8 +190,9 @@ export async function migrate(
     throw new Error('post_quantum_backup_mismatch');
   }
   // Quote the same network as the migration before preparing an authorization.
-  const [price, block] = await Promise.all([
+  const [price, initialBalance, block] = await Promise.all([
     provider.request({ method: 'eth_gasPrice', params: [] }),
+    provider.request({ method: 'eth_getBalance', params: [from, 'latest'] }),
     provider.request({
       method: 'eth_getBlockByNumber',
       params: ['latest', false],
@@ -236,73 +209,78 @@ export async function migrate(
   const baseFee = BigInt(block.baseFeePerGas);
   const maxPriorityFeePerGas = hex(BigInt(price) - baseFee);
   const maxFeePerGas = hex(BigInt(price) + baseFee);
-  let transaction: { to: Address; data: Hex; value: Hex };
-  let override: Record<string, { code: Hex }> | undefined;
-  if (step === 'finalizer') {
-    transaction = {
-      to: state.plan.to,
-      data: migrationTemplate.helperDeployment as Hex,
-      value: '0x0',
-    };
-  } else if (step === 'implementation') {
-    const { to, data, value } = state.plan;
-    transaction = { to, data, value };
-  } else {
-    if (!key.boundAddress) {
-      await commitAccountBinding(
-        await stageAccountBinding(password, keyId, from, backup),
-      );
-    }
-    const nonceData = (await provider.request({
-      method: 'eth_call',
-      params: [
-        {
-          to: from,
-          data: encodeFunctionData({
-            abi,
-            functionName: 'executeWithSigNonce',
-          }),
-        },
-        'latest',
-      ],
-    })) as Hex;
-    const nonce = decodeFunctionResult({
-      abi,
-      functionName: 'executeWithSigNonce',
-      data: nonceData,
-    });
-    const input = {
-      wallet: from,
-      target: from,
-      value: 0n,
-      data: encodeFunctionData({ abi, functionName: 'disableECDSAAuthority' }),
-      chainId: HEGOTA_CHAIN_ID,
-      nonce,
-      keyEpoch: 1n,
-      deadline: BigInt(block.timestamp) + 1800n,
-    };
-    const { signature } = await signWithPostQuantumKey(
+  // Reject unfunded requests before binding a key or consuming a signing request.
+  // Even the calldata floor exceeds 300k for a STANDARD migration proof.
+  if (
+    typeof initialBalance !== 'string' ||
+    !/^0x[0-9a-f]+$/iu.test(initialBalance) ||
+    BigInt(initialBalance) <
+      (state.empty ? enrollmentGas : 300000n) * BigInt(maxFeePerGas)
+  ) {
+    throw new Error('post_quantum_insufficient_gas');
+  }
+  if (!context.active()) {
+    throw new Error('post_quantum_context_changed');
+  }
+  if (!key.boundAddress) {
+    await commitAccountBinding(
+      await stageAccountBinding(password, keyId, from, backup),
+    );
+  }
+  if (!context.active()) {
+    throw new Error('post_quantum_context_changed');
+  }
+  if (step === 'native') {
+    const remember = await prepareEnrollment(
+      context,
       password,
       keyId,
-      hexToBytes(postQuantumExecutionDigest(input)),
-      {
-        chainId: HEGOTA_CHAIN_ID,
-        purpose: 'account',
-        walletAddress: from,
-        expectedPublicKey: publicKey,
-      },
+      publicKey,
+      enrollmentGas * BigInt(maxFeePerGas),
+      BigInt(maxPriorityFeePerGas),
     );
-    transaction = {
-      to: from,
-      data: postQuantumExecutionCalldata(input, bytesToHex(signature)),
-      value: '0x0',
-    };
-    override = {
-      [from]: { code: `0xef0100${state.plan.implementation.slice(2)}` },
-    };
+    if (!context.active()) {
+      throw Error('post_quantum_context_changed');
+    }
+    const gas = hex(enrollmentGas);
+    const { id } = await context.submit(
+      {
+        from,
+        to: from,
+        data: enrollmentData(publicKey),
+        value: '0x0',
+        gas,
+        maxFeePerGas,
+        maxPriorityFeePerGas,
+      },
+      { gasLimitNoBuffer: gas, estimatedBaseFee: hex(baseFee) },
+    );
+    remember(id);
+    watchMigration(context, id, publicKey).catch(() => undefined);
+    return { id, account: from, step };
   }
+  const deadline = BigInt(block.timestamp) + 1800n;
+  const { signature } = await signWithPostQuantumKey(
+    password,
+    keyId,
+    hexToBytes(state.plan.digest(deadline)),
+    {
+      chainId: HEGOTA_CHAIN_ID,
+      purpose: 'account',
+      walletAddress: from,
+      expectedPublicKey: publicKey,
+    },
+  );
+  const transaction = {
+    to: from,
+    data: state.plan.data(deadline, bytesToHex(signature)),
+    value: '0x0' as Hex,
+  };
+  const override = {
+    [from]: { code: `0xef0100${state.plan.migrator.slice(2)}` },
+  };
   const request = { ...transaction, from };
-  const args = [request, 'latest', ...(override ? [override] : [])];
+  const args = [request, 'latest', override];
   await provider.request({ method: 'eth_call', params: args });
   const estimated = await provider.request({
     method: 'eth_estimateGas',
@@ -315,9 +293,11 @@ export async function migrate(
   ) {
     throw new Error('invalid_gas_estimate');
   }
-  // Include the 7702 intrinsic authorization and signature calldata costs.
-  const gas =
-    (BigInt(estimated) * 12n) / 10n + (step === 'authorize' ? 50000n : 0n);
+  // A code override omits the authorization and its Devnet-1 state charge.
+  // Signed simulations measured ~606k for execution and up to ~786k including
+  // initial delegation. Retrying an installed migrator needs no authorization.
+  const unbuffered = BigInt(estimated) + (state.installed ? 0n : 180000n);
+  const gas = (unbuffered * 12n) / 10n;
   const balance = await provider.request({
     method: 'eth_getBalance',
     params: [from, 'latest'],
@@ -333,10 +313,18 @@ export async function migrate(
     throw new Error('post_quantum_context_changed');
   }
   // The state override includes execution, but not a new authorization tuple.
-  const gasLimitNoBuffer = hex(
-    BigInt(estimated) +
-      (step === 'authorize' && !state.installed ? 25000n : 0n),
-  );
+  const gasLimitNoBuffer = hex(unbuffered);
+  // The authorization tuple is only needed on first install. Never let a changed
+  // account silently switch routes during a review.
+  const latest = await migrationState(provider, from, publicKey);
+  if (
+    !context.active() ||
+    latest.empty ||
+    latest.complete ||
+    latest.installed !== state.installed
+  ) {
+    throw new Error('post_quantum_context_changed');
+  }
   const { id } = await context.submit(
     {
       ...request,
@@ -346,7 +334,7 @@ export async function migrate(
       ...(step === 'authorize' && !state.installed
         ? {
             type: '0x4',
-            authorizationList: [{ address: state.plan.implementation }],
+            authorizationList: [{ address: state.plan.migrator }],
           }
         : {}),
     },

@@ -37,7 +37,6 @@ type Props = {
   address: string;
   chainId: Hex;
   resumeKey: string;
-  deployedKey?: string;
   onBack: () => void;
   onPending: (id: string, keyId: string) => void;
   onManage: () => void;
@@ -59,7 +58,6 @@ export function PostQuantumSetup({
   address,
   chainId,
   resumeKey,
-  deployedKey,
   onBack,
   onManage,
   onPending,
@@ -68,7 +66,6 @@ export function PostQuantumSetup({
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const unlocked = useSelector(getIsUnlocked);
-  const [resumePublicKey, setResumePublicKey] = useState(deployedKey);
   const [stage, setStage] = useState<Stage>('unlock');
   const [password, setPassword] = useState('');
   const [askAgain, setAskAgain] = useState(false);
@@ -94,7 +91,8 @@ export function PostQuantumSetup({
       ? 'runtimeFund'
       : runtimeQuoteMessage[quote.state]);
   const blocked = Boolean(reason);
-  const finalStep = deploying && quote?.step === 'authorize';
+  const finalStep =
+    deploying && (quote?.step === 'authorize' || quote?.step === 'native');
   const needsFile =
     (Boolean(deploying) && !verifiedBackup) || stage === 'import';
   const choosing = stage === 'choose';
@@ -141,31 +139,11 @@ export function PostQuantumSetup({
     );
   }
 
-  function matchingKeys(items: PostQuantumKeyMetadata[]) {
-    const usable = eligible(items, address);
-    return resumePublicKey
-      ? usable.filter(
-          (key) =>
-            key.publicKey.toLowerCase() === resumePublicKey.toLowerCase(),
-        )
-      : usable;
-  }
-
   function showKeys(items: PostQuantumKeyMetadata[], fromBackup: boolean) {
-    const usable = matchingKeys(items);
-    if (resumePublicKey && !usable.length) {
-      setStage('import');
-      setFile(undefined);
-      setError(
-        t(fromBackup ? 'runtimeResumeMismatch' : 'runtimeResumeMissing'),
-      );
-      return;
-    }
+    const usable = eligible(items, address);
     setKeys(usable);
     setFile(undefined);
-    const previous = resumePublicKey
-      ? usable[0]
-      : usable.find((item) => item.id === resumeKey);
+    const previous = usable.find((item) => item.id === resumeKey);
     select(previous?.id ?? usable[0]?.id ?? 'create');
     if ((fromBackup && usable.length === 1) || (previous && !fromBackup)) {
       setStage('verify');
@@ -240,36 +218,12 @@ export function PostQuantumSetup({
         if (!alive.current) {
           return;
         }
-        const items = resumePublicKey
-          ? await importPostQuantumVault(password, backup, {
-              address,
-              publicKey: resumePublicKey,
-            })
-          : await importPostQuantumVault(password, backup);
+        const items = await importPostQuantumVault(password, backup);
         if (!alive.current) {
           return;
         }
-        const usable = matchingKeys(items);
-        const key = usable.length === 1 ? usable[0] : undefined;
         setAskAgain(false);
-        setVerifiedBackup(usable.length ? backup : '');
-        if (key && !key.requestCount && !key.boundAddress) {
-          failure = t('pqMigrateError');
-          const latest = await getRuntimeQuote(address, chainId, key.publicKey);
-          if (!alive.current) {
-            return;
-          }
-          // Only open a deployment review. Authorization always requires separate consent.
-          if (
-            ['active', 'provisional'].includes(latest.state) &&
-            latest.state === quote.state &&
-            !latest.insufficient &&
-            (latest.step === 'implementation' || latest.step === 'finalizer')
-          ) {
-            await requestReview(key, backup, latest.step);
-            return;
-          }
-        }
+        setVerifiedBackup(eligible(items, address).length ? backup : '');
         showKeys(items, true);
         return;
       }
@@ -299,7 +253,7 @@ export function PostQuantumSetup({
       if (!selected) {
         return;
       }
-      if ((!file && !verifiedBackup) || !deploying || !quote.step) {
+      if ((!file && !verifiedBackup) || !deploying || !finalStep || !consent) {
         return;
       }
       failure = t('runtimeBackupMismatch');
@@ -327,16 +281,17 @@ export function PostQuantumSetup({
         return;
       }
       if (
-        !['active', 'provisional'].includes(latest.state) ||
+        !['ready', 'active', 'provisional'].includes(latest.state) ||
         latest.state !== quote.state ||
         latest.insufficient ||
+        !latest.step ||
         latest.step !== quote.step
       ) {
         recheck();
         setError(t('runtimeChanged'));
         return;
       }
-      await requestReview(selected, backup, quote.step);
+      await requestReview(selected, backup, latest.step);
     } catch (err) {
       if (alive.current) {
         if (String(err).includes('post_quantum_insufficient_gas')) {
@@ -350,6 +305,9 @@ export function PostQuantumSetup({
         )
           ? 'runtimeResumeMismatch'
           : backupError(err);
+        if (isImport) {
+          setVerifiedBackup('');
+        }
         if (message === 'runtimeBackupMismatch') {
           setVerifiedBackup('');
           setFile(undefined);
@@ -391,11 +349,11 @@ export function PostQuantumSetup({
       return t('runtimeGenerate');
     }
     if (deploying) {
-      return t(finalStep ? 'modeAuthorize' : 'runtimeDeployAction');
+      return t('modeAuthorize');
     }
     return t('continue');
   }
-  if (quote && ['ready', 'fund', 'permanent'].includes(quote.state)) {
+  if (quote && ['fund', 'permanent'].includes(quote.state)) {
     const complete = quote.state === 'permanent';
     return (
       <>
@@ -417,21 +375,11 @@ export function PostQuantumSetup({
     if (isImport) {
       return [t('runtimeImport'), t('runtimeImportDescription')];
     }
-    if (finalStep) {
-      return [t('modeAuthorize'), t('modeFinalHint')];
-    }
     if (deploying) {
       return [
-        t(verifiedBackup ? 'runtimeDeployAction' : 'runtimeVerify'),
-        verifiedBackup
-          ? t('runtimeVerifiedHint')
-          : t(
-              quote?.step === 'finalizer' ? 'modeHelper' : 'modeImplementation',
-            ),
+        t('modeAuthorize'),
+        t(verifiedBackup ? 'runtimeVerifiedHint' : 'modeFinalHint'),
       ];
-    }
-    if (resumePublicKey && stage === 'unlock') {
-      return [t('runtimeResumeTitle'), t('runtimeResumeHint')];
     }
     return [t('pqManage'), t(choosing ? 'runtimeChooseHint' : 'modeUnlock')];
   }
@@ -492,7 +440,7 @@ export function PostQuantumSetup({
               )}
             </div>
           )}
-          {stage === 'unlock' && !resumePublicKey && (
+          {stage === 'unlock' && (
             <p className="runtime-setup__caption">{t('runtimeUnlock')}</p>
           )}
           {needsFile && (
@@ -605,10 +553,11 @@ export function PostQuantumSetup({
             !unlocked ||
             !quote ||
             (!blocked &&
-              (!password ||
+              ((choosing && !choice) ||
+                !password ||
                 (needsFile && !file) ||
                 (finalStep && !consent) ||
-                (deploying && !quote.step)))
+                (deploying && !finalStep)))
           }
         >
           {action()}
@@ -636,12 +585,7 @@ export function PostQuantumSetup({
             onClick={() => {
               setConsent(false);
               setNeedsGas(false);
-              setStage(
-                resumePublicKey || (isImport && !keys.length)
-                  ? 'unlock'
-                  : 'choose',
-              );
-              setResumePublicKey(undefined);
+              setStage(isImport && !keys.length ? 'unlock' : 'choose');
               setVerifiedBackup('');
               setAskAgain(true);
               setFile(undefined);
@@ -649,7 +593,7 @@ export function PostQuantumSetup({
               setPassword('');
             }}
           >
-            {t(resumePublicKey ? 'runtimeResumePick' : 'runtimeChangeKey')}
+            {t('runtimeChangeKey')}
           </button>
         )}
       </div>

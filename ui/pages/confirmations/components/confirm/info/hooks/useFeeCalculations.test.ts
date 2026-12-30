@@ -31,7 +31,7 @@ describe('useFeeCalculations', () => {
 
   it('keeps the Hegota deployment estimate separate from its buffered cap', () => {
     const tx = genUnapprovedContractInteractionConfirmation({
-      chainId: '0x2a0f1895',
+      chainId: '0x29e15438',
     }) as TransactionMeta;
     tx.origin = 'metamask';
     tx.estimatedBaseFee = '0x7';

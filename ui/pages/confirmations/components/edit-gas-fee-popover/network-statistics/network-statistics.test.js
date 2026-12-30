@@ -154,14 +154,14 @@ describe('NetworkStatistics', () => {
       blockUsage: 0.02705116,
     });
     const { getByText, findByText, queryByTestId } = renderComponent({
-      networkClientId: 'hegota-devnet-0',
+      networkClientId: 'hegota-devnet-1',
       gasFeeEstimates: { gasPrice: '2.000000007' },
     });
     expect(await findByText('7 wei')).toBeInTheDocument();
     expect(getByText('2 Gwei')).toBeInTheDocument();
     expect(getByText('2.71%')).toBeInTheDocument();
     expect(queryByTestId('status-slider-label')).not.toBeInTheDocument();
-    expect(getNetworkFeeHistory).toHaveBeenCalledWith('hegota-devnet-0');
+    expect(getNetworkFeeHistory).toHaveBeenCalledWith('hegota-devnet-1');
   });
 
   it('retains the network price when details are unavailable', async () => {

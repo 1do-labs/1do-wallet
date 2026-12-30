@@ -1,3 +1,4 @@
+import { toFunctionSelector } from 'viem';
 import React, { useMemo } from 'react';
 import {
   Icon,
@@ -16,7 +17,6 @@ import {
   getSelectedInternalAccount,
   getTransactions,
 } from '../../../selectors';
-import { migrationDeploymentKey } from '../../../../shared/lib/onedo-runtime/pq-migration';
 import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import { getCurrentChainId } from '../../../../shared/lib/selectors/networks';
 import { KEYRING_TYPES_SUPPORTING_7702 } from '../../../../shared/constants/keyring';
@@ -49,6 +49,9 @@ import {
   RedPacketIcon,
 } from './runtime-tab-icons';
 
+const migrationSelector = toFunctionSelector(
+  'migrate(bytes20,bytes20,uint256,bytes)',
+);
 const walletRuntimeApps = getRuntimeAppsForSurface('wallet').filter(
   (app) => app.id !== 'settings',
 );
@@ -80,6 +83,7 @@ const modes = {
   pending: { label: 'pending', hint: 'runtimePending' },
   checking: { label: 'loading', hint: 'loading' },
   retry: { label: 'tryAgain', hint: 'runtimeRetry' },
+  unavailable: { label: 'runtimeUnavailable', hint: 'runtimeUnavailable' },
   network: {
     label: 'runtimeHomeHint',
     hint: 'runtimeNetwork',
@@ -119,26 +123,15 @@ export const RuntimeTools = () => {
           tx.chainId === chainId &&
           tx.origin === ORIGIN_METAMASK &&
           tx.txParams?.from?.toLowerCase() === address?.toLowerCase() &&
-          Boolean(tx.txParams?.authorizationList?.length),
+          (Boolean(tx.txParams?.authorizationList?.length) ||
+            (Number(chainId) === HEGOTA_CHAIN_ID &&
+              tx.txParams.to?.toLowerCase() === address?.toLowerCase() &&
+              ((tx as TransactionMeta & { oneDoFrame?: string }).oneDoFrame ===
+                'enroll' ||
+                tx.txParams.data?.startsWith(migrationSelector)))),
       ),
     [address, chainId, transactions],
   );
-  const deployment = useMemo(() => {
-    if (!address || Number(chainId) !== HEGOTA_CHAIN_ID) {
-      return undefined;
-    }
-    return transactions.findLast(
-      (tx) =>
-        tx.chainId === chainId &&
-        tx.origin === ORIGIN_METAMASK &&
-        tx.txParams?.from?.toLowerCase() === address.toLowerCase() &&
-        ((tx.status === 'confirmed' && tx.txReceipt?.status === '0x1') ||
-          IN_PROGRESS_TRANSACTION_STATUSES.includes(tx.status)) &&
-        Boolean(
-          migrationDeploymentKey(address, tx.txParams.to, tx.txParams.data),
-        ),
-    );
-  }, [address, chainId, transactions]);
   const pending =
     authorization &&
     IN_PROGRESS_TRANSACTION_STATUSES.includes(authorization.status);
@@ -149,12 +142,7 @@ export const RuntimeTools = () => {
     {
       statusOnly: true,
       enabled: supported && Boolean(address?.startsWith('0x')) && !pending,
-      revision: [
-        authorization?.id,
-        authorization?.status,
-        deployment?.id,
-        deployment?.status,
-      ].join('/'),
+      revision: [authorization?.id, authorization?.status].join('/'),
     },
   );
   if (!address?.startsWith('0x')) {
@@ -191,7 +179,7 @@ export const RuntimeTools = () => {
   ].includes(mode);
 
   const openRuntime = () => {
-    if (mode === 'retry') {
+    if (mode === 'retry' || mode === 'unavailable') {
       recheck();
     } else if (mode === 'network') {
       dispatch(toggleNetworkMenu());
@@ -286,24 +274,18 @@ export const RuntimeTools = () => {
               {t('runtime')}
             </Text>
           )}
-          {mode === 'active' && deployment && (
+          {mode === 'active' && Number(chainId) === HEGOTA_CHAIN_ID && (
             <button
               type="button"
               className="runtime-tools__message"
               data-testid="runtime-resume-deployment"
               onClick={() =>
                 navigate(
-                  `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(address)}?setup=migrate&deployment=${encodeURIComponent(deployment.id)}`,
+                  `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(address)}?setup=resume`,
                 )
               }
             >
-              <span>
-                {t(
-                  deployment.status === 'confirmed'
-                    ? 'runtimeFinishPq'
-                    : 'runtimePendingPq',
-                )}
-              </span>
+              <span>{t('runtimeUpgradePq')}</span>
               <Icon
                 name={IconName.ArrowRight}
                 size={IconSize.Sm}

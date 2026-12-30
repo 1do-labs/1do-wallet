@@ -17,7 +17,7 @@ import {
   SmartContractAccountToggleSection,
 } from './smart-contract-account-toggle-section';
 
-let mockChain = '0x2a0f1895';
+let mockChain = '0x29e15438';
 let mockQuote = { state: 'ready' };
 jest.mock('../../../../shared/lib/selectors/networks', () => ({
   ...jest.requireActual('../../../../shared/lib/selectors/networks'),
@@ -124,7 +124,7 @@ const render = (management = true) => {
 
 describe('SmartContractAccountToggleSection', () => {
   beforeEach(() => {
-    mockChain = '0x2a0f1895';
+    mockChain = '0x29e15438';
     jest.clearAllMocks();
     mockQuote = { state: 'ready' };
 
@@ -257,7 +257,7 @@ describe('SmartContractAccountToggleSection', () => {
     fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
     await waitFor(() => expect(mockUpgradeAccount).toHaveBeenCalledTimes(1));
   });
-  it('offers two Runtime options on Hegota and starts with ordinary authorization for an EOA', async () => {
+  it('offers two Runtime options on Hegota and opens direct PQ enrollment for an EOA', async () => {
     const { container } = render(false);
     const options = screen.getAllByRole('radio');
     expect(options).toHaveLength(2);
@@ -269,8 +269,8 @@ describe('SmartContractAccountToggleSection', () => {
     fireEvent.click(options[1]);
     expect(container).toMatchSnapshot();
     fireEvent.click(screen.getByTestId('smart-account-upgrade-button'));
-    await waitFor(() => expect(mockUpgradeAccount).toHaveBeenCalledTimes(1));
-    expect(openSetup).not.toHaveBeenCalled();
+    await waitFor(() => expect(openSetup).toHaveBeenCalledTimes(1));
+    expect(mockUpgradeAccount).not.toHaveBeenCalled();
   });
   it('revokes the current Runtime only after explicitly requesting revocation', async () => {
     mockQuote = { state: 'active' };

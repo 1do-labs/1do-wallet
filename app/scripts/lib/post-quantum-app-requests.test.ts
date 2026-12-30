@@ -33,13 +33,13 @@ const queryAbi = parseAbi([
 ]);
 const request = {
   kind: 'app',
-  chainId: 705632405,
+  chainId: 702633016,
   wallet,
   typedData: {
     domain: {
       name: 'Will Plan on 1Do',
       version: '1',
-      chainId: 705632405,
+      chainId: 702633016,
       verifyingContract: wallet,
     },
     primaryType: 'WillPlan',
@@ -268,7 +268,7 @@ it('creates a wallet session key only after confirmation and signs the owner gra
   const { service, deps } = setup();
   const pending = service.request('https://app.example', {
     kind: 'create-session',
-    chainId: 705632405,
+    chainId: 702633016,
     wallet,
     terms: {
       payee: wallet,
@@ -311,7 +311,7 @@ it('signs settlement using the separate session key and returns its complete env
   };
   const typed = policyModule.buildPostQuantumSessionGrantTypedData(
     wallet,
-    705632405,
+    702633016,
     { ...grant, spendLimit: 100n, sessionExpiresAt: 4102444800n },
   );
   const binding = {
@@ -334,7 +334,7 @@ it('signs settlement using the separate session key and returns its complete env
   );
   const pending = service.request('https://app.example', {
     kind: 'sign-session',
-    chainId: 705632405,
+    chainId: 702633016,
     wallet,
     grant,
     selfSig: `0x${'11'.repeat(6772)}`,
@@ -357,7 +357,7 @@ it('builds revocation as a signed self call', async () => {
   const { service, deps } = setup();
   const pending = service.request('https://app.example', {
     kind: 'revoke-session',
-    chainId: 705632405,
+    chainId: 702633016,
     wallet,
     sessionId: `0x${'12'.repeat(32)}`,
     deadline: '4102444800',
@@ -382,7 +382,7 @@ it.each([true, false])(
     const { service, deps } = setup();
     const pending = service.request('https://app.example', {
       kind: 'set-app-enabled',
-      chainId: 705632405,
+      chainId: 702633016,
       wallet,
       app: wallet,
       enabled,
@@ -434,7 +434,7 @@ it('rejects a signed management call when the complete simulation reverts', asyn
   });
   const pending = service.request('https://app.example', {
     kind: 'set-app-enabled',
-    chainId: 705632405,
+    chainId: 702633016,
     wallet,
     app: wallet,
     enabled: true,
@@ -454,7 +454,7 @@ it('rejects unregistered application toggles before approval', async () => {
   await expect(
     service.request('https://app.example', {
       kind: 'set-app-enabled',
-      chainId: 705632405,
+      chainId: 702633016,
       wallet,
       app: '0x2222222222222222222222222222222222222222',
       enabled: true,
@@ -497,7 +497,7 @@ function managedSetup(enabled = true) {
     ...result,
     request: {
       kind: 'manage-app',
-      chainId: 705632405,
+      chainId: 702633016,
       wallet,
       app: app.address,
       data: encodeFunctionData({ abi: app.abi, functionName: 'resetWill' }),
@@ -555,7 +555,7 @@ it.each(['pq', 'ordinary', 'foreign', 'wrong-code'])(
     });
     const input = {
       kind: 'buyer-execution',
-      chainId: 705632405,
+      chainId: 702633016,
       wallet,
       target: maker,
       app: app.address,

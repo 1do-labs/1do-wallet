@@ -5569,12 +5569,24 @@ export async function importPostQuantumVault(
   ]);
 }
 
+export function approveNativeFrame(
+  id: string,
+  password: string,
+  review: string,
+) {
+  return submitRequestToBackground<void>('approveNativeFrame', [
+    id,
+    password,
+    review,
+  ]);
+}
+
 export function migratePostQuantumAccount(
   password: string,
   keyId: string,
   from: string,
   backup: string,
-  step: 'authorize' | 'implementation' | 'finalizer',
+  step: 'authorize' | 'native',
 ) {
   return submitRequestToBackground<{ id?: string; account: Hex; step: string }>(
     'migratePostQuantumAccount',
@@ -5591,6 +5603,7 @@ export function getRuntimeQuote(
   return submitRequestToBackground<{
     state:
       | 'network'
+      | 'unavailable'
       | 'retry'
       | 'account'
       | 'contract'
@@ -5603,7 +5616,7 @@ export function getRuntimeQuote(
       | 'ready';
     enabledApps?: string[];
     insufficient?: boolean;
-    step?: 'authorize' | 'implementation' | 'finalizer';
+    step?: 'authorize' | 'native';
   }>('runtimeQuote', [from, chainId, key, statusOnly]);
 }
 

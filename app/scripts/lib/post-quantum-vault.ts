@@ -28,7 +28,7 @@ import {
 import { encryptorFactory } from './encryptor-factory';
 import { createStandardSigner, STANDARD_REQUEST_LIMIT } from './lean-sphincs';
 
-const STORAGE_KEY = 'onedo.postQuantumVault.v1';
+const STORAGE_KEY = 'onedo.postQuantumVault.702633016.v1';
 const ENCRYPTION_ITERATIONS = 600_000;
 const VERSION = 1;
 const encryptor = encryptorFactory(ENCRYPTION_ITERATIONS);

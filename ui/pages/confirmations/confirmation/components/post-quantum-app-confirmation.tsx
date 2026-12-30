@@ -37,7 +37,7 @@ export function PostQuantumAppConfirmation({
   const [error, setError] = useState('');
   const rows = [
     ['Website', origin],
-    ['Network', 'Hegotá Devnet-0'],
+    ['Network', 'Hegotá Devnet-1'],
     ['Signature algorithm', 'leanSPHINCS:160-v1'],
     ...appApprovalRows(request),
   ];

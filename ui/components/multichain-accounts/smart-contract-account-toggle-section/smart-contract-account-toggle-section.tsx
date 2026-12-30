@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Hex } from '@metamask/utils';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -18,7 +18,6 @@ import Preloader from '../../ui/icon/preloader';
 import {
   ACCOUNT_LIST_PAGE_ROUTE,
   DEFAULT_ROUTE,
-  MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE,
   CONFIRM_TRANSACTION_ROUTE,
 } from '../../../helpers/constants/routes';
 import { unconfirmedTransactionsListSelector } from '../../../selectors';
@@ -90,22 +89,9 @@ export const SmartContractAccountToggleSection = ({
     }
     return text && <span className="runtime-setup__badge">{text}</span>;
   }
-  const afterAuthorization = useCallback(
-    (id: string) => {
-      if (target !== 'pq') {
-        return;
-      }
-      const path = `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(
-        address,
-      )}?setup=migrate&deployment=${encodeURIComponent(id)}`;
-      dispatch(setRedirectAfterDefaultPage({ path, address }));
-    },
-    [target, address, dispatch],
-  );
   const { upgradeAccount, downgradeAccount } = useEIP7702Account({
     chainId: targetChainId,
     clientId,
-    onRedirect: afterAuthorization,
   });
   const { hasPendingRequests } = useBatchAuthorizationRequests(
     address as Hex,
@@ -158,7 +144,7 @@ export const SmartContractAccountToggleSection = ({
       return t('modeResume');
     }
     if (target === 'pq') {
-      return t(state === 'ready' ? 'modeFirst' : 'modeFinalHint');
+      return t('modeFinalHint');
     }
     if (revoking) {
       return t('modeRevokeHint');
@@ -188,7 +174,7 @@ export const SmartContractAccountToggleSection = ({
       return t('modeRevoke');
     }
     if (target === 'pq') {
-      return t(state === 'ready' ? 'modeFirstAction' : 'continue');
+      return t('continue');
     }
     return t('runtimeEnable');
   }
@@ -224,7 +210,7 @@ export const SmartContractAccountToggleSection = ({
       onManage?.();
       return;
     }
-    if (!delegate || funding || !state || state === 'retry') {
+    if (!delegate || funding || !state || state === 'retry' || state === 'unavailable') {
       recheck();
       return;
     }
@@ -235,12 +221,12 @@ export const SmartContractAccountToggleSection = ({
         recheck();
         return;
       }
-      if (state === 'ready') {
+      if (state === 'ready' && target === 'runtime') {
         await upgradeAccount(address as Hex, delegate);
       } else if (revoking) {
         await downgradeAccount(address as Hex);
       } else if (
-        (state === 'active' || state === 'provisional') &&
+        (state === 'ready' || state === 'active' || state === 'provisional') &&
         target === 'pq'
       ) {
         onSetup?.();

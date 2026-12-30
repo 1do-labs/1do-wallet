@@ -371,7 +371,7 @@ describe('Runtime migration approval', () => {
         ...input,
         transactionController: txController,
         networkClientId: 'hegota',
-        chainId: CHAIN_IDS.HEGOTA_DEVNET_0,
+        chainId: CHAIN_IDS.HEGOTA_DEVNET_1,
       }),
     };
     const quote = { gasLimitNoBuffer: '0x100000', estimatedBaseFee: '0x7' };
@@ -4106,7 +4106,7 @@ describe('MetaMaskController', () => {
             CHAIN_IDS.BASE_SEPOLIA,
             CHAIN_IDS.LINEA_SEPOLIA,
             CHAIN_IDS.BSC_TESTNET,
-            CHAIN_IDS.HEGOTA_DEVNET_0,
+            CHAIN_IDS.HEGOTA_DEVNET_1,
           ].sort(),
         );
         for (const network of Object.values(networks)) {

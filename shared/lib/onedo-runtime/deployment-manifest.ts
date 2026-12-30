@@ -53,14 +53,6 @@ export const HEGOTA_RUNTIME: OneDoRuntimeDeploymentManifest = {
     codeHash:
       '0x370ece2ab61ab3fca61f86c90e8985a8537bc240dd5272d4df72d724161bc772',
   },
-  postQuantumDelegate: {
-    account: '0xd9Cb05fb2db88ec84ef3F8207A8Be0E9d4c0f78f',
-    publicKey:
-      '0x5b174a0ae49a9ff7b5833b2f1de75d5f7a30b86f2673a55386e264e9c0c530381cca76024843da6a',
-    address: '0x4B2129d9bE1802c28569E6e0b5924A227c1d15FE',
-    codeHash:
-      '0xe2ceda5af827f868284f8a2688a78ab089aa536dca6de054d788db69884372a1',
-  },
   logicRegistry: {
     implementationSlot:
       ONE_DO_RUNTIME_DEPLOYMENT_MANIFEST.logicRegistry.implementationSlot,
@@ -74,7 +66,7 @@ export const HEGOTA_RUNTIME: OneDoRuntimeDeploymentManifest = {
 };
 
 export const runtimeManifestForChain = (chainId?: string) =>
-  Number(chainId) === 705632405
+  Number(chainId) === 702633016
     ? HEGOTA_RUNTIME
     : ONE_DO_RUNTIME_DEPLOYMENT_MANIFEST;
 
@@ -103,5 +95,5 @@ export const runtimeAppsByChain: Record<
   46630: standardApps,
   84532: standardApps,
   11155111: standardApps,
-  705632405: hegotaApps,
+  702633016: hegotaApps,
 };

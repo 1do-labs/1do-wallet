@@ -1,3 +1,4 @@
+import { privateKeyToAccount } from 'viem/accounts';
 import { encodeAbiParameters } from 'viem';
 import {
   buildPostQuantumSessionGrantTypedData,
@@ -30,7 +31,7 @@ describe('leanSPHINCS runtime protocol helpers', () => {
     const root = `0x${publicKey.slice(42)}${'00'.repeat(12)}` as const;
     return jest
       .fn()
-      .mockResolvedValueOnce('0x2a0f1895')
+      .mockResolvedValueOnce('0x29e15438')
       .mockResolvedValueOnce('0x6000')
       .mockResolvedValueOnce(
         encodeAbiParameters(
@@ -50,7 +51,7 @@ describe('leanSPHINCS runtime protocol helpers', () => {
       )
       .mockResolvedValueOnce(code)
       .mockResolvedValueOnce(policy)
-      .mockResolvedValueOnce('0x2a0f1895');
+      .mockResolvedValueOnce('0x29e15438');
   }
 
   it('reads account keys only from a direct contract on the current Hegota provider', async () => {
@@ -66,7 +67,7 @@ describe('leanSPHINCS runtime protocol helpers', () => {
       readPostQuantumAccountPublicKey({ request }, wallet),
     ).rejects.toThrow('hegota_only');
     request
-      .mockResolvedValueOnce('0x2a0f1895')
+      .mockResolvedValueOnce('0x29e15438')
       .mockResolvedValueOnce('0xef0100abcd');
     await expect(
       readPostQuantumAccountPublicKey({ request }, wallet),
@@ -92,13 +93,13 @@ describe('leanSPHINCS runtime protocol helpers', () => {
   it('uses either owner proof independently when the account explicitly permits it', async () => {
     const input = {
       wallet,
-      chainId: 705632405,
+      chainId: 702633016,
       hash: `0x${'12'.repeat(32)}` as const,
       keyEpoch: 0n,
     };
     const digest = postQuantumDigest(input);
     const ecdsa =
-      '0x713608d59db4d526afca166e55e4066e0ed8e7f93fca662685e7f9c270e75fd63c2507f81e1c8d4df7e3c215f6b3c9203fd407a75302c5a73be101ce893a526e1c';
+      await privateKeyToAccount(`0x${'01'.repeat(32)}`).sign({hash:digest});
     const provider = () => ({
       request: mockProvider(
         undefined,
@@ -121,13 +122,13 @@ describe('leanSPHINCS runtime protocol helpers', () => {
   it('checks the live co-signer and epoch before combining both proofs', async () => {
     const input = {
       wallet,
-      chainId: 705632405,
+      chainId: 702633016,
       hash: `0x${'12'.repeat(32)}` as const,
       keyEpoch: 0n,
     };
     const digest = postQuantumDigest(input);
     const classical =
-      '0x713608d59db4d526afca166e55e4066e0ed8e7f93fca662685e7f9c270e75fd63c2507f81e1c8d4df7e3c215f6b3c9203fd407a75302c5a73be101ce893a526e1c';
+      await privateKeyToAccount(`0x${'01'.repeat(32)}`).sign({hash:digest});
     const result = await prepareOwnerProof(
       { request: mockProvider() },
       input,
@@ -189,7 +190,7 @@ describe('leanSPHINCS runtime protocol helpers', () => {
 
   it('builds owner and settlement payloads only for Hegota', () => {
     expect(
-      buildPostQuantumSessionGrantTypedData(wallet, 705632405, {
+      buildPostQuantumSessionGrantTypedData(wallet, 702633016, {
         sessionKey: wallet,
         payee: wallet,
         token: wallet,
@@ -199,7 +200,7 @@ describe('leanSPHINCS runtime protocol helpers', () => {
       }).domain.version,
     ).toBe('2');
     expect(
-      buildPostQuantumSettlementTypedData(wallet, 705632405, {
+      buildPostQuantumSettlementTypedData(wallet, 702633016, {
         sessionId: `0x${'00'.repeat(32)}`,
         newTotalPaid: 2n,
       }).domain.version,
@@ -215,7 +216,7 @@ describe('leanSPHINCS runtime protocol helpers', () => {
   it('wraps account authorization and prepares executeWithSig calldata', () => {
     const digest = postQuantumDigest({
       wallet,
-      chainId: 705632405,
+      chainId: 702633016,
       hash: `0x${'12'.repeat(32)}`,
       keyEpoch: 0n,
     });
@@ -225,7 +226,7 @@ describe('leanSPHINCS runtime protocol helpers', () => {
       target: wallet,
       value: 0n,
       data: '0x' as const,
-      chainId: 705632405,
+      chainId: 702633016,
       nonce: 1n,
       keyEpoch: 0n,
       deadline: 1n,

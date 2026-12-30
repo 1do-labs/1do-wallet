@@ -1,6 +1,5 @@
 import React from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { migrationPlan } from '../../../../shared/lib/onedo-runtime/pq-migration';
 import configureStore from '../../../store/store';
 import mockState from '../../../../test/data/mock-state.json';
 import { renderWithProvider } from '../../../../test/lib/render-helpers-navigate';
@@ -20,7 +19,7 @@ jest.mock('../../../store/actions', () => ({
   toggleNetworkMenu: jest.fn(),
 }));
 
-const chainId = '0x2a0f1895';
+const chainId = '0x29e15438';
 const address = '0x1111111111111111111111111111111111111111';
 
 function renderTools(transactions: unknown[] = []) {
@@ -43,7 +42,7 @@ function renderTools(transactions: unknown[] = []) {
         ...mockState.metamask.networkConfigurationsByChainId,
         [chainId]: {
           chainId,
-          name: 'Hegotá Devnet-0',
+          name: 'Hegotá Devnet-1',
           nativeCurrency: 'ETH',
           rpcEndpoints: [
             {
@@ -108,7 +107,7 @@ describe('RuntimeTools', () => {
 
   it.each([
     ['active', '1Do Runtime', 'smart-account-header-button'],
-    ['permanent', 'Post-quantum 1Do Runtime', 'runtime-quantum-mark'],
+    ['permanent', 'Post-quantum', 'runtime-quantum-mark'],
   ] as const)(
     'shows the minimal %s account icon and the active app shortcuts',
     async (state, label, iconTestId) => {
@@ -215,57 +214,55 @@ describe('RuntimeTools', () => {
     expect(screen.queryByTestId('runtime-tool-pay')).not.toBeInTheDocument();
   });
 
-  it('resumes only the matching internal deployment while keeping the ordinary Runtime apps', async () => {
-    const plan = migrationPlan(address, `0x${'12'.repeat(40)}`);
-    const tx = {
-      chainId,
-      id: 'deploy',
-      origin: 'metamask',
-      status: 'confirmed',
-      txReceipt: { status: '0x1' },
-      txParams: { from: address, to: plan.to, data: plan.data },
-    };
-    jest.mocked(getRuntimeQuote).mockResolvedValue({ state: 'active' });
-    renderTools([
-      tx,
-      { ...tx, id: 'failed', txReceipt: { status: '0x0' } },
-      { ...tx, id: 'wrong-network', chainId: '0xaa36a7' },
-      { ...tx, id: 'wrong-origin', origin: 'https://example.org' },
-      {
-        ...tx,
-        id: 'wrong-code',
-        txParams: { ...tx.txParams, data: plan.data.slice(0, -2) },
-      },
-    ]);
-    fireEvent.click(await screen.findByText('Finish PQ upgrade'));
-    expect(mockNavigate).toHaveBeenCalledWith(
-      `/multichain-smart-account/${address}?setup=migrate&deployment=deploy`,
-    );
-    expect(screen.getByTestId('runtime-tool-pay')).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('runtime-quantum-mark'),
-    ).not.toBeInTheDocument();
-  });
+  it.each([
+    { transactions: [] },
+    {
+      transactions: [
+        {
+          id: 'partial',
+          chainId,
+          origin: 'metamask',
+          status: 'confirmed',
+          txParams: {
+            from: address,
+            to: address,
+          },
+        },
+      ],
+    },
+  ])(
+    'keeps the PQ entry with missing activity %#',
+    async ({ transactions }) => {
+      jest.mocked(getRuntimeQuote).mockResolvedValue({ state: 'active' });
+      const store = renderTools(transactions);
+      fireEvent.click(await screen.findByText('Upgrade to PQ'));
+      expect(mockNavigate).toHaveBeenCalledWith(
+        `/multichain-smart-account/${address}?setup=resume`,
+      );
+      expect(
+        screen.queryByTestId('runtime-quantum-mark'),
+      ).not.toBeInTheDocument();
+      act(() => {
+        store.dispatch({
+          type: 'UPDATE_METAMASK_STATE',
+          value: { selectedNetworkClientId: 'goerli' },
+        });
+      });
+      await screen.findByTestId('runtime-tool-pay');
+      expect(
+        screen.queryByTestId('runtime-resume-deployment'),
+      ).not.toBeInTheDocument();
+    },
+  );
 
-  it('removes the resume action after verified permanent authorization', async () => {
-    const plan = migrationPlan(address, `0x${'12'.repeat(40)}`);
+  it('shows the shield only after verification and hides upgrade', async () => {
     jest.mocked(getRuntimeQuote).mockResolvedValue({ state: 'permanent' });
-    renderTools([
-      {
-        chainId,
-        id: 'done',
-        origin: 'metamask',
-        status: 'confirmed',
-        txReceipt: { status: '0x1' },
-        txParams: { from: address, to: plan.to, data: plan.data },
-      },
-    ]);
+    renderTools();
     await screen.findByTestId('runtime-quantum-mark');
     expect(
       screen.queryByTestId('runtime-resume-deployment'),
     ).not.toBeInTheDocument();
   });
-
   it('does not use a third-party authorization as a Runtime setup request', async () => {
     jest.mocked(getRuntimeQuote).mockResolvedValue({ state: 'ready' });
     renderTools([

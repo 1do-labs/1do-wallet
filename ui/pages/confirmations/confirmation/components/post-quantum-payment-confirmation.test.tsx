@@ -7,7 +7,7 @@ jest.mock('../../../../store/actions', () => ({
   approvePostQuantumPayment: jest.fn(),
 }));
 const payment = {
-  chainId: 705632405,
+  chainId: 702633016,
   wallet: '0x1111111111111111111111111111111111111111',
   asset: '0x0000000000000000000000000000000000000000',
   to: '0x2222222222222222222222222222222222222222',

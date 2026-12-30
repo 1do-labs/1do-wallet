@@ -227,7 +227,7 @@ describe('SmartAccountHeaderButton', () => {
   });
 
   it('opens PQ settings on Hegota without upgrading the EOA', () => {
-    renderComponent('0x2a0f1895');
+    renderComponent('0x29e15438');
     fireEvent.click(screen.getByTestId('smart-account-header-button'));
     expect(mockNavigate).toHaveBeenCalledWith(
       `/multichain-smart-account/${MOCK_ADDRESS}`,

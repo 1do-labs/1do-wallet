@@ -2,6 +2,7 @@ import { TransactionMeta } from '@metamask/transaction-controller';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { formatEther } from 'viem';
 import { isCorrectDeveloperTransactionType } from '../../../../../../shared/lib/confirmation.utils';
 import { ConfirmAlertModal } from '../../../../../components/app/alert-system/confirm-alert-modal';
 import {
@@ -22,7 +23,14 @@ import { DEFAULT_ROUTE } from '../../../../../helpers/constants/routes';
 import useAlerts from '../../../../../hooks/useAlerts';
 import { useI18nContext } from '../../../../../hooks/useI18nContext';
 import { useConfirmationNavigation } from '../../../hooks/useConfirmationNavigation';
-import { resolvePendingApproval } from '../../../../../store/actions';
+import {
+  frameReview,
+  type FrameMeta,
+} from '../../../../../../shared/lib/onedo-runtime/frame-review';
+import {
+  approveNativeFrame,
+  resolvePendingApproval,
+} from '../../../../../store/actions';
 import { useConfirmContext } from '../../../context/confirm';
 import { useTransactionConfirm } from '../../../hooks/transactions/useTransactionConfirm';
 import { useConfirmActions } from '../../../hooks/useConfirmActions';
@@ -209,6 +217,14 @@ const Footer = () => {
   const { currentConfirmation, isScrollToBottomCompleted, goBackTo } =
     useConfirmContext<TransactionMeta>();
   const currentConfirmationId = currentConfirmation?.id;
+  const frame = (currentConfirmation as FrameMeta | undefined)?.oneDoFrame;
+  const [framePassword, setFramePassword] = useState('');
+  const [frameError, setFrameError] = useState('');
+  const [signingFrame, setSigningFrame] = useState(false);
+  useEffect(() => {
+    setFramePassword('');
+    setFrameError('');
+  }, [currentConfirmationId]);
   const t = useI18nContext();
 
   const { from: fromAddress } = getConfirmationSender(currentConfirmation);
@@ -297,6 +313,26 @@ const Footer = () => {
       }
 
       if (isTransactionConfirmation) {
+        if (frame === 'execute') {
+          if (signingFrame || !framePassword) {
+            return;
+          }
+          setSigningFrame(true);
+          setFrameError('');
+          try {
+            await approveNativeFrame(
+              currentConfirmation.id,
+              framePassword,
+              frameReview(currentConfirmation),
+            );
+          } catch {
+            setFrameError(t('pqFrameError'));
+            return;
+          } finally {
+            setFramePassword('');
+            setSigningFrame(false);
+          }
+        }
         const didConfirm = await onTransactionConfirm();
         if (didConfirm && currentConfirmationId) {
           navigateNext(currentConfirmationId);
@@ -340,6 +376,10 @@ const Footer = () => {
     isTransactionConfirmation,
     onAddEthereumChain,
     navigate,
+    frame,
+    framePassword,
+    signingFrame,
+    t,
     onTransactionConfirm,
     navigateNext,
     dispatch,
@@ -393,6 +433,53 @@ const Footer = () => {
       className="confirm-footer_page-footer"
       flexDirection={FlexDirection.Column}
     >
+      {frame && (
+        <Box
+          marginBottom={3}
+          style={{
+            borderRadius: 12,
+            padding: 12,
+            background: 'linear-gradient(110deg, #eab7c72b, #edc8d21a)',
+          }}
+        >
+          <strong>
+            {frame === 'enroll' ? t('pqFrameEnroll') : 'Post-quantum'} ·
+            EIP-8141
+          </strong>
+          <div>
+            {t('pqFrameCap')}{' '}
+            {formatEther(
+              BigInt(currentConfirmation.txParams.gas || 0) *
+                BigInt(
+                  currentConfirmation.txParams.maxFeePerGas ||
+                    currentConfirmation.txParams.gasPrice ||
+                    0,
+                ),
+            )}{' '}
+            ETH
+          </div>
+          {frame === 'execute' && (
+            <input
+              type="password"
+              autoComplete="off"
+              aria-label={t('password')}
+              placeholder={t('password')}
+              value={framePassword}
+              onChange={(event) => setFramePassword(event.target.value)}
+              style={{
+                width: '100%',
+                color: 'inherit',
+                background: 'transparent',
+                border: '1px solid var(--color-border-default)',
+                borderRadius: 8,
+                marginTop: 8,
+                padding: 10,
+              }}
+            />
+          )}
+          {frameError && <div role="alert">{frameError}</div>}
+        </Box>
+      )}
       <OriginThrottleModal
         isOpen={showOriginThrottleModal}
         onConfirmationCancel={onCancel}
@@ -414,7 +501,10 @@ const Footer = () => {
           <ConfirmButton
             alertOwnerId={currentConfirmation?.id}
             onSubmit={onSubmit}
-            disabled={isConfirmDisabled}
+            disabled={
+              isConfirmDisabled ||
+              (frame === 'execute' && (!framePassword || signingFrame))
+            }
             onCancel={onCancel}
           />
         )}

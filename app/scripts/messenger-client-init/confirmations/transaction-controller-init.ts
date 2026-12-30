@@ -16,6 +16,12 @@ import {
   MessengerClientInitResult,
 } from '../types';
 
+import {
+  beforeFrameSign,
+  classifyFrame,
+  publishFrame,
+} from '../../lib/native-frames';
+
 const DISABLED_AUTOMATIC_GAS_FEE_UPDATE_TYPES = [
   TransactionType.relayDeposit,
   TransactionType.predictRelayDeposit,
@@ -41,6 +47,9 @@ export const TransactionControllerInit: MessengerClientInitFunction<
     preferencesController,
   } = getControllers(request);
 
+  const providerFor = (id: string) =>
+    networkController().getNetworkClientById(id)
+      .provider as unknown as ReturnType<Parameters<typeof classifyFrame>[1]>;
   const messengerClient: TransactionController = new TransactionController({
     // The package declaration omits the networkClientId argument even though
     // the controller passes it at runtime.
@@ -96,6 +105,14 @@ export const TransactionControllerInit: MessengerClientInitFunction<
     // @ts-expect-error Controller uses string for names rather than enum
     trace,
     hooks: {
+      afterAdd: ({ transactionMeta }) =>
+        classifyFrame(transactionMeta, providerFor),
+      beforeSign: ({ transactionMeta }) =>
+        beforeFrameSign(transactionMeta, providerFor),
+      publish: (tx) =>
+        publishFrame(tx, providerFor, (from, data) =>
+          keyringController().signMessage({ from, data }),
+        ),
       beforePublish: async () => true,
     },
     // @ts-expect-error Keyring controller expects TxData returned but TransactionController expects TypedTransaction

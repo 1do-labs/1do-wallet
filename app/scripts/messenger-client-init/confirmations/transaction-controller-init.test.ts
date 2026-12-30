@@ -180,7 +180,7 @@ describe('TransactionControllerInit', () => {
   it('uses the controller default publishing path', () => {
     const options = getConstructorOptions();
 
-    expect(options.hooks.publish).toBeUndefined();
+    expect(options.hooks.publish).toEqual(expect.any(Function));
     expect(options.hooks.publishBatch).toBeUndefined();
   });
 });

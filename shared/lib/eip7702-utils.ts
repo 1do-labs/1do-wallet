@@ -32,8 +32,8 @@ export const isOneDo7702SupportedChain = (chainId?: string) =>
 
 export const EIP_7702_DELEGATION_PREFIX = '0xef0100';
 
-// Devnet-0 can price an unsigned authorization like a plain self-transfer.
-// Replaying the signed activation at block 0x19681 estimates 58,874 gas.
+// Devnet-1 can price an unsigned authorization like a plain self-transfer.
+// Devnet-1 signed activation simulation at block 5281 estimated 58,061 gas.
 // Only bound the known single-authorization, empty-data operation. The
 // controller still obtains fees from the network and estimates other calls.
 export function runtimeAuthorizationGas(

@@ -30,24 +30,6 @@ export type PaymentDeployment = {
   verifierCodeHash: Hex;
 };
 
-// Legacy accounts have individual pins. New accounts must match the reviewed runtime template.
-export const PQ_PAYMENT_DEPLOYMENTS: Record<string, PaymentDeployment> = {
-  '0x2724d5d09bbc2858ac732f55a748da85d713a0c8': {
-    codeHash:
-      '0x5fef428298039c46929e5a02f06d6edbd1eb4fb1892913c23e211af11162140a',
-    verifier: '0xc3B0E7cF9D18C47B86c669d58c6Ae49C628eaE45',
-    verifierCodeHash:
-      '0x71e19ada3a497d20cff1182e3e79056836741280f521c25d38daf4206cb25129',
-  },
-  '0xd388fe218760f1a3a53ba2db7cf15ce3ffdaf40b': {
-    codeHash:
-      '0x23775573506e95c41af1f603afde02065632bc8b1c549d013d34debf2658e1a3',
-    verifier: '0xc3B0E7cF9D18C47B86c669d58c6Ae49C628eaE45',
-    verifierCodeHash:
-      '0x71e19ada3a497d20cff1182e3e79056836741280f521c25d38daf4206cb25129',
-  },
-};
-
 /**
  * Validate the complete application request before opening an approval.
  * @param input - Untrusted application parameters.

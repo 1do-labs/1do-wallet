@@ -283,7 +283,7 @@ export const NetworkListMenu = ({ onClose }: NetworkListMenuProps) => {
   // Keep the primary 1Do test networks at the top, then sort the rest.
   const sortedTestNetworks = useMemo(() => {
     return sortNetworksByPrioity(searchedTestNetworks, [
-      toEvmCaipChainId(CHAIN_IDS.HEGOTA_DEVNET_0),
+      toEvmCaipChainId(CHAIN_IDS.HEGOTA_DEVNET_1),
       toEvmCaipChainId(ChainId.sepolia),
       toEvmCaipChainId(CHAIN_IDS.BASE_SEPOLIA),
       toEvmCaipChainId(ChainId['linea-sepolia']),

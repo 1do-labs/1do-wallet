@@ -53,7 +53,7 @@ export function PostQuantumPaymentConfirmation({
   const rows = [
     ['Authorization', transferLabel],
     ['Website', origin],
-    ['Network', `Hegotá Devnet-0 (${payment.chainId})`],
+    ['Network', `Hegotá Devnet-1 (${payment.chainId})`],
 
     ['Paying account', payment.wallet],
     ['Recipient', bearer ? 'Anyone holding the claim link' : payment.to],

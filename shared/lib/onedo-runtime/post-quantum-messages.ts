@@ -87,13 +87,17 @@ export function buildPostQuantumFrameMessage(transaction: Hex): Hex {
     ) {
       throw new Error('invalid_post_quantum_frame_claim');
     }
-    const proofLength = data.length - end;
+    if (frame[1] === '0x40' && data.length === end + 4) return frame;
+    if (frame[1] !== '0x') throw new Error('invalid_post_quantum_frame_claim');
+    // Hegotá devnet-1, EIP-8141 @19ca3abf. The elided proof still has a
+    // byte-string payload and commits to the original length as uint32be.
+    const length = numberToHex(data.length - end, { size: 4 });
+    const claim = bytesToHex(data.slice(0, end));
     return [
-      ...frame.slice(0, 5),
-      [
-        bytesToHex(data.slice(0, end)),
-        proofLength === 0 ? '0x' : numberToHex(proofLength),
-      ],
+      frame[0],
+      '0x40' as Hex,
+      ...frame.slice(2, 5),
+      concatHex([claim, length]),
     ];
   });
   const elided = [...tx];

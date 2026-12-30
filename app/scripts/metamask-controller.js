@@ -91,7 +91,6 @@ import {
 import { PQ_SESSION_APP_DEPLOYMENT } from '../../shared/lib/onedo-runtime/post-quantum-app-rpc';
 
 import { verifyWalletAccount } from '../../shared/lib/onedo-runtime/pq-onboarding';
-import { PQ_PAYMENT_DEPLOYMENTS } from '../../shared/lib/onedo-runtime/post-quantum-payment-rpc';
 
 import {
   findAtomicBatchSupportForChain,
@@ -176,6 +175,7 @@ import {
   selectAccount,
   discoverAccount,
 } from './lib/pq-enrollment';
+import { approveExecution } from './lib/native-frames';
 import { migrate } from './lib/pq-migration';
 import { PostQuantumAppRequests } from './lib/post-quantum-app-requests';
 import {
@@ -1564,6 +1564,7 @@ export default class MetamaskController extends EventEmitter {
         this.verifyOneDoRuntimeDeployment.bind(this),
 
       createPostQuantumKey: this.createPostQuantumKey.bind(this),
+      approveNativeFrame: this.approveNativeFrame.bind(this),
       migratePostQuantumAccount: this.migratePostQuantumAccount.bind(this),
       runtimeQuote: async (from, chainId, key, statusOnly) => {
         const id = this.networkController.state.selectedNetworkClientId;
@@ -5389,8 +5390,6 @@ export default class MetamaskController extends EventEmitter {
 
         networkId: () => this.networkController.state.selectedNetworkClientId,
 
-        deployment: (wallet) => PQ_PAYMENT_DEPLOYMENTS[wallet],
-
         permittedAccounts: (origin) => this.getPermittedAccounts(origin),
 
         isUnlocked: () => this.keyringController.state.isUnlocked,
@@ -5428,8 +5427,6 @@ export default class MetamaskController extends EventEmitter {
           ).provider,
 
         networkId: () => this.networkController.state.selectedNetworkClientId,
-
-        deployment: (wallet) => PQ_PAYMENT_DEPLOYMENTS[wallet],
 
         permittedAccounts: (origin) => this.getPermittedAccounts(origin),
 
@@ -5544,6 +5541,21 @@ export default class MetamaskController extends EventEmitter {
       status: (id) =>
         this.txController.state.transactions.find((tx) => tx.id === id),
     };
+  }
+
+  async approveNativeFrame(id, password, review) {
+    await this.verifyPassword(password);
+    const tx = this.txController.state.transactions.find(
+      (item) => item.id === id,
+    );
+    if (!tx) {
+      throw Error('post_quantum_context_changed');
+    }
+    const context = this.pqContext(tx.txParams.from);
+    if (context.networkClientId !== tx.networkClientId) {
+      throw Error('post_quantum_context_changed');
+    }
+    await approveExecution(context, tx, password, review);
   }
 
   async migratePostQuantumAccount(password, keyId, from, backup, step) {

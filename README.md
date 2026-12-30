@@ -4,19 +4,21 @@
 
 ## 钱包与 MCP 接入
 
-1Do Wallet 支持普通 ERC-7702 账户与独立 leanSPHINCS 抗量子账户共存。普通账户使用 ECDSA，抗量子账户通过钱包专用 RPC 签名，由账户 ERC-1271 验证。两类账户分别管理密钥和授权。
+同一地址可保持 EOA、启用普通 1Do Runtime，或在 Hegotá Devnet-1 上启用 Post-quantum。两种升级共用已部署的合约，无需为用户单独部署。
+
+在 Devnet-1 选择 Post-quantum，创建或导入密钥并核对备份。空代码地址自动使用原生 EIP-8141，已有普通 Runtime 的地址通过 7702 迁移。升级会永久关闭此网络上原 EOA 的签名权限，请只使用一次性测试账户。后续转账和合约调用在确认页显示 EIP-8141 与总费用上限，输入钱包密码确认。密钥备份与密码请分开保管，助记词不能恢复抗量子密钥。
 
 用户只需安装一个 [evm-wallet-agent](https://github.com/1do-labs/evm-wallet-agent) MCP，并设置 `EVM_WALLET_RUNTIMES=1do` 启用可选适配器。旧云端 MCP 已退役，不需要注册第二个入口。默认的通用 EVM 钱包能力仍可独立使用。
 
 1. 使用 Node.js 24、Corepack 和仓库指定的 Yarn 版本构建测试扩展。
 2. 在独立浏览器资料中安装扩展，使用专用测试钱包。
-3. 新钱包默认使用 Ethereum 主网，重启后保留上次选择。测试时在网络菜单打开 **Show test networks** 并选择 **Hegota Devnet-0**（链 ID `705632405`）。1Do 适配器只在此网络测试，使用测试 ETH。
+3. 新钱包默认使用 Ethereum 主网，重启后保留上次选择。测试时在网络菜单打开 **Show test networks** 并选择 **Hegota Devnet-1**（链 ID `702633016`）。1Do 适配器只在此网络测试，使用测试 ETH。
 4. 调用 `onedo_runtime_status` 检查账户，再使用 `*_prepare` 预览和 `*_request` 获取本机确认链接。
 5. 在钱包中核对账户、链、资产、金额、授权有效期和业务用途，签名与发送交易分别确认。
 6. 以成功回执及业务数据库同步结果判断完成。同步失败时保留交易哈希，重试同步，避免重复付款。
 7. 抗量子签名后导出最新加密备份。备份和解锁密码不交给网页或模型。
 
-普通外部钱包可以通过 EIP-1193 与 EIP-712 参与相应流程。抗量子签名还需实现对应 RPC、密钥管理及确认页面，仅使用同一种算法并不保证钱包互通。实验性同地址 PQ 委托仍保留原 EOA 权限，尚未开放 MCP 钱包写入。
+普通外部钱包可以通过 EIP-1193 与 EIP-712 参与相应流程。抗量子签名还需实现对应 RPC、密钥管理及确认页面，仅使用同一种算法并不保证钱包互通。完成永久抗量子委托后，当前网络上的原 EOA 权限不可恢复。助记词不能恢复独立的抗量子密钥，请只使用一次性测试账户。
 
 接入与工具说明见 [单入口指南](https://github.com/1do-labs/1do-core/blob/main/docs/runtime-mcp-getting-started.zh.md)。可重复的钱包验收、隔离配置和加密备份要求见 [钱包验收指南](https://github.com/1do-labs/1do-core/blob/main/docs/wallet-acceptance.md)。实际交易范围及限制见 [验证记录](https://github.com/1do-labs/1do-core/blob/main/docs/wallet-chain-closure.md)。闪电贷保留为固定测试辅助合约的演示功能。
 
@@ -74,7 +76,7 @@ required for this browser workflow.
   - If you are using [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) (recommended) running `nvm use` will automatically choose the right node version for you.
 - Enable Corepack by executing the command `corepack enable` within the metamask-extension project. Corepack is a utility included with Node.js by default. It manages Yarn on a per-project basis, using the version specified by the `packageManager` property in the project's package.json file. Please note that modern releases of [Yarn](https://yarnpkg.com/getting-started/install) are not intended to be installed globally or via npm.
 - Duplicate `.metamaskrc.dist` within the root and rename it to `.metamaskrc` by running `cp .metamaskrc{.dist,}`.
-  - Set `ALCHEMY_API_KEY` in your local `.metamaskrc` after copying the template. Use a client key suitable for distribution in a browser extension. Hegota Devnet-0 uses the public RPC at `https://rpc.hegota-devnet-0.ethpandaops.io` and [Dora](https://dora.hegota-devnet-0.ethpandaops.io) independently of Alchemy.
+  - Set `ALCHEMY_API_KEY` in your local `.metamaskrc` after copying the template. Use a client key suitable for distribution in a browser extension. Hegota Devnet-1 uses the public RPC at `https://rpc.hegota-devnet-1.ethpandaops.io` and [Dora](https://dora.hegota-devnet-1.ethpandaops.io) independently of Alchemy.
   - Replace the `INFURA_PROJECT_ID` value with your own personal [Infura API Key](https://docs.infura.io/networks/ethereum/how-to/secure-a-project/project-id).
     - If you don't have an Infura account, you can create one for free on the [Infura website](https://app.infura.io/register).
   - If debugging MetaMetrics, you'll need to add a value for `SEGMENT_WRITE_KEY` [Segment write key](https://segment.com/docs/connections/find-writekey/), see [Developing on MetaMask - Segment](./development/README.md#segment).

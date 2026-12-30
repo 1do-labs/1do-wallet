@@ -60,7 +60,7 @@ describe('<GasFeesDetails />', () => {
 
   it('shows the Hegota estimate and cap without waiting for a balance simulation', async () => {
     const tx = genUnapprovedContractInteractionConfirmation({
-      chainId: '0x2a0f1895',
+      chainId: '0x29e15438',
     }) as TransactionMeta;
     tx.origin = 'metamask';
     tx.estimatedBaseFee = '0x7';

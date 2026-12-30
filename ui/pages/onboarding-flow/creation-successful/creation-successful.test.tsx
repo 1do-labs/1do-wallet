@@ -135,7 +135,7 @@ describe('Wallet Ready Page', () => {
     );
   });
   it('preselects post-quantum mode for a new wallet', async () => {
-    mockChain = '0x2a0f1895';
+    mockChain = '0x29e15438';
     const store = configureMockStore([thunk])(mockState);
     const { getByRole, getByTestId } = renderWithProvider(
       <CreationSuccessful />,

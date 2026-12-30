@@ -8,7 +8,7 @@ jest.mock('../../../shared/lib/onedo-runtime/verify-deployment', () => ({
 }));
 jest.mock('./pq-migration', () => ({
   migrationState: jest.fn(),
-  migrationStep: () => 'implementation',
+  migrationStep: () => 'authorize',
 }));
 jest.mock('../../../shared/lib/onedo-runtime/pq-onboarding', () => ({
   verifyWalletAccount: jest.fn(async () => ({
@@ -16,7 +16,7 @@ jest.mock('../../../shared/lib/onedo-runtime/pq-onboarding', () => ({
   })),
 }));
 const from = '0x1111111111111111111111111111111111111111';
-const chain = '0x2a0f1895';
+const chain = '0x29e15438';
 const read = (code = '0x', balance = '0x13880') => ({
   request: async ({ method }: { method: string }) =>
     new Map([
@@ -36,7 +36,9 @@ it('only quotes the connected chain with verified deployment', async () => {
   jest
     .mocked(verifyOneDoRuntimeDeployment)
     .mockResolvedValue({ status: 'not_deployed' });
-  expect(await runtimeQuote(read(), from, chain)).toEqual({ state: 'network' });
+  expect(await runtimeQuote(read(), from, chain)).toEqual({
+    state: 'unavailable',
+  });
 });
 it('checks the minimum balance without exposing estimates', async () => {
   expect((await runtimeQuote(read(), from, chain)).state).toBe('ready');
@@ -49,7 +51,7 @@ it('checks the minimum balance without exposing estimates', async () => {
   const target = getOneDo7702Delegate(chain)?.slice(2);
   expect(
     await runtimeQuote(read(`0xef0100${target}`), from, chain, '0xab'),
-  ).toEqual({ state: 'active', insufficient: false, step: 'implementation' });
+  ).toEqual({ state: 'active', insufficient: false, step: 'authorize' });
   expect(
     (await runtimeQuote(read(`0xef0101${target}`), from, chain)).state,
   ).toBe('permanent');

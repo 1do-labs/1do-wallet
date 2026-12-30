@@ -5,7 +5,7 @@ import { verifyWalletAccount } from '../../../shared/lib/onedo-runtime/pq-onboar
 
 type Provider = Parameters<typeof verifyWalletAccount>[0];
 const selectionKey = (from: Address) =>
-  `onedo.hegota.pq.active.${getAddress(from)}`;
+  `onedo.hegota.${HEGOTA_CHAIN_ID}.pq.active.${getAddress(from)}`;
 type Selection = { address: Address; publicKey: string };
 export async function selectAccount(
   from: Address,

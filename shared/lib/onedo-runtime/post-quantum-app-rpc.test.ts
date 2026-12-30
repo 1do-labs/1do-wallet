@@ -43,13 +43,13 @@ describeApp('management clear signing', () => {
 
 const appRequest = {
   kind: 'app',
-  chainId: 705632405,
+  chainId: 702633016,
   wallet: '0x1111111111111111111111111111111111111111',
   typedData: {
     domain: {
       name: 'Dex Order on 1Do',
       version: '1',
-      chainId: 705632405,
+      chainId: 702633016,
       verifyingContract: '0x1111111111111111111111111111111111111111',
     },
     primaryType: 'TokenForTokenOrder',

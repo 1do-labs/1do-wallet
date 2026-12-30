@@ -19,7 +19,7 @@ import {
 import { createSelector } from 'reselect';
 import {
   CHAIN_ID_TO_NETWORK_IMAGE_URL_MAP,
-  HEGOTA_DEVNET_0_RPC_URL,
+  HEGOTA_DEVNET_1_RPC_URL,
   getRpcUrl,
 } from '../../../shared/constants/network';
 import {
@@ -50,7 +50,7 @@ function getIsDefaultRpcEndpointUrl(endpointUrl: string): boolean {
       endpointUrl,
       globalThis.INFURA_PROJECT_ID ?? '',
     ) ||
-    endpointUrl === HEGOTA_DEVNET_0_RPC_URL ||
+    endpointUrl === HEGOTA_DEVNET_1_RPC_URL ||
     endpointUrl === getRpcUrl({ network: 'mainnet' }) ||
     endpointUrl.endsWith('.g.alchemy.com/v2/{alchemyApiKey}') ||
     /^https:\/\/[^/]+\.g\.alchemy\.com\/v2\/[^/?#]+$/u.test(endpointUrl)

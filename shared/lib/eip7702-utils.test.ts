@@ -9,8 +9,8 @@ import {
 } from './eip7702-utils';
 
 describe('eip7702-utils', () => {
-  it('limits the gas override to the known Devnet-0 authorization', () => {
-    const hegota = '0x2a0f1895';
+  it('limits the gas override to the known Devnet-1 authorization', () => {
+    const hegota = '0x29e15438';
     const target = getOneDo7702Delegate(hegota);
     expect(runtimeAuthorizationGas(hegota, target?.toLowerCase() ?? '')).toBe(
       '0x13880',
@@ -47,9 +47,7 @@ describe('eip7702-utils', () => {
     expect(isOneDo7702SupportedChain('eip155:1')).toBe(false);
   });
 
-  it('reads the Hegota post-quantum delegate from the manifest', () => {
-    expect(getOneDoPostQuantum7702Delegate('0x2a0f1895')).toBe(
-      '0x4B2129d9bE1802c28569E6e0b5924A227c1d15FE',
-    );
+  it('does not expose a permanent PQ target for generic 7702 signing', () => {
+    expect(getOneDoPostQuantum7702Delegate('0x29e15438')).toBeUndefined();
   });
 });

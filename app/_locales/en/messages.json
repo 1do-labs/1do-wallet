@@ -2799,16 +2799,7 @@
     "message": "Back up the post-quantum key before permanently changing who can sign."
   },
   "modeFirst": {
-    "message": "Enable Runtime first, then migrate this address. Confirm each transaction separately."
-  },
-  "modeFirstAction": {
-    "message": "Enable Runtime and continue"
-  },
-  "modeHelper": {
-    "message": "Select your backup to review helper deployment. Signing stays unchanged."
-  },
-  "modeImplementation": {
-    "message": "Select your backup to review deployment. Signing stays unchanged."
+    "message": "Check your gas balance before upgrading."
   },
   "modePermanent": {
     "message": "Your original EOA key is permanently disabled on this network. Save a fresh encrypted backup in account settings."
@@ -2832,7 +2823,7 @@
     "message": "Same address and assets on this network."
   },
   "modeUnlock": {
-    "message": "Create a key or use one you saved."
+    "message": "Unlock to create or select your Devnet-1 key."
   },
   "modeWrongKey": {
     "message": "This key does not match the migration. Choose the original key."
@@ -3598,7 +3589,7 @@
     "message": "Could not export the backup. Check your password and saved keys."
   },
   "postQuantumWalletBackupExported": {
-    "message": "Encrypted backup download requested. Keep the file and wallet password safe and verify recovery before deployment."
+    "message": "Backup downloaded. Keep the file and wallet password separate. Verify the backup before upgrading."
   },
   "postQuantumWalletBackupImportError": {
     "message": "Could not restore the backup. Check the encrypted backup and try again."
@@ -3654,11 +3645,20 @@
   "pqManage": {
     "message": "Post-quantum account"
   },
+  "pqFrameCap": {
+    "message": "Maximum fee"
+  },
+  "pqFrameEnroll": {
+    "message": "Enable permanent post-quantum signing"
+  },
+  "pqFrameError": {
+    "message": "Check your wallet password, key and network, then try again."
+  },
   "pqMigrateConsent": {
     "message": "I backed up this PQ key and understand that the original EOA key will permanently lose authority."
   },
   "pqMigrateError": {
-    "message": "Upgrade was not completed. Verify the network, ordinary 7702 delegation, key and latest encrypted backup, then retry with the same key. An installed delegation must still be finalized."
+    "message": "Upgrade incomplete. Check the network, key and latest backup, then try again."
   },
   "pqMigrateWarning": {
     "message": "Test accounts only. This permanently disables your EOA key on Hegotá and ends existing sessions. Only this post-quantum key can sign afterward. Export a new backup after signing, even if interrupted."
@@ -4099,9 +4099,6 @@
   "runtimeCopy": {
     "message": "Copy funding address"
   },
-  "runtimeDeployAction": {
-    "message": "Review deployment"
-  },
   "runtimeEnable": {
     "message": "Enable 1Do Runtime"
   },
@@ -4121,31 +4118,19 @@
     "message": "Create key and save backup"
   },
   "runtimeHegota": {
-    "message": "Post-quantum mode requires Hegotá Devnet-0. Use test accounts only."
+    "message": "Post-quantum mode requires Hegotá Devnet-1. Use test accounts only."
   },
   "runtimeHomeHint": {
     "message": "Activate Runtime"
   },
-  "runtimeFinishPq": {
-    "message": "Finish PQ upgrade"
+  "runtimeUnavailable": {
+    "message": "Runtime unavailable on Devnet-1. Retry"
   },
-  "runtimePendingPq": {
-    "message": "PQ deployment pending"
-  },
-  "runtimeResumeTitle": {
-    "message": "Finish your upgrade"
-  },
-  "runtimeResumeHint": {
-    "message": "Deployment confirmed. Your address still uses 1Do Runtime. Unlock the same key to review final authorization."
-  },
-  "runtimeResumeMissing": {
-    "message": "No matching key found. Import the backup used for this deployment."
+  "runtimeUpgradePq": {
+    "message": "Upgrade to PQ"
   },
   "runtimeResumeMismatch": {
-    "message": "This backup has no matching key for this deployment. Choose the backup you used to deploy."
-  },
-  "runtimeResumePick": {
-    "message": "Use a different key"
+    "message": "Choose the backup for this address and key."
   },
   "runtimeHomeResume": {
     "message": "Resume upgrade"
@@ -4157,7 +4142,7 @@
     "message": "Choose a supported network"
   },
   "runtimeImportDescription": {
-    "message": "Use your latest 1Do backup to review deployment."
+    "message": "Choose your latest Devnet-1 backup."
   },
   "runtimeImportReview": {
     "message": "Import and review"
@@ -4190,7 +4175,7 @@
     "message": "Could not unlock the backup. Check that this wallet uses the password from export and that the backup is intact."
   },
   "runtimeVerifiedHint": {
-    "message": "Backup verified. Review deployment for this address."
+    "message": "Backup verified. Confirm the permanent change to your signing key."
   },
   "runtimeBackupOptions": {
     "message": "Backup options"
@@ -4256,7 +4241,7 @@
     "message": "Choose JSON file"
   },
   "runtimePqTitle": {
-    "message": "Post-quantum 1Do Runtime"
+    "message": "Post-quantum"
   },
   "runtimeReconnectHint": {
     "message": "Verify this key against your on-chain account and let supported sites discover this address."
@@ -4299,9 +4284,6 @@
   },
   "runtimeUnsupported": {
     "message": "This account cannot authorize 7702. Switch account"
-  },
-  "runtimeVerify": {
-    "message": "Set up Post-quantum"
   },
   "runtimeWalletOrigin": {
     "message": "1Do Wallet"

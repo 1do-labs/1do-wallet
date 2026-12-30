@@ -6,10 +6,7 @@ import {
   parseAbi,
   type Hex,
 } from 'viem';
-import {
-  directDeployment,
-  verifyWalletAccount,
-} from '../../../shared/lib/onedo-runtime/pq-onboarding';
+import { verifyWalletAccount } from '../../../shared/lib/onedo-runtime/pq-onboarding';
 import {
   HEGOTA_CHAIN_ID,
   readPostQuantumPolicy,
@@ -35,7 +32,7 @@ type Key = {
 type Dependencies = {
   provider: () => Provider;
   networkId: () => string;
-  deployment: (wallet: string) => PaymentDeployment | undefined;
+  deployment?: (wallet: string) => PaymentDeployment | undefined;
   permittedAccounts: (origin: string) => Promise<string[]>;
   isUnlocked: () => boolean;
   verifyPassword: (password: string) => Promise<unknown>;
@@ -108,8 +105,7 @@ export class PostQuantumPaymentRequests {
     provider: Provider,
     wallet: PaymentApproval['wallet'],
   ) {
-    const pin =
-      this.deps.deployment(wallet.toLowerCase()) ?? directDeployment(wallet);
+    const pin = this.deps.deployment?.(wallet.toLowerCase());
     const code = await provider.request({
       method: 'eth_getCode',
       params: [wallet, 'latest'],
@@ -117,6 +113,7 @@ export class PostQuantumPaymentRequests {
     if (typeof code === 'string' && /^0xef01/iu.test(code)) {
       return verifyWalletAccount(provider, wallet);
     }
+    if (!pin) throw new Error('post_quantum_payment_code_mismatch');
     const verifierCode = await provider.request({
       method: 'eth_getCode',
       params: [pin.verifier, 'latest'],

@@ -162,21 +162,21 @@ describe('NetworkControllerInit', () => {
               },
             ],
           },
-          "0x2a0f1895": {
+          "0x29e15438": {
             "blockExplorerUrls": [
-              "https://dora.hegota-devnet-0.ethpandaops.io",
+              "https://dora.hegota-devnet-1.ethpandaops.io",
             ],
-            "chainId": "0x2a0f1895",
+            "chainId": "0x29e15438",
             "defaultBlockExplorerUrlIndex": 0,
             "defaultRpcEndpointIndex": 0,
-            "name": "Hegota Devnet-0",
+            "name": "Hegota Devnet-1",
             "nativeCurrency": "ETH",
             "rpcEndpoints": [
               {
                 "failoverUrls": [],
-                "networkClientId": "hegota-devnet-0",
+                "networkClientId": "hegota-devnet-1",
                 "type": "custom",
-                "url": "https://rpc.hegota-devnet-0.ethpandaops.io",
+                "url": "https://rpc.hegota-devnet-1.ethpandaops.io",
               },
             ],
           },
@@ -357,13 +357,35 @@ describe('NetworkControllerInit', () => {
     expect(networks['0x10e6']).toBeUndefined();
     expect(networks['0x18c7']).toBeUndefined();
     expect(networks['0xb5e6']).toBeUndefined();
-    expect(networks['0x2a0f1895']).toMatchObject({
-      name: 'Hegota Devnet-0',
-      chainId: '0x2a0f1895',
+    expect(networks['0x29e15438']).toMatchObject({
+      name: 'Hegota Devnet-1',
+      chainId: '0x29e15438',
       nativeCurrency: 'ETH',
-      blockExplorerUrls: ['https://dora.hegota-devnet-0.ethpandaops.io'],
-      rpcEndpoints: [{ url: 'https://rpc.hegota-devnet-0.ethpandaops.io' }],
+      blockExplorerUrls: ['https://dora.hegota-devnet-1.ethpandaops.io'],
+      rpcEndpoints: [{ url: 'https://rpc.hegota-devnet-1.ethpandaops.io' }],
     });
+  });
+
+  it('replaces the retired Hegota preset and keeps the selected devnet', () => {
+    const request = getInitRequestMock();
+    const state = getDefaultNetworkControllerState();
+    const networks = state.networkConfigurationsByChainId;
+    networks['0x2a0f1895'] = {
+      ...networks['0x1'],
+      chainId: '0x2a0f1895',
+      rpcEndpoints: [
+        {
+          networkClientId: 'hegota-devnet-0',
+          type: RpcEndpointType.Custom,
+          url: 'https://retired.example.org',
+        },
+      ],
+    };
+    state.selectedNetworkClientId = 'hegota-devnet-0';
+    request.persistedState.NetworkController = state;
+    NetworkControllerInit(request);
+    expect(networks['0x2a0f1895']).toBeUndefined();
+    expect(state.selectedNetworkClientId).toBe('hegota-devnet-1');
   });
 
   it('retains a selected Hegota endpoint and custom RPCs across restarts', () => {
@@ -377,9 +399,9 @@ describe('NetworkControllerInit', () => {
     } as const;
     networks['0x10e6'].rpcEndpoints.push(custom);
     networks['0x10e6'].defaultRpcEndpointIndex = 1;
-    networks['0x2a0f1895'] = {
+    networks['0x29e15438'] = {
       ...networks['0x1'],
-      chainId: '0x2a0f1895',
+      chainId: '0x29e15438',
       name: 'My Hegota',
       rpcEndpoints: [{ ...custom, networkClientId: 'user-hegota' }],
     };
@@ -389,7 +411,7 @@ describe('NetworkControllerInit', () => {
     networks['0x61'].rpcEndpoints[0].url = 'https://example.org/stale';
     NetworkControllerInit(request);
     expect(state.selectedNetworkClientId).toBe('user-hegota');
-    expect(networks['0x2a0f1895'].rpcEndpoints).toEqual([
+    expect(networks['0x29e15438'].rpcEndpoints).toEqual([
       { ...custom, networkClientId: 'user-hegota' },
     ]);
     expect(networks['0x10e6'].rpcEndpoints).toEqual([custom]);

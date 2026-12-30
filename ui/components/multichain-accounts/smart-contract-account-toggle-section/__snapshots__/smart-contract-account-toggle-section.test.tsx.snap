@@ -254,7 +254,7 @@ exports[`SmartContractAccountToggleSection Network Integration displays toggle f
 </div>
 `;
 
-exports[`SmartContractAccountToggleSection offers two Runtime options on Hegota and starts with ordinary authorization for an EOA 1`] = `
+exports[`SmartContractAccountToggleSection offers two Runtime options on Hegota and opens direct PQ enrollment for an EOA 1`] = `
 <div>
   <div
     class="runtime-setup__heading"
@@ -309,7 +309,7 @@ exports[`SmartContractAccountToggleSection offers two Runtime options on Hegota 
       <span
         class="runtime-setup__tag"
       >
-        0x2a0f1895
+        0x29e15438
       </span>
     </div>
     <div
@@ -344,7 +344,7 @@ exports[`SmartContractAccountToggleSection offers two Runtime options on Hegota 
       >
         <span>
           <strong>
-            Post-quantum 1Do Runtime
+            Post-quantum
           </strong>
           <span
             class="runtime-setup__badge"
@@ -367,7 +367,7 @@ exports[`SmartContractAccountToggleSection offers two Runtime options on Hegota 
     class="runtime-setup__notice"
     role="status"
   >
-    Enable Runtime first, then migrate this address. Confirm each transaction separately.
+    Back up the post-quantum key before permanently changing who can sign.
   </div>
   <div
     class="runtime-setup__bottom"
@@ -378,7 +378,7 @@ exports[`SmartContractAccountToggleSection offers two Runtime options on Hegota 
       data-testid="smart-account-upgrade-button"
       type="button"
     >
-      Enable Runtime and continue
+      Continue
     </button>
   </div>
 </div>

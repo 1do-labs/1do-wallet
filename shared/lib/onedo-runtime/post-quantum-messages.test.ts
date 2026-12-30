@@ -16,7 +16,7 @@ function requireFixture<Value>(value: Value | undefined): Value {
   return value;
 }
 
-// ethereum/EIPs assets/eip-8141/transaction-hash-vectors.json, retrieved 2026-12-18.
+// ethereum/EIPs assets/eip-8141/transaction-hash-vectors.json, Devnet-1 pin 19ca3abf.
 describe('post-quantum signing messages', () => {
   it('preserves the 40-byte key and 32-byte seed formats', () => {
     expect(PQ_PUBLIC_KEY_BYTES).toBe(40);
@@ -26,10 +26,20 @@ describe('post-quantum signing messages', () => {
   jestIt.each(vectors)(
     'matches the official EIP-8141 wide hash for $name',
     (vector) => {
+      if (!vector.wideSigHash) {
+        expect(vector.name).toBe('elided-flag-set');
+        expect(() =>
+          buildPostQuantumFrameMessage(vector.rawTransaction as Hex),
+        ).toThrow('frame_claim');
+        return;
+      }
       const message = buildPostQuantumFrameMessage(
         vector.rawTransaction as Hex,
       );
       expect(message).toBe(vector.wideSigHash);
+      expect(buildPostQuantumFrameMessage(vector.signingPreimage as Hex)).toBe(
+        message,
+      );
       expect(sliceHex(message, 0, 32)).toBe(vector.sigHash);
       expect(validatePostQuantumFrameMessage(message)).toBe(message);
       expect(message).not.toBe(

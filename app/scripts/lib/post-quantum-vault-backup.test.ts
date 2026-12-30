@@ -17,7 +17,8 @@ import {
 // is in memory, so this test never accesses a browser wallet or real user keys.
 jest.mock('localforage', () => ({ getItem: jest.fn(), setItem: jest.fn() }));
 
-jest.setTimeout(180000);
+// Real STANDARD key generation and WebCrypto can exceed three minutes on Windows CI.
+jest.setTimeout(600000);
 
 describe('Post quantum encrypted backup round trip', () => {
   let stored: string | null;

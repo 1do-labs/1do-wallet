@@ -1,4 +1,5 @@
 export const runtimeQuoteMessage = {
+  unavailable: 'runtimeUnavailable',
   network: 'runtimeNetwork',
   fund: 'runtimeFund',
   account: 'runtimeAccount',

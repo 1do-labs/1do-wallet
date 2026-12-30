@@ -10,6 +10,7 @@ import {
   exportPostQuantumVault,
   listPostQuantumKeys,
   signWithPostQuantumKey,
+  signPostQuantumFrameMessage,
   stageAccountBinding,
 } from './post-quantum-vault';
 
@@ -26,11 +27,12 @@ jest.mock('../../../shared/lib/onedo-runtime/pq-migration', () => {
   const { keccak256 } = jest.requireActual('viem');
   return {
     ...actual,
-    matchesMigrationTemplate: jest.fn().mockReturnValue(true),
     migrationTemplate: {
       ...actual.migrationTemplate,
+      migratorCodeHash: keccak256('0x6002'),
+      runtimeCodeHash: keccak256('0x6003'),
+      frameGateCodeHash: keccak256('0x6004'),
       verifierCodeHash: keccak256('0x6001'),
-      factoryHash: keccak256('0x6002'),
     },
   };
 });
@@ -45,6 +47,9 @@ let helper = '0x';
 let implementation = '0x';
 let code = `0xef0100${HEGOTA_RUNTIME.accountImplementation.address.slice(2)}`;
 const request = jest.fn(async ({ method, params }) => {
+  if (method === 'eth_getTransactionCount') {
+    return '0x0';
+  }
   if (method === 'eth_gasPrice') {
     return gasPrice;
   }
@@ -52,7 +57,7 @@ const request = jest.fn(async ({ method, params }) => {
     return balance;
   }
   if (method === 'eth_chainId') {
-    return '0x2a0f1895';
+    return '0x29e15438';
   }
   if (method === 'eth_getCode') {
     if (params[0] === from) {
@@ -67,7 +72,10 @@ const request = jest.fn(async ({ method, params }) => {
     if (params[0] === migrationTemplate.verifier) {
       return '0x6001';
     }
-    if (params[0] === plan.to) {
+    if (params[0] === migrationTemplate.frameGate) {
+      return '0x6004';
+    }
+    if (params[0] === plan.migrator) {
       return '0x6002';
     }
   }
@@ -104,8 +112,8 @@ beforeEach(() => {
   balance = '0x1000000000000000';
   jest.useFakeTimers();
   jest.clearAllMocks();
-  helper = '0x';
-  implementation = '0x';
+  helper = '0x600035a7';
+  implementation = '0x6003';
   code = `0xef0100${HEGOTA_RUNTIME.accountImplementation.address.slice(2)}`;
   context.active.mockReturnValue(true);
   jest.mocked(listPostQuantumKeys).mockResolvedValue([key as never]);
@@ -140,11 +148,11 @@ describe('7702 migration network guard', () => {
   it('rejects a different delegation or stale backup without signing or submitting', async () => {
     code = `0xef0100${'22'.repeat(20)}`;
     await expect(
-      migrate(context, 'password', 'key', 'backup', 'finalizer'),
+      migrate(context, 'password', 'key', 'backup', 'authorize'),
     ).rejects.toThrow('post_quantum_ordinary_7702_required');
     code = `0xef0100${HEGOTA_RUNTIME.accountImplementation.address.slice(2)}`;
     await expect(
-      migrate(context, 'password', 'key', 'stale', 'finalizer'),
+      migrate(context, 'password', 'key', 'stale', 'authorize'),
     ).rejects.toThrow('post_quantum_backup_mismatch');
     expect(context.submit).not.toHaveBeenCalled();
     expect(signWithPostQuantumKey).not.toHaveBeenCalled();
@@ -153,56 +161,47 @@ describe('7702 migration network guard', () => {
   it('checks the transaction gas cap against the balance before submission', async () => {
     balance = '0x1';
     await expect(
-      migrate(context, 'password', 'key', 'backup', 'finalizer'),
+      migrate(context, 'password', 'key', 'backup', 'authorize'),
     ).rejects.toThrow('post_quantum_insufficient_gas');
     expect(context.submit).not.toHaveBeenCalled();
+    expect(signWithPostQuantumKey).not.toHaveBeenCalled();
+    expect(commitAccountBinding).not.toHaveBeenCalled();
   });
   it('stops before signing when the RPC fee quote is invalid', async () => {
     gasPrice = '0x';
     await expect(
-      migrate(context, 'password', 'key', 'backup', 'finalizer'),
+      migrate(context, 'password', 'key', 'backup', 'authorize'),
     ).rejects.toThrow('post_quantum_fee_unavailable');
     expect(context.submit).not.toHaveBeenCalled();
     expect(signWithPostQuantumKey).not.toHaveBeenCalled();
   });
 
-  it('only deploys the pinned finalizer in the first step', async () => {
+  it('rejects missing shared dependencies instead of deploying them', async () => {
+    helper = '0x';
     await expect(
-      migrate(context, 'password', 'key', 'backup', 'finalizer'),
-    ).resolves.toMatchObject({ step: 'finalizer' });
-    expect(context.submit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: plan.to,
-        data: migrationTemplate.helperDeployment,
-        value: '0x0',
-      }),
-      { gasLimitNoBuffer: '0x100000', estimatedBaseFee: '0x7' },
-    );
-    expect(commitAccountBinding).not.toHaveBeenCalled();
+      migrate(context, 'password', 'key', 'backup', 'authorize'),
+    ).rejects.toThrow('post_quantum_migration_dependency_mismatch');
+    expect(context.submit).not.toHaveBeenCalled();
+  });
+  it('accepts a plain EOA without ordinary activation', async () => {
+    code = '0x';
+    jest.mocked(signPostQuantumFrameMessage).mockResolvedValue({
+      signature: new Uint8Array(6772),
+      publicKey,
+      requestCount: 1,
+    });
+    await expect(
+      migrate(context, 'password', 'key', 'backup', 'authorize'),
+    ).rejects.toThrow('post_quantum_context_changed');
+    await migrate(context, 'password', 'key', 'backup', 'native');
+    expect(context.submit.mock.calls[0][0].authorizationList).toBeUndefined();
+    expect(signPostQuantumFrameMessage).toHaveBeenCalledTimes(1);
     expect(signWithPostQuantumKey).not.toHaveBeenCalled();
   });
-
-  it('deploys the account-specific implementation before changing authority', async () => {
-    helper = '0x600035a7';
-    await expect(
-      migrate(context, 'password', 'key', 'backup', 'implementation'),
-    ).resolves.toMatchObject({ step: 'implementation' });
-    expect(context.submit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: plan.to,
-        data: plan.data,
-        maxFeePerGas: '0x7735940e',
-        maxPriorityFeePerGas: '0x77359400',
-      }),
-      { gasLimitNoBuffer: '0x100000', estimatedBaseFee: '0x7' },
-    );
-    expect(signWithPostQuantumKey).not.toHaveBeenCalled();
-  });
-
   it('checks the live fee cap even when the previous fixed rate was affordable', async () => {
     balance = '0x38d7ea4c68000';
     await expect(
-      migrate(context, 'password', 'key', 'backup', 'finalizer'),
+      migrate(context, 'password', 'key', 'backup', 'authorize'),
     ).rejects.toThrow('post_quantum_insufficient_gas');
     expect(context.submit).not.toHaveBeenCalled();
   });
@@ -211,6 +210,7 @@ describe('7702 migration network guard', () => {
     helper = '0x600035a7';
     implementation = '0x6003';
     await expect(
+      // @ts-expect-error Stale request from a pre-migration popup.
       migrate(context, 'password', 'key', 'backup', 'implementation'),
     ).rejects.toThrow('post_quantum_context_changed');
     expect(signWithPostQuantumKey).not.toHaveBeenCalled();
@@ -232,7 +232,7 @@ describe('7702 migration network guard', () => {
       'key',
       expect.any(Uint8Array),
       {
-        chainId: 705632405,
+        chainId: 702633016,
         purpose: 'account',
         walletAddress: from,
         expectedPublicKey: publicKey,
@@ -243,16 +243,16 @@ describe('7702 migration network guard', () => {
         from,
         to: from,
         type: '0x4',
-        authorizationList: [{ address: plan.implementation }],
+        authorizationList: [{ address: plan.migrator }],
       }),
-      { gasLimitNoBuffer: '0x1061a8', estimatedBaseFee: '0x7' },
+      { gasLimitNoBuffer: '0x12bf20', estimatedBaseFee: '0x7' },
     );
   });
 
   it('can resume an installed delegation without a new ECDSA authorization', async () => {
     helper = '0x600035a7';
     implementation = '0x6003';
-    code = `0xef0100${plan.implementation.slice(2)}`;
+    code = `0xef0100${plan.migrator.slice(2)}`;
     jest
       .mocked(listPostQuantumKeys)
       .mockResolvedValue([{ ...key, boundAddress: from } as never]);

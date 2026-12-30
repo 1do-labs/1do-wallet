@@ -124,7 +124,7 @@ describe('Post quantum encrypted vault', () => {
     expect((await listPostQuantumKeys('password'))[0].requestCount).toBe(2);
   });
 
-  it('requires a bound account key and Devnet-0 for native signing and counts failures', async () => {
+  it('requires a bound account key and Devnet-1 for native signing and counts failures', async () => {
     const native = new Uint8Array(40).fill(1);
     const options = {
       chainId: HEGOTA_CHAIN_ID,

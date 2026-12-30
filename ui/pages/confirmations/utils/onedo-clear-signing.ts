@@ -8,10 +8,8 @@ import {
   isOneDo7702UpgradeAuthorization,
 } from '../../../../shared/lib/eip7702-utils';
 import { isOneDoRuntimeAccessUpdateTransaction } from '../../../../shared/lib/onedo-runtime-access';
-import {
-  managementApprovalRows,
-  PQ_SESSION_APP_DEPLOYMENT,
-} from '../../../../shared/lib/onedo-runtime/post-quantum-app-rpc';
+import { managementApprovalRows } from '../../../../shared/lib/onedo-runtime/post-quantum-app-rpc';
+import { runtimeAppsByChain } from '../../../../shared/lib/onedo-runtime/deployment-manifest';
 import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import type { SignatureRequestType } from '../types/confirm';
 
@@ -211,25 +209,25 @@ export const ONEDO_CLEAR_SIGNING_TRUST_POLICY = {
 export const DESCRIPTORS: Record<string, TrustedDescriptor> = {
   accountRuntime: {
     id: 'account-runtime',
-    sha256: 'ee61e1bcdbc274f39ad5b7b30d210692a1056aca9bb346beb1124de7ff2b6a1c',
+    sha256: '145fb06a692cfee33943a889dba2627b1f37b3da84c44a4d017bc23186eff9f4',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
   sessionpay: {
     id: 'sessionpay',
-    sha256: '04c0e6318a1f543ad9205ba3f624cd4e79cce7cca10ef432ad059e46d82e835a',
+    sha256: '68c666490bf74d5886c323583e1ddbdae76ae898ee30b0c0f65d66297e42c08b',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
   nftmarket: {
     id: 'nftmarket',
-    sha256: '232345c21bf8681c75a9c77e513905be37fe4d9420162c624b0f94ecc201b839',
+    sha256: '69736c8b9278c1e97f74036f6a6001f9b0a0214ae9c48b334298cb37df42106b',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
   will: {
     id: 'will',
-    sha256: '33b42b0207e633663260666400c02601a62222d2a31add8ca77263d65cb0e0bc',
+    sha256: 'f8a48df20d194e7a2d8dd26540ee2a40d62fde8d460d97bcd6345314ca50e2ef',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
@@ -241,7 +239,7 @@ export const DESCRIPTORS: Record<string, TrustedDescriptor> = {
   },
   dex: {
     id: 'dex',
-    sha256: '337c990ea7de1b5add5c0a726717f44561679254c5f9968aeb23e733b33726e2',
+    sha256: '97f98c2b6122ba68e8c3a783a7e8b227a4836caa01612060d5b171a701fdf9b4',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
@@ -351,11 +349,11 @@ const appNameForAddress = (address: unknown, chainId?: number) => {
     return undefined;
   }
 
-  if (
-    chainId === HEGOTA_CHAIN_ID &&
-    normalized === PQ_SESSION_APP_DEPLOYMENT.address.toLowerCase()
-  ) {
-    return 'Session Pay';
+  if (chainId === HEGOTA_CHAIN_ID) {
+    const id = Object.entries(runtimeAppsByChain[chainId] ?? {}).find(
+      ([, app]) => app.toLowerCase() === normalized,
+    )?.[0];
+    return Object.values(RUNTIME_APPS).find((app) => app.id === id)?.name;
   }
   return RUNTIME_APPS[normalized]?.name;
 };

@@ -10,7 +10,7 @@ import {
   runtimeAppsByChain,
 } from '../../../shared/lib/onedo-runtime/deployment-manifest';
 import { HEGOTA_CHAIN_ID } from '../../../shared/lib/onedo-runtime/post-quantum';
-import { matchesMigrationTemplate } from '../../../shared/lib/onedo-runtime/pq-migration';
+import { matchesMigrator } from '../../../shared/lib/onedo-runtime/pq-migration';
 import { verifyWalletAccount } from '../../../shared/lib/onedo-runtime/pq-onboarding';
 import { migrationState, migrationStep } from './pq-migration';
 
@@ -79,6 +79,11 @@ export async function runtimeQuote(
           params: [from, 'latest'],
         }),
   ]);
+  if (
+    Number(chainId) === HEGOTA_CHAIN_ID &&
+    deployment.status === 'not_deployed'
+  )
+    return { state: 'unavailable' };
   if (deployment.status !== 'trusted') {
     return { state: deployment.status === 'unavailable' ? 'retry' : 'network' };
   }
@@ -109,7 +114,7 @@ export async function runtimeQuote(
     });
     if (
       typeof runtime !== 'string' ||
-      !matchesMigrationTemplate(from, delegate as Address, runtime as Hex)
+      !matchesMigrator(delegate as Address, runtime as Hex)
     ) {
       return { state: 'other' };
     }
@@ -137,7 +142,7 @@ export async function runtimeQuote(
   const gas = BigInt(runtimeAuthorizationGas(chainId, target) ?? 46000);
   const insufficient =
     BigInt(balance) < gas * BigInt(gasPrice) || BigInt(balance) === 0n;
-  if (state === 'ready') {
+  if (state === 'ready' && !(key && hegota)) {
     return { state: insufficient ? 'fund' : 'ready' };
   }
   if (key && hegota) {

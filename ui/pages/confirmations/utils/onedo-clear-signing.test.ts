@@ -307,7 +307,7 @@ describe('1Do clear signing utilities', () => {
     expect(getOneDoTypedDataClearSigning(confirmation)).toMatchObject({
       descriptorId: 'dex',
       descriptorSha256:
-        '337c990ea7de1b5add5c0a726717f44561679254c5f9968aeb23e733b33726e2',
+        '97f98c2b6122ba68e8c3a783a7e8b227a4836caa01612060d5b171a701fdf9b4',
       title: 'Create Dex token order on 1Do',
       rows: expect.arrayContaining([
         expect.objectContaining({
@@ -356,7 +356,7 @@ describe('1Do clear signing utilities', () => {
     expect(getOneDoTypedDataClearSigning(confirmation)).toMatchObject({
       descriptorId: 'sessionpay',
       descriptorSha256:
-        '04c0e6318a1f543ad9205ba3f624cd4e79cce7cca10ef432ad059e46d82e835a',
+        '68c666490bf74d5886c323583e1ddbdae76ae898ee30b0c0f65d66297e42c08b',
       title: 'Grant Session Pay session on 1Do',
       rows: expect.arrayContaining([
         expect.objectContaining({ label: 'Session key' }),
@@ -511,7 +511,7 @@ describe('1Do clear signing utilities', () => {
     expect(info).toMatchObject({
       descriptorId: 'account-runtime',
       descriptorSha256:
-        'ee61e1bcdbc274f39ad5b7b30d210692a1056aca9bb346beb1124de7ff2b6a1c',
+        '145fb06a692cfee33943a889dba2627b1f37b3da84c44a4d017bc23186eff9f4',
       title: 'Enable Session Pay',
       rows: expect.arrayContaining([
         expect.objectContaining({ label: 'Action', value: 'Enable app' }),
@@ -559,7 +559,7 @@ describe('1Do clear signing utilities', () => {
     expect(info).toMatchObject({
       descriptorId: 'account-runtime',
       descriptorSha256:
-        'ee61e1bcdbc274f39ad5b7b30d210692a1056aca9bb346beb1124de7ff2b6a1c',
+        '145fb06a692cfee33943a889dba2627b1f37b3da84c44a4d017bc23186eff9f4',
       title: 'Disable Dex',
       rows: expect.arrayContaining([
         expect.objectContaining({
@@ -571,12 +571,12 @@ describe('1Do clear signing utilities', () => {
   });
 
   it.each([
-    ['0x2a0f1895', WALLET_ADDRESS, 0, true],
+    ['0x29e15438', WALLET_ADDRESS, 0, true],
     ['0xaa36a7', WALLET_ADDRESS, 0, false],
-    ['0x2a0f1895', MAKER_WALLET_ADDRESS, 0, false],
-    ['0x2a0f1895', WALLET_ADDRESS, 1, false],
+    ['0x29e15438', MAKER_WALLET_ADDRESS, 0, false],
+    ['0x29e15438', WALLET_ADDRESS, 1, false],
   ] as const)(
-    'describes irreversible migration only for the exact Devnet-0 self-call (%s, %s, %s)',
+    'describes irreversible migration only for the exact Devnet-1 self-call (%s, %s, %s)',
     (chainId, target, value, migration) => {
       const migrationInterface = new Interface([
         'function executeWithSig(tuple(address target,uint256 value,bytes data) call,uint256 deadline,bytes signature)',
@@ -850,12 +850,12 @@ describe('1Do clear signing utilities', () => {
     ]);
     const decode = (
       inner: string,
-      chainId: '0x2a0f1895' | '0xaa36a7' = '0x2a0f1895',
+      chainId: '0x29e15438' | '0xaa36a7' = '0x29e15438',
     ) =>
       getOneDoTransactionClearSigning({
         chainId,
         delegationAddress:
-          chainId === '0x2a0f1895'
+          chainId === '0x29e15438'
             ? '0x7CCF368690d64Ffea66487e8A9619E4770cdbd86'
             : ONE_DO_7702_DELEGATE,
         id: 'session',
@@ -913,6 +913,28 @@ describe('1Do clear signing utilities', () => {
       [DEX_ADDRESS, appData],
     );
 
+    const hegota = (app: string) =>
+      getOneDoTransactionClearSigning({
+        chainId: '0x29e15438',
+        delegationAddress: '0x7CCF368690d64Ffea66487e8A9619E4770cdbd86',
+        id: 'hegota-dex',
+        networkClientId: 'hegota',
+        status: TransactionStatus.unapproved,
+        time: Date.now(),
+        type: TransactionType.contractInteraction,
+        txParams: {
+          from: WALLET_ADDRESS,
+          to: WALLET_ADDRESS,
+          data: accountRuntimeInterface.encodeFunctionData(
+            'executeRuntimeApp',
+            [app, appData],
+          ),
+        },
+      });
+    expect(hegota('0x5E9d62a5B9E6607A6F7203fBdEc6097143a4718A')?.title).toBe(
+      'Fill Dex order',
+    );
+    expect(hegota(DEX_ADDRESS)?.warning).toBeDefined();
     const info = getOneDoTransactionClearSigning({
       chainId: '0xaa36a7',
       delegationAddress: ONE_DO_7702_DELEGATE,
@@ -931,7 +953,7 @@ describe('1Do clear signing utilities', () => {
     expect(info).toMatchObject({
       descriptorId: 'account-runtime',
       descriptorSha256:
-        'ee61e1bcdbc274f39ad5b7b30d210692a1056aca9bb346beb1124de7ff2b6a1c',
+        '145fb06a692cfee33943a889dba2627b1f37b3da84c44a4d017bc23186eff9f4',
       title: 'Fill Dex order',
       rows: expect.arrayContaining([
         expect.objectContaining({

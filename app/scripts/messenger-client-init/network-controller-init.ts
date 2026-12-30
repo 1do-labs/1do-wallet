@@ -15,9 +15,9 @@ import {
   CHAIN_IDS,
   BSC_TESTNET_DISPLAY_NAME,
   BSC_TESTNET_RPC_URL,
-  HEGOTA_DEVNET_0_DISPLAY_NAME,
-  HEGOTA_DEVNET_0_RPC_URL,
-  HEGOTA_DEVNET_0_EXPLORER_URL,
+  HEGOTA_DEVNET_1_DISPLAY_NAME,
+  HEGOTA_DEVNET_1_RPC_URL,
+  HEGOTA_DEVNET_1_EXPLORER_URL,
   NETWORK_TYPES,
   getRpcUrl,
   getFailoverUrlsForNetwork,
@@ -77,6 +77,7 @@ const NETWORK_CONTROLLER_PROJECT_ID_COMPATIBILITY_PLACEHOLDER =
   '1do-alchemy-rpc-only';
 
 const retiredPresets = [
+  ['0x2a0f1895', ['hegota-devnet-0']],
   [CHAIN_IDS.MEGAETH_MAINNET, ['megaeth-mainnet', 'megaeth-mainnet-alchemy']],
   [CHAIN_IDS.MEGAETH_TESTNET, ['megaeth-testnet', 'megaeth-testnet-alchemy']],
   [
@@ -113,6 +114,10 @@ function removeRetiredPresets(
     }
     if (ids.some((id) => id === selectedNetworkClientId)) {
       selected =
+        (chainId === '0x2a0f1895'
+          ? networks[CHAIN_IDS.HEGOTA_DEVNET_1]?.rpcEndpoints[0]
+              ?.networkClientId
+          : undefined) ??
         remaining[network.defaultRpcEndpointIndex]?.networkClientId ??
         networks[CHAIN_IDS.MAINNET]?.rpcEndpoints[0]?.networkClientId;
     }
@@ -180,21 +185,21 @@ function addBscTestnetNetwork(
 function addHegotaNetwork(
   networks: NetworkController['state']['networkConfigurationsByChainId'],
 ) {
-  if (networks?.[CHAIN_IDS.HEGOTA_DEVNET_0]) {
+  if (networks?.[CHAIN_IDS.HEGOTA_DEVNET_1]) {
     return;
   }
 
-  networks[CHAIN_IDS.HEGOTA_DEVNET_0] = {
-    chainId: CHAIN_IDS.HEGOTA_DEVNET_0,
-    name: HEGOTA_DEVNET_0_DISPLAY_NAME,
+  networks[CHAIN_IDS.HEGOTA_DEVNET_1] = {
+    chainId: CHAIN_IDS.HEGOTA_DEVNET_1,
+    name: HEGOTA_DEVNET_1_DISPLAY_NAME,
     nativeCurrency: 'ETH',
-    blockExplorerUrls: [HEGOTA_DEVNET_0_EXPLORER_URL],
+    blockExplorerUrls: [HEGOTA_DEVNET_1_EXPLORER_URL],
     defaultBlockExplorerUrlIndex: 0,
     defaultRpcEndpointIndex: 0,
     rpcEndpoints: [
       {
-        networkClientId: NETWORK_TYPES.HEGOTA_DEVNET_0,
-        url: HEGOTA_DEVNET_0_RPC_URL,
+        networkClientId: NETWORK_TYPES.HEGOTA_DEVNET_1,
+        url: HEGOTA_DEVNET_1_RPC_URL,
         type: RpcEndpointType.Custom,
         failoverUrls: [],
       },

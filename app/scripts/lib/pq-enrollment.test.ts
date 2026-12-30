@@ -49,7 +49,7 @@ describe('post-quantum enrollment', () => {
     const marker = `0xef0101${'33'.repeat(20)}`;
     provider.request.mockImplementation(async ({ method }) => {
       if (method === 'eth_chainId') {
-        return '0x2a0f1895';
+        return '0x29e15438';
       }
       if (method === 'eth_getCode') {
         return marker;
@@ -74,7 +74,7 @@ describe('post-quantum enrollment', () => {
   it('does not trust an unrecognized permanent delegate for the authority summary', async () => {
     jest.mocked(localforage.getItem).mockResolvedValue(null);
     provider.request.mockImplementation(async ({ method }) =>
-      method === 'eth_chainId' ? '0x2a0f1895' : `0xef0101${'33'.repeat(20)}`,
+      method === 'eth_chainId' ? '0x29e15438' : `0xef0101${'33'.repeat(20)}`,
     );
     jest
       .mocked(verifyWalletAccount)

@@ -4,6 +4,7 @@ import {
   TransactionType,
 } from '@metamask/transaction-controller';
 import { useDispatch } from 'react-redux';
+import { migrationTemplate } from '../../../../shared/lib/onedo-runtime/pq-migration';
 import { HEGOTA_RUNTIME } from '../../../../shared/lib/onedo-runtime/deployment-manifest';
 import {
   addTransactionAndRouteToConfirmationPage,
@@ -57,7 +58,7 @@ function runHook({
               },
             ],
           },
-          '0x2a0f1895': {
+          '0x29e15438': {
             defaultRpcEndpointIndex: 0,
             rpcEndpoints: [{ networkClientId: 'hegota' }],
           },
@@ -102,26 +103,21 @@ describe('useEIP7702Account', () => {
     verifyOneDoRuntimeDeploymentMock.mockResolvedValue({ status: 'trusted' });
   });
 
-  it('rejects a different EOA, key or implementation for a pinned PQ enrollment', async () => {
-    const pin = HEGOTA_RUNTIME.postQuantumDelegate;
-    if (!pin) {
-      throw new Error('Missing Hegota delegate fixture');
+  it('blocks generic 7702 upgrades to either shared PQ contract', async () => {
+    const { upgradeAccount } = runHook({ chainId: '0x29e15438' });
+    for (const target of [
+      migrationTemplate.migrator,
+      migrationTemplate.runtime,
+    ]) {
+      await expect(
+        upgradeAccount(ADDRESS_MOCK, target as `0x${string}`),
+      ).rejects.toThrow('not available');
     }
-    const { upgradeAccount } = runHook({ chainId: '0x2a0f1895' });
-    await expect(
-      upgradeAccount(ADDRESS_MOCK, pin.address, pin.publicKey),
-    ).rejects.toThrow('account or key mismatch');
-    await expect(
-      upgradeAccount(pin.account, pin.address, '0xab'),
-    ).rejects.toThrow('account or key mismatch');
-    await expect(
-      upgradeAccount(pin.account, pin.address, pin.publicKey),
-    ).rejects.toThrow('implementation mismatch');
     expect(addTransactionAndRouteToConfirmationPageMock).not.toHaveBeenCalled();
   });
 
   it('reserves authorization gas for Hegota activation and revocation without pinning fees', async () => {
-    const hook = runHook({ chainId: '0x2a0f1895' });
+    const hook = runHook({ chainId: '0x29e15438' });
     const delegate = HEGOTA_RUNTIME.accountImplementation.address;
     await act(async () => {
       await hook.upgradeAccount(ADDRESS_MOCK, delegate);

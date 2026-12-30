@@ -2799,16 +2799,7 @@
     "message": "请先备份抗量子密钥。最终确认后，签名权限将永久变更。"
   },
   "modeFirst": {
-    "message": "先启用 Runtime，再升级原地址。每笔交易单独确认。"
-  },
-  "modeFirstAction": {
-    "message": "启用 Runtime 并继续"
-  },
-  "modeHelper": {
-    "message": "选择备份后确认部署辅助合约。此步骤不会改变签名权限。"
-  },
-  "modeImplementation": {
-    "message": "选择备份后确认部署。此步骤不会改变签名权限。"
+    "message": "请先确认有足够的 Gas。"
   },
   "modePermanent": {
     "message": "本网络已永久停用原 EOA 私钥。请前往账户设置，重新导出最新加密备份。"
@@ -2832,7 +2823,7 @@
     "message": "当前网络下，地址和资产保持不变。"
   },
   "modeUnlock": {
-    "message": "创建新密钥或使用已保存的密钥。"
+    "message": "解锁后创建或选择 Devnet-1 密钥。"
   },
   "modeWrongKey": {
     "message": "密钥与当前迁移不匹配，请选择原密钥。"
@@ -3598,7 +3589,7 @@
     "message": "无法导出备份，请检查钱包密码与已保存密钥。"
   },
   "postQuantumWalletBackupExported": {
-    "message": "已请求下载加密备份。请妥善保管文件与钱包密码，并在部署前验证恢复。"
+    "message": "已请求下载加密备份。请分开保存文件和钱包密码，升级前验证备份。"
   },
   "postQuantumWalletBackupImportError": {
     "message": "无法恢复备份，请检查加密备份后重试。"
@@ -3654,11 +3645,20 @@
   "pqManage": {
     "message": "抗量子账户"
   },
+  "pqFrameCap": {
+    "message": "费用上限"
+  },
+  "pqFrameEnroll": {
+    "message": "永久启用抗量子签名"
+  },
+  "pqFrameError": {
+    "message": "请检查钱包密码、密钥和网络后重试。"
+  },
   "pqMigrateConsent": {
     "message": "我已备份此抗量子密钥，并理解旧 EOA 私钥将永久失去权限。"
   },
   "pqMigrateError": {
-    "message": "升级尚未完成。请核对网络、普通 7702 委托、密钥及最新加密备份，并使用同一密钥重试。已安装的委托仍需完成永久关闭旧私钥步骤。"
+    "message": "升级尚未完成，请检查网络、密钥和最新备份后重试。"
   },
   "pqMigrateWarning": {
     "message": "仅用于测试账户。原 EOA 私钥在 Hegotá 上将永久失效，已有会话立即终止，之后仅此抗量子密钥可签名。签名后即使中断，也请重新导出备份。"
@@ -4099,9 +4099,6 @@
   "runtimeCopy": {
     "message": "复制收款地址"
   },
-  "runtimeDeployAction": {
-    "message": "查看部署交易"
-  },
   "runtimeEnable": {
     "message": "启用 1Do Runtime"
   },
@@ -4121,31 +4118,19 @@
     "message": "生成密钥并保存备份"
   },
   "runtimeHegota": {
-    "message": "抗量子模式仅支持 Hegotá Devnet-0，请使用一次性测试账户。"
+    "message": "抗量子模式仅支持 Hegotá Devnet-1，请使用一次性测试账户。"
   },
   "runtimeHomeHint": {
     "message": "Activate Runtime"
   },
-  "runtimeFinishPq": {
-    "message": "完成抗量子升级"
+  "runtimeUnavailable": {
+    "message": "Devnet-1 暂时无法使用 Runtime，点击重试"
   },
-  "runtimePendingPq": {
-    "message": "抗量子部署中"
-  },
-  "runtimeResumeTitle": {
-    "message": "完成抗量子升级"
-  },
-  "runtimeResumeHint": {
-    "message": "合约已部署，当前地址仍使用普通 1Do Runtime。请解锁原密钥并确认最终授权。"
-  },
-  "runtimeResumeMissing": {
-    "message": "未找到匹配的密钥。请导入本次部署使用的备份。"
+  "runtimeUpgradePq": {
+    "message": "升级抗量子"
   },
   "runtimeResumeMismatch": {
-    "message": "此备份中的密钥与已部署合约不匹配，请选择部署时使用的备份。"
-  },
-  "runtimeResumePick": {
-    "message": "使用其他密钥"
+    "message": "请选择与当前地址和密钥匹配的备份。"
   },
   "runtimeHomeResume": {
     "message": "继续升级"
@@ -4157,7 +4142,7 @@
     "message": "选择支持 Runtime 的网络以继续"
   },
   "runtimeImportDescription": {
-    "message": "使用最新的 1Do 备份，部署前会请你确认交易。"
+    "message": "请选择最新的 Devnet-1 备份。"
   },
   "runtimeImportReview": {
     "message": "导入并查看交易"
@@ -4190,7 +4175,7 @@
     "message": "无法解锁备份。请确认当前钱包密码与导出时一致，且备份完整。"
   },
   "runtimeVerifiedHint": {
-    "message": "备份已验证，请确认此地址的部署交易。"
+    "message": "已验证备份，请确认永久切换签名密钥。"
   },
   "runtimeBackupOptions": {
     "message": "备份与下载"
@@ -4256,7 +4241,7 @@
     "message": "选择 JSON 文件"
   },
   "runtimePqTitle": {
-    "message": "Post-quantum 1Do Runtime"
+    "message": "抗量子"
   },
   "runtimeReconnectHint": {
     "message": "核对链上公钥并允许支持的网站发现当前地址。"
@@ -4299,9 +4284,6 @@
   },
   "runtimeUnsupported": {
     "message": "当前账户不支持 7702 授权，点击切换账户"
-  },
-  "runtimeVerify": {
-    "message": "设置抗量子账户"
   },
   "runtimeWalletOrigin": {
     "message": "1Do 钱包"

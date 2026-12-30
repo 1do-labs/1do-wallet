@@ -15,7 +15,7 @@ import {
 } from 'viem';
 import { migrationPin } from './pq-migration';
 
-export const HEGOTA_CHAIN_ID = 705632405;
+export const HEGOTA_CHAIN_ID = 702633016;
 export const PQ_SIGNATURE_BYTES = 6772;
 export const PQ_SESSION_ENVELOPE_BYTES = 6844;
 export const STANDARD_SIGNING_REQUEST_LIMIT = 130687;

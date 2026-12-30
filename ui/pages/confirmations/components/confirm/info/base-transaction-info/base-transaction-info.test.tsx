@@ -83,7 +83,7 @@ describe('<BaseTransactionInfo />', () => {
     async (code) => {
       const tx = genUnapprovedContractInteractionConfirmation({
         origin: 'metamask',
-        chainId: '0x2a0f1895',
+        chainId: '0x29e15438',
         simulationData: { error: { code }, tokenBalanceChanges: [] },
       }) as TransactionMeta;
       tx.estimatedBaseFee = '0x7';

@@ -29,11 +29,11 @@ describe('NetworkConstants', () => {
     );
   });
   it('groups Hegota with testnets and omits retired presets from suggestions', () => {
-    expect(Number(CHAIN_IDS.HEGOTA_DEVNET_0)).toBe(705632405);
-    expect(TEST_CHAINS).toContain(CHAIN_IDS.HEGOTA_DEVNET_0);
-    expect(CAIP_FORMATTED_TEST_CHAINS).toContain('eip155:705632405');
-    expect(NETWORK_TO_NAME_MAP[CHAIN_IDS.HEGOTA_DEVNET_0]).toBe(
-      'Hegota Devnet-0',
+    expect(Number(CHAIN_IDS.HEGOTA_DEVNET_1)).toBe(702633016);
+    expect(TEST_CHAINS).toContain(CHAIN_IDS.HEGOTA_DEVNET_1);
+    expect(CAIP_FORMATTED_TEST_CHAINS).toContain('eip155:702633016');
+    expect(NETWORK_TO_NAME_MAP[CHAIN_IDS.HEGOTA_DEVNET_1]).toBe(
+      'Hegota Devnet-1',
     );
     expect(FEATURED_RPCS.map(({ chainId }) => chainId)).not.toContain(
       CHAIN_IDS.MEGAETH_MAINNET,

@@ -8,7 +8,7 @@ jest.mock('../../../../store/actions', () => ({
 }));
 const request = {
   kind: 'create-session',
-  chainId: 705632405,
+  chainId: 702633016,
   wallet: '0x1111111111111111111111111111111111111111',
   keyEpoch: '3',
   accountPublicKey: `0x${'ab'.repeat(40)}`,

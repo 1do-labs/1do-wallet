@@ -1,24 +1,19 @@
-import {
-  accountPlan,
-  directDeployment,
-  prepareDeployment,
-} from './pq-onboarding';
+import { migrationMarker } from '../../../test/lib/pq-migration-runtime';
+import { verifyWalletAccount } from './pq-onboarding';
+import { migrationTemplate } from './pq-migration';
 
 describe('Hegota PQ onboarding', () => {
-  const key = `0x${'11'.repeat(40)}` as `0x${string}`;
-  it('matches the factory simulation and pins address-specific runtime code', () => {
-    const { account } = accountPlan(key);
-    expect(account).toBe('0x8332aD395e44744866991797824FB332AdbF3a8D');
-    const other = accountPlan(`0x${'22'.repeat(40)}` as `0x${string}`).account;
-    expect(directDeployment(account).codeHash).not.toBe(
-      directDeployment(other).codeHash,
+  const wallet = '0x1111111111111111111111111111111111111111';
+  it.each([
+    '0x',
+    '0x6000',
+    migrationMarker(false),
+    '0xef0100' + migrationTemplate.runtime.slice(2),
+  ])('rejects non-permanent code %s', async (code) => {
+    const request = jest.fn().mockResolvedValue(code);
+    await expect(verifyWalletAccount({ request }, wallet)).rejects.toThrow(
+      'post_quantum_code_mismatch',
     );
-  });
-  it('stops on a different network before any contract call', async () => {
-    const request = jest.fn().mockResolvedValue('0x1');
-    await expect(
-      prepareDeployment({ request }, accountPlan(key).account, key),
-    ).rejects.toThrow('post_quantum_hegota_only');
     expect(request).toHaveBeenCalledTimes(1);
   });
 });

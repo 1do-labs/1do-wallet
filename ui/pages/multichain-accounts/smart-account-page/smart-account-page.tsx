@@ -8,12 +8,10 @@ import {
   ButtonIconSize,
   IconName,
 } from '@metamask/design-system-react';
-import { ORIGIN_METAMASK } from '@metamask/controller-utils';
 import {
   getCurrentChainId,
   getSelectedNetworkClientId,
 } from '../../../../shared/lib/selectors/networks';
-import { migrationDeploymentKey } from '../../../../shared/lib/onedo-runtime/pq-migration';
 import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import { IN_PROGRESS_TRANSACTION_STATUSES } from '../../../../shared/constants/transaction';
 import { KEYRING_TYPES_SUPPORTING_7702 } from '../../../../shared/constants/keyring';
@@ -89,7 +87,8 @@ export function RuntimePage({
   const params = new URLSearchParams(search);
   const direct = params.get('setup') === 'direct';
   const deployment = params.get('deployment');
-  const [setup, setSetup] = useState(Boolean(deployment));
+  const resume = params.get('setup') === 'resume';
+  const [setup, setSetup] = useState(Boolean(deployment) || resume);
   const [manage, setManage] = useState<ManagementView>();
   const managingKeys = Boolean(manage);
   const [pendingId, setPendingId] = useState<string>();
@@ -121,6 +120,23 @@ export function RuntimePage({
         )
       : undefined,
   );
+  // A receipt ends the approval flow. The Runtime screen independently
+  // verifies the marker and policy, including a possible interrupted upgrade.
+  useEffect(() => {
+    if (
+      setup &&
+      hegota &&
+      tx?.status === 'confirmed' &&
+      tx.txReceipt?.status !== '0x0'
+    ) {
+      setPendingId(undefined);
+      setSetup(false);
+      navigate(
+        `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(address)}`,
+        { replace: true },
+      );
+    }
+  }, [setup, hegota, tx?.status, tx?.txReceipt?.status, navigate, address]);
   const inFlight = tx && IN_PROGRESS_TRANSACTION_STATUSES.includes(tx.status);
   const summary =
     hegota && result?.client === clientId && 'summary' in result
@@ -171,7 +187,7 @@ export function RuntimePage({
     } else if (setup) {
       setPendingId(undefined);
       setSetup(false);
-      if (deployment) {
+      if (deployment || resume) {
         navigate(
           `${MULTICHAIN_SMART_ACCOUNT_PAGE_ROUTE}/${encodeURIComponent(
             address,
@@ -290,24 +306,13 @@ export function RuntimePage({
         </>
       );
     }
-    if (setup) {
+    if (setup && !txId) {
       return (
         <PostQuantumSetup
           key={clientId}
           address={address}
           chainId={chainId}
           resumeKey={resumeKey}
-          deployedKey={
-            tx?.origin === ORIGIN_METAMASK &&
-            tx.status === 'confirmed' &&
-            tx.txReceipt?.status === '0x1'
-              ? migrationDeploymentKey(
-                  address,
-                  tx.txParams.to,
-                  tx.txParams.data,
-                )
-              : undefined
-          }
           onPending={(id, keyId) => {
             setDelayed(false);
             setResumeKey(keyId);

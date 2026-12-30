@@ -7,7 +7,7 @@ import { CHAIN_IDS } from '../../../../shared/constants/network';
 export function hasRuntimeFeeQuote(tx?: TransactionMeta) {
   return Boolean(
     tx?.origin === ORIGIN_METAMASK &&
-      tx.chainId === CHAIN_IDS.HEGOTA_DEVNET_0 &&
+      tx.chainId === CHAIN_IDS.HEGOTA_DEVNET_1 &&
       tx.txParams?.maxFeePerGas &&
       tx.txParams.maxPriorityFeePerGas &&
       tx.txParams.gas &&
