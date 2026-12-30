@@ -19,6 +19,7 @@ import {
   type PaymentApproval,
   type PaymentDeployment,
 } from '../../../shared/lib/onedo-runtime/post-quantum-payment-rpc';
+import type { VaultAccess } from './post-quantum-vault';
 
 type Provider = {
   request: (request: { method: string; params: unknown[] }) => Promise<unknown>;
@@ -36,9 +37,10 @@ type Dependencies = {
   permittedAccounts: (origin: string) => Promise<string[]>;
   isUnlocked: () => boolean;
   verifyPassword: (password: string) => Promise<unknown>;
-  keys: (password: string) => Promise<Key[]>;
+  signingSession?: () => VaultAccess;
+  keys: (password: VaultAccess) => Promise<Key[]>;
   sign: (
-    password: string,
+    password: VaultAccess,
     keyId: string,
     digest: Uint8Array,
     options: {
@@ -113,7 +115,9 @@ export class PostQuantumPaymentRequests {
     if (typeof code === 'string' && /^0xef01/iu.test(code)) {
       return verifyWalletAccount(provider, wallet);
     }
-    if (!pin) throw new Error('post_quantum_payment_code_mismatch');
+    if (!pin) {
+      throw new Error('post_quantum_payment_code_mismatch');
+    }
     const verifierCode = await provider.request({
       method: 'eth_getCode',
       params: [pin.verifier, 'latest'],
@@ -193,9 +197,9 @@ export class PostQuantumPaymentRequests {
   /**
    * Sign only a still-pending request after the user confirms in the wallet.
    * @param id - Pending approval identifier.
-   * @param password - Wallet password, never stored in approval data.
+   * @param supplied - Fallback password when no unlock session exists.
    */
-  async approve(id: string, password: string) {
+  async approve(id: string, supplied: string) {
     const pending = this.pending.get(id);
     if (!pending || !this.deps.isPending(id) || this.signing.has(id)) {
       throw new Error('payment_approval_not_pending');
@@ -206,7 +210,16 @@ export class PostQuantumPaymentRequests {
     this.signing.add(id);
     try {
       await this.assertActive(id);
-      await this.deps.verifyPassword(password);
+      if (typeof supplied !== 'string') {
+        throw Error('post_quantum_password_required');
+      }
+      if (supplied) {
+        await this.deps.verifyPassword(supplied);
+      }
+      const password = this.deps.signingSession?.() ?? supplied;
+      if (!password) {
+        throw Error('post_quantum_password_required');
+      }
       if (!(await this.deps.permittedAccounts(pending.origin)).length) {
         throw new Error('unauthorized_payment_origin');
       }

@@ -17,7 +17,7 @@ const request = {
   deadline: '4102444800',
 };
 const signature = `0x${'11'.repeat(6772)}`;
-function setup() {
+function setup(useSession = false) {
   let resolve!: (result: unknown) => void;
   const provider = {
     request: jest.fn(async ({ method }: { method: string }) =>
@@ -36,6 +36,7 @@ function setup() {
     })),
     permittedAccounts: jest.fn(async () => [wallet]),
     isUnlocked: jest.fn(() => true),
+    ...(useSession ? { signingSession: () => 'session-test-handle' } : {}),
     verifyPassword: jest.fn(async () => undefined),
     keys: jest.fn(async () => [
       { id: 'key', publicKey: key, purpose: 'account', boundAddress: wallet },
@@ -176,4 +177,15 @@ it('accepts explicit gift and bearer claim requests while retaining strict payme
   ]) {
     expect(() => parsePaymentRequest({ ...request, ...change })).toThrow();
   }
+});
+
+it('uses the background session only after explicit payment approval', async () => {
+  const { service, deps } = setup(true);
+  const pending = service.request('https://pay.example', request);
+  await opened(deps);
+  expect(deps.sign).not.toHaveBeenCalled();
+  await service.approve('approval', '');
+  await expect(pending).resolves.toBe(signature);
+  expect(deps.verifyPassword).not.toHaveBeenCalled();
+  expect(deps.keys).toHaveBeenCalledWith('session-test-handle');
 });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TransactionMeta } from '@metamask/transaction-controller';
 import { Hex } from '@metamask/utils';
 import { useSelector } from 'react-redux';
+import { isLegacyRuntime } from '../../../shared/lib/onedo-runtime/deployment-manifest';
 import { IN_PROGRESS_TRANSACTION_STATUSES } from '../../../shared/constants/transaction';
 import {
   ONE_DO_7702_DELEGATE,
@@ -94,10 +95,11 @@ export async function getOneDoSmartAccountIsActive({
   const currentChainSupport = support.find(
     ({ chainId: supportedChainId }) => supportedChainId === chainId,
   );
-  return (
-    isSameAddress(currentChainSupport?.delegationAddress, delegate) ||
-    isSameAddress(await getDelegationAddress(address), delegate)
-  );
+  if (isSameAddress(currentChainSupport?.delegationAddress, delegate)) {
+    return true;
+  }
+  const actual = await getDelegationAddress(address);
+  return isSameAddress(actual, delegate) || isLegacyRuntime(chainId, actual);
 }
 
 export function useOneDoSmartAccountStatus({

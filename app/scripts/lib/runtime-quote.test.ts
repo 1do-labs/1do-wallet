@@ -1,4 +1,8 @@
-import { runtimeAppsByChain } from '../../../shared/lib/onedo-runtime/deployment-manifest';
+import {
+  LEGACY_RUNTIME,
+  legacyApps,
+  runtimeAppsByChain,
+} from '../../../shared/lib/onedo-runtime/deployment-manifest';
 import { getOneDo7702Delegate } from '../../../shared/lib/eip7702-utils';
 import { verifyOneDoRuntimeDeployment } from '../../../shared/lib/onedo-runtime/verify-deployment';
 import { runtimeQuote } from './runtime-quote';
@@ -160,3 +164,31 @@ it.each([
     expect(calls).toEqual(Array(5).fill(from));
   },
 );
+
+it('verifies the original runtime and queries its original app permissions', async () => {
+  const addr = LEGACY_RUNTIME.accountImplementation.address;
+  const request = jest.fn(
+    async ({ method }: { method: string; params?: unknown[] }) => {
+      if (method === 'eth_chainId') {
+        return '0xaa36a7';
+      }
+      if (method === 'eth_getCode') {
+        return `0xef0100${addr.slice(2)}`;
+      }
+      if (method === 'eth_call') {
+        return `0x${'1'.padStart(64, '0')}`;
+      }
+      throw Error(method);
+    },
+  );
+  expect(
+    await runtimeQuote({ request }, from, '0xaa36a7', undefined, true),
+  ).toMatchObject({ state: 'active', enabledApps: Object.keys(legacyApps) });
+  expect(verifyOneDoRuntimeDeployment).toHaveBeenCalledWith(
+    { request },
+    LEGACY_RUNTIME,
+  );
+  expect(JSON.stringify(request.mock.calls).toLowerCase()).toContain(
+    legacyApps.dex.slice(2).toLowerCase(),
+  );
+});

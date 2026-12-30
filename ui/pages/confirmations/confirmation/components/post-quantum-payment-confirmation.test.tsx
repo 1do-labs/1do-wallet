@@ -1,6 +1,9 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { approvePostQuantumPayment } from '../../../../store/actions';
+import {
+  hasPostQuantumSigningSession,
+  approvePostQuantumPayment,
+} from '../../../../store/actions';
 import { PostQuantumPaymentConfirmation } from './post-quantum-payment-confirmation';
 
 jest.mock('../../../../hooks/useI18nContext', () => ({
@@ -12,6 +15,7 @@ jest.mock('../../../../hooks/useI18nContext', () => ({
   },
 }));
 jest.mock('../../../../store/actions', () => ({
+  hasPostQuantumSigningSession: jest.fn(async () => false),
   approvePostQuantumPayment: jest.fn(),
 }));
 const payment = {
@@ -39,7 +43,7 @@ it('displays the payment and requires explicit password confirmation', async () 
   expect(screen.getByText(payment.to)).toBeInTheDocument();
   expect(screen.getByText('0.000000000000000123 ETH')).toBeInTheDocument();
   expect(approvePostQuantumPayment).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Wallet password'), {
+  fireEvent.change(await screen.findByLabelText('Wallet password'), {
     target: { value: 'test-password' },
   });
   fireEvent.click(screen.getByTestId('pq-payment-confirm'));
@@ -51,7 +55,7 @@ it('displays the payment and requires explicit password confirmation', async () 
   );
   expect(screen.getByLabelText('Wallet password')).toHaveValue('');
 });
-it('renders a far-future deadline without crashing', () => {
+it('renders a far-future deadline without crashing', async () => {
   render(
     <PostQuantumPaymentConfirmation
       approvalId="id"
@@ -59,11 +63,12 @@ it('renders a far-future deadline without crashing', () => {
       payment={{ ...payment, deadline: (2n ** 256n - 1n).toString() }}
     />,
   );
+  await screen.findByLabelText('Wallet password');
   expect(screen.getByText(/seconds since Unix epoch/u)).toBeInTheDocument();
 });
 
 for (const purpose of ['gift', 'redpacket'] as const) {
-  it(`shows the ${purpose} type and bearer warning`, () => {
+  it(`shows the ${purpose} type and bearer warning`, async () => {
     jest.mocked(approvePostQuantumPayment).mockClear();
     render(
       <PostQuantumPaymentConfirmation
@@ -72,6 +77,7 @@ for (const purpose of ['gift', 'redpacket'] as const) {
         payment={{ ...payment, asset: payment.to, purpose, to: payment.asset }}
       />,
     );
+    await screen.findByLabelText('Wallet password');
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Anyone holding the claim link',
     );
@@ -84,7 +90,7 @@ for (const purpose of ['gift', 'redpacket'] as const) {
   });
 }
 
-it('shows exact ETH, human labels and full addresses on demand', () => {
+it('shows exact ETH, human labels and full addresses on demand', async () => {
   render(
     <PostQuantumPaymentConfirmation
       approvalId="p"
@@ -95,7 +101,7 @@ it('shows exact ETH, human labels and full addresses on demand', () => {
   expect(screen.getByText('1 ETH')).toBeVisible();
   expect(screen.getByText('Amount in smallest units')).not.toBeVisible();
   expect(screen.getByTestId('pq-payment-confirm')).toBeDisabled();
-  expect(screen.getByLabelText('Wallet password')).toHaveAttribute(
+  expect(await screen.findByLabelText('Wallet password')).toHaveAttribute(
     'type',
     'password',
   );
@@ -114,7 +120,7 @@ it.each([
   ['0x215AEE46587D167C6FBaEAA6ec62d2178F37ca97', '1.000001 tUSDT'],
   ['0x6D3155BE4b640A56e3Ec9f233edEA5BFC8661505', '0.000000000001000001 1DO'],
   ['0x3333333333333333333333333333333333333333', '1000001 raw units'],
-] as const)('formats only recognized assets for %s', (asset, amount) => {
+] as const)('formats only recognized assets for %s', async (asset, amount) => {
   render(
     <PostQuantumPaymentConfirmation
       approvalId="p"
@@ -122,6 +128,27 @@ it.each([
       payment={{ ...payment, asset, value: '1000001' }}
     />,
   );
+  await screen.findByLabelText('Wallet password');
   expect(screen.getByText(amount)).toBeVisible();
   expect(screen.getByTitle(asset)).toBeVisible();
+});
+
+it('needs only a deliberate click in an unlocked signing session', async () => {
+  jest.mocked(hasPostQuantumSigningSession).mockResolvedValueOnce(true);
+  jest.mocked(approvePostQuantumPayment).mockClear();
+  render(
+    <PostQuantumPaymentConfirmation
+      approvalId="ok"
+      origin="https://pay.example"
+      payment={payment}
+    />,
+  );
+  const confirm = screen.getByTestId('pq-payment-confirm');
+  await waitFor(() => expect(confirm).toBeEnabled());
+  expect(screen.queryByLabelText('Wallet password')).not.toBeInTheDocument();
+  expect(approvePostQuantumPayment).not.toHaveBeenCalled();
+  fireEvent.click(confirm);
+  await waitFor(() =>
+    expect(approvePostQuantumPayment).toHaveBeenCalledWith('ok', ''),
+  );
 });

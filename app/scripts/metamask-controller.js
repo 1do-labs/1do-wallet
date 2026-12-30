@@ -179,6 +179,10 @@ import { approveExecution } from './lib/native-frames';
 import { migrate } from './lib/pq-migration';
 import { PostQuantumAppRequests } from './lib/post-quantum-app-requests';
 import {
+  unlockPostQuantumVault,
+  lockPostQuantumVault,
+  requireSigningSession,
+  hasSigningSession,
   bindPostQuantumSessionKey,
   createPostQuantumKey,
   bindPostQuantumAccountKey,
@@ -1597,6 +1601,8 @@ export default class MetamaskController extends EventEmitter {
 
       bindPostQuantumAccountKey: this.bindPostQuantumAccountKey.bind(this),
 
+      hasPostQuantumSigningSession: () =>
+        Boolean(this.keyringController.state.isUnlocked && hasSigningSession()),
       approvePostQuantumApp: (id, password) =>
         this.getPostQuantumAppRequests().approve(id, password),
       approvePostQuantumPayment: (id, password) =>
@@ -2483,7 +2489,9 @@ export default class MetamaskController extends EventEmitter {
    * @param {string} _oldPassword - The old password.
    */
   async changePassword(newPassword, _oldPassword) {
+    lockPostQuantumVault();
     await this.keyringController.changePassword(newPassword);
+    lockPostQuantumVault();
   }
 
   //=============================================================================
@@ -2763,10 +2771,13 @@ export default class MetamaskController extends EventEmitter {
     // Before attempting to unlock the keyrings, we need the offscreen to have loaded.
     await this.offscreenPromise;
 
+    lockPostQuantumVault();
     if (encryptionKey) {
       await this.keyringController.submitEncryptionKey(encryptionKey);
     } else {
       await this.keyringController.submitPassword(password);
+      // An absent, incompatible or damaged PQ vault must never block main wallet unlock.
+      await this.tryUnlockSigningVault(password);
     }
 
     try {
@@ -4896,6 +4907,7 @@ export default class MetamaskController extends EventEmitter {
    * Handle global application lock.
    */
   _onLock() {
+    lockPostQuantumVault();
     // In the current implementation, this handler is triggered by a
     // KeyringController event. Other controllers subscribe to the 'lock'
     // event of the MetaMaskController itself.
@@ -5147,6 +5159,7 @@ export default class MetamaskController extends EventEmitter {
    * @param {object} _options - The options for setting the locked state.
    */
   async setLocked(_options = {}) {
+    lockPostQuantumVault();
     await this.keyringController.setLocked();
   }
 
@@ -5387,7 +5400,23 @@ export default class MetamaskController extends EventEmitter {
 
     await this.verifyPassword(password);
 
-    return await createPostQuantumKey(password, purpose);
+    const created = await createPostQuantumKey(password, purpose);
+    await this.tryUnlockSigningVault(password);
+    return created;
+  }
+
+  async tryUnlockSigningVault(password) {
+    return unlockPostQuantumVault(
+      password,
+      () => this.keyringController.state.isUnlocked,
+    ).catch(() => false);
+  }
+
+  async verifySigningPassword(password) {
+    await this.verifyPassword(password);
+    if (!(await this.tryUnlockSigningVault(password))) {
+      throw Error('post_quantum_password_required');
+    }
   }
 
   getPostQuantumAppRequests() {
@@ -5407,7 +5436,8 @@ export default class MetamaskController extends EventEmitter {
 
         isUnlocked: () => this.keyringController.state.isUnlocked,
 
-        verifyPassword: (password) => this.verifyPassword(password),
+        verifyPassword: (password) => this.verifySigningPassword(password),
+        signingSession: requireSigningSession,
 
         keys: (password) => listPostQuantumKeys(password),
         createSessionKey: (password) =>
@@ -5445,7 +5475,8 @@ export default class MetamaskController extends EventEmitter {
 
         isUnlocked: () => this.keyringController.state.isUnlocked,
 
-        verifyPassword: (password) => this.verifyPassword(password),
+        verifyPassword: (password) => this.verifySigningPassword(password),
+        signingSession: requireSigningSession,
 
         keys: (password) => listPostQuantumKeys(password),
 
@@ -5494,7 +5525,13 @@ export default class MetamaskController extends EventEmitter {
 
     await this.verifyPassword(password);
 
-    return await importPostQuantumVault(password, backupJson, deployment);
+    const imported = await importPostQuantumVault(
+      password,
+      backupJson,
+      deployment,
+    );
+    await this.tryUnlockSigningVault(password);
+    return imported;
   }
 
   pqContext(from) {
@@ -5557,7 +5594,10 @@ export default class MetamaskController extends EventEmitter {
   }
 
   async approveNativeFrame(id, password, review) {
-    await this.verifyPassword(password);
+    if (password) {
+      await this.verifySigningPassword(password);
+    }
+    const access = requireSigningSession();
     const tx = this.txController.state.transactions.find(
       (item) => item.id === id,
     );
@@ -5568,18 +5608,20 @@ export default class MetamaskController extends EventEmitter {
     if (context.networkClientId !== tx.networkClientId) {
       throw Error('post_quantum_context_changed');
     }
-    await approveExecution(context, tx, password, review);
+    await approveExecution(context, tx, access, review);
   }
 
   async migratePostQuantumAccount(password, keyId, from, backup, step) {
     await this.verifyPassword(password);
-    return migrate(
+    const result = await migrate(
       this.pqTransactionContext(from),
       password,
       keyId,
       backup,
       step,
     );
+    await this.tryUnlockSigningVault(password);
+    return result;
   }
 
   async bindPostQuantumAccountKey(password, keyId, from) {
@@ -5604,6 +5646,7 @@ export default class MetamaskController extends EventEmitter {
       address,
       publicKey,
     );
+    await this.tryUnlockSigningVault(password);
     await selectAccount(from, { address, publicKey });
     return bound;
   }

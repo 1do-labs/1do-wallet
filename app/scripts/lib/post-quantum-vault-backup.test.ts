@@ -3,6 +3,10 @@ import localforage from 'localforage';
 import { HEGOTA_CHAIN_ID } from '../../../shared/lib/onedo-runtime/post-quantum';
 import { encryptorFactory } from './encryptor-factory';
 import {
+  unlockPostQuantumVault,
+  lockPostQuantumVault,
+  requireSigningSession,
+  hasSigningSession,
   stageAccountBinding,
   commitAccountBinding,
   bindPostQuantumAccountKey,
@@ -86,14 +90,30 @@ describe('Post quantum encrypted backup round trip', () => {
       walletAddress,
       key.publicKey,
     );
+    await expect(unlockPostQuantumVault(password, () => true)).resolves.toBe(
+      true,
+    );
+    const access = requireSigningSession();
+    expect(access.key.key.extractable).toBe(false);
     const original = await signWithPostQuantumKey(
-      password,
+      access,
       key.id,
       digest,
       options,
     );
     expect(original.signature).toHaveLength(6772);
     expect(original.requestCount).toBe(1);
+    expect((await listPostQuantumKeys(access))[0].requestCount).toBe(1);
+    lockPostQuantumVault();
+    expect(hasSigningSession()).toBe(false);
+    expect(requireSigningSession).toThrow();
+    await expect(
+      signWithPostQuantumKey(access, key.id, digest, options),
+    ).rejects.toThrow('wallet_locked');
+    const pendingUnlock = unlockPostQuantumVault(password, () => true);
+    lockPostQuantumVault();
+    await expect(pendingUnlock).resolves.toBe(false);
+    expect(hasSigningSession()).toBe(false);
 
     const backup = await exportPostQuantumVault(password);
     const envelope = JSON.parse(backup);

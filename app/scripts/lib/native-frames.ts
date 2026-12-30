@@ -30,6 +30,7 @@ import {
   type FrameMeta,
 } from '../../../shared/lib/onedo-runtime/frame-review';
 import {
+  type VaultAccess,
   listPostQuantumKeys,
   signPostQuantumFrameMessage,
 } from './post-quantum-vault';
@@ -181,7 +182,7 @@ async function pendingNonce(provider: Provider, from: Address) {
 
 async function prove(
   context: Context,
-  password: string,
+  password: VaultAccess,
   keyId: string,
   key: Hex,
   message: Hex,
@@ -284,7 +285,7 @@ function actionFor(tx: FrameMeta) {
 export async function approveExecution(
   context: Context,
   tx: FrameMeta,
-  password: string,
+  password: VaultAccess,
   review: string,
 ) {
   if (

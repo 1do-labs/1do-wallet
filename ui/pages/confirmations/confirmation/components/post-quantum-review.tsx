@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button, ButtonIcon, IconName } from '@metamask/design-system-react';
 import { formatUnits, zeroAddress } from 'viem';
+import { hasPostQuantumSigningSession } from '../../../../store/actions';
 import { QuantumShield } from '../../../../components/multichain/account-overview/quantum-shield';
 import { useI18nContext } from '../../../../hooks/useI18nContext';
 import { HEGOTA_DEVNET_1_DISPLAY_NAME } from '../../../../../shared/constants/network';
@@ -95,6 +96,36 @@ export function ReviewRows({
   );
 }
 
+export function useSigningSession(id?: string) {
+  const [ready, setReady] = useState<boolean | undefined>();
+  React.useEffect(() => {
+    let current = true;
+    setReady(undefined);
+    if (id) {
+      hasPostQuantumSigningSession()
+        .then((available) => {
+          if (current) {
+            setReady(available);
+          }
+        })
+        .catch(() => {
+          if (current) {
+            setReady(false);
+          }
+        });
+    }
+    return () => {
+      current = false;
+    };
+  }, [id]);
+  const refresh = React.useCallback(
+    async () =>
+      setReady(await hasPostQuantumSigningSession().catch(() => false)),
+    [],
+  );
+  return { ready, refresh };
+}
+
 export function WalletSigningPassword({
   value,
   onChange,
@@ -178,6 +209,7 @@ export function PostQuantumReview({
   testId: string;
 }) {
   const t = useI18nContext();
+  const { ready, refresh } = useSigningSession(approvalId);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -185,15 +217,16 @@ export function PostQuantumReview({
     return <div role="alert">{t('pqReviewInvalid')}</div>;
   }
   const confirm = async () => {
-    if (!password || busy) {
+    if (ready === undefined || (!ready && !password) || busy) {
       return;
     }
     setBusy(true);
     setError(false);
     setPassword('');
     try {
-      await approve(approvalId, password);
+      await approve(approvalId, ready ? '' : password);
     } catch {
+      await refresh();
       setError(true);
     } finally {
       setBusy(false);
@@ -279,18 +312,20 @@ export function PostQuantumReview({
       >
         {notice}
       </p>
-      <WalletSigningPassword
-        value={password}
-        onChange={setPassword}
-        disabled={busy}
-      />
+      {ready === false && (
+        <WalletSigningPassword
+          value={password}
+          onChange={setPassword}
+          disabled={busy}
+        />
+      )}
       {error && (
         <div role="alert" className="text-body-sm text-error-default">
           {t('pqReviewError')}
         </div>
       )}
       <Button
-        disabled={busy || !password}
+        disabled={busy || ready === undefined || (!ready && !password)}
         onClick={confirm}
         data-testid={testId}
       >

@@ -9,7 +9,10 @@ import {
 } from '../../../../shared/lib/eip7702-utils';
 import { isOneDoRuntimeAccessUpdateTransaction } from '../../../../shared/lib/onedo-runtime-access';
 import { managementApprovalRows } from '../../../../shared/lib/onedo-runtime/post-quantum-app-rpc';
-import { runtimeAppsByChain } from '../../../../shared/lib/onedo-runtime/deployment-manifest';
+import {
+  isLegacyRuntime,
+  runtimeAppsByChain,
+} from '../../../../shared/lib/onedo-runtime/deployment-manifest';
 import { migrationTemplate } from '../../../../shared/lib/onedo-runtime/pq-migration';
 import { HEGOTA_CHAIN_ID } from '../../../../shared/lib/onedo-runtime/post-quantum';
 import type { SignatureRequestType } from '../types/confirm';
@@ -210,25 +213,25 @@ export const ONEDO_CLEAR_SIGNING_TRUST_POLICY = {
 export const DESCRIPTORS: Record<string, TrustedDescriptor> = {
   accountRuntime: {
     id: 'account-runtime',
-    sha256: '145fb06a692cfee33943a889dba2627b1f37b3da84c44a4d017bc23186eff9f4',
+    sha256: 'd52c00f04e416a12a2bfe92b5f3b6a8ca60c8c772f09a64b3c529e5c1d949666',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
   sessionpay: {
     id: 'sessionpay',
-    sha256: '68c666490bf74d5886c323583e1ddbdae76ae898ee30b0c0f65d66297e42c08b',
+    sha256: 'de8c1835d45047fbd8f8cb3f45dbcc45496e1dcb81301ed63c6cbc9d07eead2f',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
   nftmarket: {
     id: 'nftmarket',
-    sha256: '69736c8b9278c1e97f74036f6a6001f9b0a0214ae9c48b334298cb37df42106b',
+    sha256: '90e52e8ffdb2cc193cc596da06321469d386fb84117af9453961c6420de6090b',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
   will: {
     id: 'will',
-    sha256: 'f8a48df20d194e7a2d8dd26540ee2a40d62fde8d460d97bcd6345314ca50e2ef',
+    sha256: 'e0d71cb87f8cf35586e0805ea5fe3271f39841fc3a41b9c44074ffd914e96685',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
@@ -240,7 +243,7 @@ export const DESCRIPTORS: Record<string, TrustedDescriptor> = {
   },
   dex: {
     id: 'dex',
-    sha256: '97f98c2b6122ba68e8c3a783a7e8b227a4836caa01612060d5b171a701fdf9b4',
+    sha256: '03bf18a3ca18367a33d0c79d03810e32336e9abb06415683983f3aea0418717e',
     source: 'onedo-registry-mirror',
     trust: 'pinned-cache',
   },
@@ -350,11 +353,13 @@ const appNameForAddress = (address: unknown, chainId?: number) => {
     return undefined;
   }
 
-  if (chainId === HEGOTA_CHAIN_ID) {
+  if (chainId && runtimeAppsByChain[chainId]) {
     const id = Object.entries(runtimeAppsByChain[chainId] ?? {}).find(
       ([, app]) => app.toLowerCase() === normalized,
     )?.[0];
-    return Object.values(RUNTIME_APPS).find((app) => app.id === id)?.name;
+    if (id || chainId === HEGOTA_CHAIN_ID) {
+      return Object.values(RUNTIME_APPS).find((app) => app.id === id)?.name;
+    }
   }
   return RUNTIME_APPS[normalized]?.name;
 };
@@ -2133,6 +2138,7 @@ function parseRuntimeExecutionRows(
 }
 
 const hasOneDoDelegationContext = (transaction?: TransactionMeta) =>
+  isLegacyRuntime(transaction?.chainId, transaction?.delegationAddress) ||
   (Number(transaction?.chainId) === HEGOTA_CHAIN_ID &&
     isSameAddress(transaction?.delegationAddress, migrationTemplate.runtime) &&
     isSameAddress(transaction?.txParams.from, transaction?.txParams.to)) ||

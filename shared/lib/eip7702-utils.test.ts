@@ -19,7 +19,10 @@ describe('eip7702-utils', () => {
       runtimeAuthorizationGas('0x1', ONE_DO_7702_DELEGATE),
     ).toBeUndefined();
     expect(
-      runtimeAuthorizationGas(hegota, ONE_DO_7702_DELEGATE),
+      runtimeAuthorizationGas(
+        hegota,
+        '0x90B7a4042238509789279546f4bB9886933Ae5a7',
+      ),
     ).toBeUndefined();
   });
 

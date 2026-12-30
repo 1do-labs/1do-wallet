@@ -6,6 +6,9 @@ import {
 } from '../../../shared/lib/eip7702-utils';
 import { verifyOneDoRuntimeDeployment } from '../../../shared/lib/onedo-runtime/verify-deployment';
 import {
+  LEGACY_RUNTIME,
+  legacyApps,
+  isLegacyRuntime,
   runtimeManifestForChain,
   runtimeAppsByChain,
 } from '../../../shared/lib/onedo-runtime/deployment-manifest';
@@ -27,8 +30,9 @@ async function getEnabledApps(
   provider: Parameters<typeof migrationState>[0],
   from: Address,
   chainId: Hex,
+  legacy = false,
 ) {
-  const apps = runtimeAppsByChain[Number(chainId)];
+  const apps = legacy ? legacyApps : runtimeAppsByChain[Number(chainId)];
   if (!apps) {
     return [];
   }
@@ -74,9 +78,25 @@ export async function runtimeQuote(
   if (!target || Number(chain) !== Number(chainId)) {
     return { state: 'network' };
   }
+  const accountCode = provider.request({
+    method: 'eth_getCode',
+    params: [from, 'latest'],
+  });
   const [deployment, code, balance] = await Promise.all([
-    verifyOneDoRuntimeDeployment(provider, runtimeManifestForChain(chainId)),
-    provider.request({ method: 'eth_getCode', params: [from, 'latest'] }),
+    accountCode.then((bytes) =>
+      verifyOneDoRuntimeDeployment(
+        provider,
+        isLegacyRuntime(
+          chainId,
+          getEip7702DelegationAddress(
+            typeof bytes === 'string' ? bytes : undefined,
+          ),
+        )
+          ? LEGACY_RUNTIME
+          : runtimeManifestForChain(chainId),
+      ),
+    ),
+    accountCode,
     statusOnly
       ? undefined
       : provider.request({
@@ -116,7 +136,8 @@ export async function runtimeQuote(
   }
   const delegate = getEip7702DelegationAddress(code);
   let state = 'ready';
-  if (delegate && delegate.toLowerCase() === target.toLowerCase()) {
+  const legacy = isLegacyRuntime(chainId, delegate);
+  if (legacy || (delegate && delegate.toLowerCase() === target.toLowerCase())) {
     state = 'active';
   } else if (hegota && delegate) {
     const runtime = await provider.request({
@@ -137,7 +158,10 @@ export async function runtimeQuote(
   // still checks funding and the selected key before offering a transaction.
   if (statusOnly) {
     return state === 'active'
-      ? { state, enabledApps: await getEnabledApps(provider, from, chainId) }
+      ? {
+          state,
+          enabledApps: await getEnabledApps(provider, from, chainId, legacy),
+        }
       : { state };
   }
   if (typeof balance !== 'string' || !/^0x[0-9a-f]+$/iu.test(balance)) {

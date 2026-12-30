@@ -36,6 +36,7 @@ import {
   type PostQuantumSessionBinding,
 } from '../../../shared/lib/onedo-runtime/post-quantum';
 import type { PaymentDeployment } from '../../../shared/lib/onedo-runtime/post-quantum-payment-rpc';
+import type { VaultAccess } from './post-quantum-vault';
 
 const abi = parseAbi([
   'function isValidSignature(bytes32 hash,bytes signature) view returns (bytes4)',
@@ -69,15 +70,16 @@ type Dependencies = {
   permittedAccounts: (origin: string) => Promise<string[]>;
   isUnlocked: () => boolean;
   verifyPassword: (password: string) => Promise<unknown>;
-  keys: (password: string) => Promise<Key[]>;
-  createSessionKey: (password: string) => Promise<Key>;
+  signingSession?: () => VaultAccess;
+  keys: (password: VaultAccess) => Promise<Key[]>;
+  createSessionKey: (password: VaultAccess) => Promise<Key>;
   bindSessionKey: (
-    password: string,
+    password: VaultAccess,
     keyId: string,
     binding: PostQuantumSessionBinding,
   ) => Promise<void>;
   sign: (
-    password: string,
+    password: VaultAccess,
     keyId: string,
     digest: Uint8Array,
     options: {
@@ -191,7 +193,9 @@ export class PostQuantumAppRequests {
       return verifyWalletAccount(activeProvider, wallet);
     }
     const pin = this.deps.deployment?.(wallet.toLowerCase());
-    if (!pin) throw new Error('post_quantum_code_mismatch');
+    if (!pin) {
+      throw new Error('post_quantum_code_mismatch');
+    }
     const provider = this.deps.provider();
     const [code, verifierCode] = await Promise.all(
       [wallet, pin.verifier].map((address) =>
@@ -512,14 +516,23 @@ export class PostQuantumAppRequests {
     });
   }
 
-  async approve(id: string, password: string) {
+  async approve(id: string, supplied: string) {
     if (this.signing.has(id)) {
       throw new Error('app_signing_in_progress');
     }
     this.signing.add(id);
     try {
       const pending = await this.active(id);
-      await this.deps.verifyPassword(password);
+      if (typeof supplied !== 'string') {
+        throw Error('post_quantum_password_required');
+      }
+      if (supplied) {
+        await this.deps.verifyPassword(supplied);
+      }
+      const password = this.deps.signingSession?.() ?? supplied;
+      if (!password) {
+        throw Error('post_quantum_password_required');
+      }
       const { request } = pending;
       const checkPolicy = async () => {
         const policy = await this.readPolicy(request.wallet);

@@ -21,7 +21,10 @@ import {
 } from '../../../../../helpers/constants/design-system';
 import { DEFAULT_ROUTE } from '../../../../../helpers/constants/routes';
 import useAlerts from '../../../../../hooks/useAlerts';
-import { WalletSigningPassword } from '../../../confirmation/components/post-quantum-review';
+import {
+  WalletSigningPassword,
+  useSigningSession,
+} from '../../../confirmation/components/post-quantum-review';
 import { useI18nContext } from '../../../../../hooks/useI18nContext';
 import { useConfirmationNavigation } from '../../../hooks/useConfirmationNavigation';
 import {
@@ -219,6 +222,9 @@ const Footer = () => {
     useConfirmContext<TransactionMeta>();
   const currentConfirmationId = currentConfirmation?.id;
   const frame = (currentConfirmation as FrameMeta | undefined)?.oneDoFrame;
+  const { ready: frameReady, refresh: refreshSession } = useSigningSession(
+    frame === 'execute' ? currentConfirmationId : undefined,
+  );
   const [framePassword, setFramePassword] = useState('');
   const [frameError, setFrameError] = useState('');
   const [signingFrame, setSigningFrame] = useState(false);
@@ -315,7 +321,11 @@ const Footer = () => {
 
       if (isTransactionConfirmation) {
         if (frame === 'execute') {
-          if (signingFrame || !framePassword) {
+          if (
+            signingFrame ||
+            frameReady === undefined ||
+            (!frameReady && !framePassword)
+          ) {
             return;
           }
           setSigningFrame(true);
@@ -323,10 +333,11 @@ const Footer = () => {
           try {
             await approveNativeFrame(
               currentConfirmation.id,
-              framePassword,
+              frameReady ? '' : framePassword,
               frameReview(currentConfirmation),
             );
           } catch {
+            await refreshSession();
             setFrameError(t('pqFrameError'));
             return;
           } finally {
@@ -379,6 +390,8 @@ const Footer = () => {
     navigate,
     frame,
     framePassword,
+    frameReady,
+    refreshSession,
     signingFrame,
     t,
     onTransactionConfirm,
@@ -459,7 +472,7 @@ const Footer = () => {
             )}{' '}
             ETH
           </div>
-          {frame === 'execute' && (
+          {frame === 'execute' && frameReady === false && (
             <WalletSigningPassword
               value={framePassword}
               onChange={setFramePassword}
@@ -492,7 +505,10 @@ const Footer = () => {
             onSubmit={onSubmit}
             disabled={
               isConfirmDisabled ||
-              (frame === 'execute' && (!framePassword || signingFrame))
+              (frame === 'execute' &&
+                (frameReady === undefined ||
+                  (!frameReady && !framePassword) ||
+                  signingFrame))
             }
             onCancel={onCancel}
           />

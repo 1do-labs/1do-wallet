@@ -7,7 +7,7 @@ import {
 import { Hex } from '@metamask/utils';
 
 import {
-  HEGOTA_RUNTIME,
+  isLegacyRuntime,
   runtimeManifestForChain,
 } from './onedo-runtime/deployment-manifest';
 
@@ -15,7 +15,7 @@ export const EIP_7702_REVOKE_ADDRESS =
   '0x0000000000000000000000000000000000000000';
 
 export const ONE_DO_7702_DELEGATE =
-  '0x90B7a4042238509789279546f4bB9886933Ae5a7' as Hex;
+  '0x7CCF368690d64Ffea66487e8A9619E4770cdbd86' as Hex;
 
 export const getOneDoPostQuantum7702Delegate = (chainId?: string) =>
   chainId && /^0x[0-9a-f]+$/iu.test(chainId)
@@ -42,7 +42,7 @@ export function runtimeAuthorizationGas(
 ): Hex | undefined {
   const manifest = runtimeManifestForChain(chainId);
   if (
-    manifest !== HEGOTA_RUNTIME ||
+    Number(chainId) !== 702633016 ||
     (target !== EIP_7702_REVOKE_ADDRESS &&
       target.toLowerCase() !==
         manifest.accountImplementation.address.toLowerCase())
@@ -91,7 +91,8 @@ export const isOneDo7702DelegationCode = (
   code?: string | null,
   chainId?: string,
 ) =>
-  isOneDo7702UpgradeAuthorization(getEip7702DelegationAddress(code), chainId);
+  isOneDo7702UpgradeAuthorization(getEip7702DelegationAddress(code), chainId) ||
+  isLegacyRuntime(chainId, getEip7702DelegationAddress(code));
 
 export type EIP7702TransactionParams = {
   chainId?: string;

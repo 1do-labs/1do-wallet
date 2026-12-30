@@ -92,6 +92,95 @@ const ENCRYPTION_ITERATIONS = 600_000;
 const VERSION = 1;
 const encryptor = encryptorFactory(ENCRYPTION_ITERATIONS);
 
+// A capability never leaves the background. Do not cache a password, seed,
+// exported key or plaintext vault. Every operation re-reads the latest counts.
+type Session = {
+  salt: string;
+  key: Awaited<ReturnType<typeof encryptor.keyFromPassword>>;
+  active: () => boolean;
+};
+export type VaultAccess = string | Session;
+let session: Session | undefined;
+let generation = 0;
+
+export function lockPostQuantumVault() {
+  generation += 1;
+  session = undefined;
+}
+
+export function hasSigningSession() {
+  return Boolean(session && session.active());
+}
+
+export function requireSigningSession() {
+  if (!session || !session.active()) {
+    throw Error('post_quantum_password_required');
+  }
+  return session;
+}
+
+function checkAccess(access: VaultAccess) {
+  if (
+    typeof access !== 'string' &&
+    (access !== session || !session?.active())
+  ) {
+    throw Error('wallet_locked');
+  }
+}
+
+export async function unlockPostQuantumVault(
+  password: string,
+  active: () => boolean,
+) {
+  if (!password || !active()) {
+    return false;
+  }
+  const epoch = generation;
+  return withLock(async () => {
+    if (epoch !== generation || !active()) {
+      return false;
+    }
+    const ciphertext = await localforage.getItem<string>(STORAGE_KEY);
+    if (!ciphertext) {
+      return false;
+    }
+    const payload = JSON.parse(ciphertext);
+    if (
+      !payload.salt ||
+      payload.keyMetadata?.algorithm !== 'PBKDF2' ||
+      payload.keyMetadata.params?.iterations !== ENCRYPTION_ITERATIONS
+    ) {
+      return false;
+    }
+    const key = await encryptor.keyFromPassword(
+      password,
+      payload.salt,
+      false,
+      payload.keyMetadata,
+    );
+    await encryptor.decryptWithKey(key, payload);
+    if (epoch !== generation || !active()) {
+      return false;
+    }
+    session = { key, salt: payload.salt, active };
+    return true;
+  });
+}
+
+async function decryptStored(access: VaultAccess, encrypted: string) {
+  if (typeof access === 'string') {
+    return encryptor.decrypt(access, encrypted);
+  }
+  checkAccess(access);
+  const payload = JSON.parse(encrypted);
+  if (payload.salt !== access.salt) {
+    throw Error('post_quantum_password_required');
+  }
+  const value = await encryptor.decryptWithKey(access.key, payload);
+  checkAccess(access);
+  return value;
+}
+
 type StoredKey = PostQuantumKeyMetadata & { seed: string };
 
 type Vault = { version: 1; keys: StoredKey[] };
@@ -133,7 +222,7 @@ function randomId(): string {
   return serialiseBytes(randomBytes(16));
 }
 
-async function readVault(password: string): Promise<Vault> {
+async function readVault(password: VaultAccess): Promise<Vault> {
   const encrypted = await localforage.getItem<string>(STORAGE_KEY);
   if (encrypted === null) {
     return { version: VERSION, keys: [] };
@@ -145,10 +234,10 @@ async function readVault(password: string): Promise<Vault> {
 }
 
 async function decryptVault(
-  password: string,
+  password: VaultAccess,
   encrypted: string,
 ): Promise<Vault> {
-  const value = await encryptor.decrypt(password, encrypted);
+  const value = await decryptStored(password, encrypted);
   if (!value || typeof value !== 'object') {
     throw new Error('invalid_post_quantum_vault');
   }
@@ -297,6 +386,7 @@ export async function importPostQuantumVault(
         throw new Error('post_quantum_backup_stale');
       }
     }
+    lockPostQuantumVault();
     await localforage.setItem(STORAGE_KEY, encrypted);
     if ((await localforage.getItem<string>(STORAGE_KEY)) !== encrypted) {
       throw new Error('post_quantum_vault_persist_failed');
@@ -305,14 +395,22 @@ export async function importPostQuantumVault(
   });
 }
 
-async function writeVault(password: string, vault: Vault): Promise<void> {
-  const encrypted = await encryptor.encrypt(password, vault);
+async function writeVault(password: VaultAccess, vault: Vault): Promise<void> {
+  checkAccess(password);
+  const encrypted =
+    typeof password === 'string'
+      ? await encryptor.encrypt(password, vault)
+      : await encryptor.encrypt('', vault, password.key, password.salt);
+  checkAccess(password);
+  if (typeof password === 'string') {
+    lockPostQuantumVault();
+  }
   await localforage.setItem(STORAGE_KEY, encrypted);
   const persisted = await localforage.getItem<string>(STORAGE_KEY);
   if (persisted !== encrypted) {
     throw new Error('post_quantum_vault_persist_failed');
   }
-  const verified = (await encryptor.decrypt(password, persisted)) as Vault;
+  const verified = (await decryptStored(password, persisted)) as Vault;
   if (
     verified?.version !== VERSION ||
     !Array.isArray(verified.keys) ||
@@ -359,7 +457,7 @@ function metadata(key: StoredKey): PostQuantumKeyMetadata {
 }
 
 export async function createPostQuantumKey(
-  password: string,
+  password: VaultAccess,
   purpose: PostQuantumKeyPurpose,
 ): Promise<PostQuantumKeyMetadata> {
   if (!password) {
@@ -398,7 +496,7 @@ export async function createPostQuantumKey(
 }
 
 export async function listPostQuantumKeys(
-  password: string,
+  password: VaultAccess,
 ): Promise<PostQuantumKeyMetadata[]> {
   if (!password) {
     throw new Error('post_quantum_password_required');
@@ -493,7 +591,7 @@ function validateSessionBinding(
  * @param binding
  */
 export async function bindPostQuantumSessionKey(
-  password: string,
+  password: VaultAccess,
   keyId: string,
   binding: PostQuantumSessionBinding,
 ): Promise<void> {
@@ -520,7 +618,7 @@ export async function bindPostQuantumSessionKey(
 }
 
 export async function signWithPostQuantumKey(
-  password: string,
+  password: VaultAccess,
   keyId: string,
   digest: Uint8Array,
   options: SigningOptions = {},
@@ -548,7 +646,7 @@ export async function signWithPostQuantumKey(
  * @param options.expectedPublicKey - The expected 40-byte public key.
  */
 export async function signPostQuantumFrameMessage(
-  password: string,
+  password: VaultAccess,
   keyId: string,
   message: Uint8Array,
   options: {
@@ -568,7 +666,7 @@ export async function signPostQuantumFrameMessage(
 }
 
 async function signPostQuantumMessage(
-  password: string,
+  password: VaultAccess,
   keyId: string,
   input: Uint8Array,
   mode: 'application' | 'frame',
@@ -620,6 +718,7 @@ async function signPostQuantumMessage(
     // Reserve and persist before deriving the secret or attempting a signature.
     key.requestCount += 1;
     await writeVault(password, vault);
+    checkAccess(password);
 
     const seed = parseBytes(key.seed, 32, 'post_quantum_seed');
     let signer: ReturnType<typeof createStandardSigner> | undefined;
@@ -717,6 +816,7 @@ export async function commitAccountBinding(staged: {
     if ((await localforage.getItem<string>(STORAGE_KEY)) !== staged.before) {
       throw new Error('post_quantum_vault_changed');
     }
+    lockPostQuantumVault();
     await localforage.setItem(STORAGE_KEY, staged.after);
     if ((await localforage.getItem<string>(STORAGE_KEY)) !== staged.after) {
       throw new Error('post_quantum_vault_persist_failed');

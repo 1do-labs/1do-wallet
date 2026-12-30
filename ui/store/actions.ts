@@ -5581,6 +5581,10 @@ export async function importPostQuantumVault(
   ]);
 }
 
+export function hasPostQuantumSigningSession() {
+  return submitRequestToBackground<boolean>('hasPostQuantumSigningSession', []);
+}
+
 export function approveNativeFrame(
   id: string,
   password: string,

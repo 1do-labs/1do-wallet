@@ -307,7 +307,7 @@ describe('1Do clear signing utilities', () => {
     expect(getOneDoTypedDataClearSigning(confirmation)).toMatchObject({
       descriptorId: 'dex',
       descriptorSha256:
-        '97f98c2b6122ba68e8c3a783a7e8b227a4836caa01612060d5b171a701fdf9b4',
+        '03bf18a3ca18367a33d0c79d03810e32336e9abb06415683983f3aea0418717e',
       title: 'Create Dex token order on 1Do',
       rows: expect.arrayContaining([
         expect.objectContaining({
@@ -356,7 +356,7 @@ describe('1Do clear signing utilities', () => {
     expect(getOneDoTypedDataClearSigning(confirmation)).toMatchObject({
       descriptorId: 'sessionpay',
       descriptorSha256:
-        '68c666490bf74d5886c323583e1ddbdae76ae898ee30b0c0f65d66297e42c08b',
+        'de8c1835d45047fbd8f8cb3f45dbcc45496e1dcb81301ed63c6cbc9d07eead2f',
       title: 'Grant Session Pay session on 1Do',
       rows: expect.arrayContaining([
         expect.objectContaining({ label: 'Session key' }),
@@ -511,7 +511,7 @@ describe('1Do clear signing utilities', () => {
     expect(info).toMatchObject({
       descriptorId: 'account-runtime',
       descriptorSha256:
-        '145fb06a692cfee33943a889dba2627b1f37b3da84c44a4d017bc23186eff9f4',
+        'd52c00f04e416a12a2bfe92b5f3b6a8ca60c8c772f09a64b3c529e5c1d949666',
       title: 'Enable Session Pay',
       rows: expect.arrayContaining([
         expect.objectContaining({ label: 'Action', value: 'Enable app' }),
@@ -587,7 +587,7 @@ describe('1Do clear signing utilities', () => {
     expect(info).toMatchObject({
       descriptorId: 'account-runtime',
       descriptorSha256:
-        '145fb06a692cfee33943a889dba2627b1f37b3da84c44a4d017bc23186eff9f4',
+        'd52c00f04e416a12a2bfe92b5f3b6a8ca60c8c772f09a64b3c529e5c1d949666',
       title: 'Disable Dex',
       rows: expect.arrayContaining([
         expect.objectContaining({
@@ -870,7 +870,7 @@ describe('1Do clear signing utilities', () => {
     ).toBeUndefined();
   });
 
-  it('recognizes the new Session Pay deployment only on Hegota and requires canonical calldata', () => {
+  it('recognizes the shared Session Pay deployment on supported networks and requires canonical calldata', () => {
     const app = '0xB94945c3e55421723434DB3c3a7B8bBAe688B99c';
     const session = new Interface([
       'function revokeSession(bytes32 sessionId)',
@@ -878,7 +878,7 @@ describe('1Do clear signing utilities', () => {
     ]);
     const decode = (
       inner: string,
-      chainId: '0x29e15438' | '0xaa36a7' = '0x29e15438',
+      chainId: '0x29e15438' | '0xaa36a7' | '0x1' = '0x29e15438',
     ) =>
       getOneDoTransactionClearSigning({
         chainId,
@@ -903,7 +903,10 @@ describe('1Do clear signing utilities', () => {
     const id = ethersUtils.id('session');
     const revoke = session.encodeFunctionData('revokeSession', [id]);
     expect(decode(revoke)?.title).toBe('Revoke Session Pay session');
-    expect(decode(revoke, '0xaa36a7')?.warning).toBeDefined();
+    expect(decode(revoke, '0xaa36a7')?.title).toBe(
+      'Revoke Session Pay session',
+    );
+    expect(decode(revoke, '0x1')?.warning).toBeDefined();
     expect(decode(`${revoke}00`)?.warning).toBeDefined();
     const settle = session.encodeFunctionData('settle', [
       [
@@ -981,7 +984,7 @@ describe('1Do clear signing utilities', () => {
     expect(info).toMatchObject({
       descriptorId: 'account-runtime',
       descriptorSha256:
-        '145fb06a692cfee33943a889dba2627b1f37b3da84c44a4d017bc23186eff9f4',
+        'd52c00f04e416a12a2bfe92b5f3b6a8ca60c8c772f09a64b3c529e5c1d949666',
       title: 'Fill Dex order',
       rows: expect.arrayContaining([
         expect.objectContaining({

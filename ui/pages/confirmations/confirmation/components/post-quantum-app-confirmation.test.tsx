@@ -12,6 +12,7 @@ jest.mock('../../../../hooks/useI18nContext', () => ({
   },
 }));
 jest.mock('../../../../store/actions', () => ({
+  hasPostQuantumSigningSession: jest.fn(async () => false),
   approvePostQuantumApp: jest.fn(),
 }));
 const request = {
@@ -41,7 +42,7 @@ it('shows session permissions and requires explicit confirmation', async () => {
   expect(screen.getByText('0.0000000000000001 ETH')).toBeInTheDocument();
   expect(screen.getByText(/updated encrypted backup/u)).toBeInTheDocument();
   expect(approvePostQuantumApp).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Wallet password'), {
+  fireEvent.change(await screen.findByLabelText('Wallet password'), {
     target: { value: 'test-password' },
   });
   fireEvent.click(screen.getByTestId('pq-app-confirm'));
@@ -51,7 +52,7 @@ it('shows session permissions and requires explicit confirmation', async () => {
   expect(screen.getByLabelText('Wallet password')).toHaveValue('');
 });
 
-it('uses the existing Clear Signing order rows and keeps raw amounts in details', () => {
+it('uses the existing Clear Signing order rows and keeps raw amounts in details', async () => {
   const message = {
     erc20: '0x612Ec0b5Dda84e5E9Ef90E05029B892e3439CF6b',
     nativeAmount: '1000000000000000000',
@@ -82,6 +83,7 @@ it('uses the existing Clear Signing order rows and keeps raw amounts in details'
       request={{ ...request, kind: 'app', typedData }}
     />,
   );
+  await screen.findByLabelText('Wallet password');
   expect(screen.getByText('Create Dex native order on 1Do')).toBeVisible();
   expect(screen.getByText('1 ETH')).toBeVisible();
   expect(screen.getByText('1.000001 tUSDC')).toBeVisible();
@@ -91,7 +93,7 @@ it('uses the existing Clear Signing order rows and keeps raw amounts in details'
   expect(screen.getByText('ERC-7730')).toBeVisible();
 });
 
-it('does not offer signing on another network', () => {
+it('does not offer signing on another network', async () => {
   render(
     <PostQuantumAppConfirmation
       approvalId="wrong-chain"
@@ -99,6 +101,6 @@ it('does not offer signing on another network', () => {
       request={{ ...request, chainId: 11155111 }}
     />,
   );
-  expect(screen.getByRole('alert')).toBeVisible();
+  expect(await screen.findByRole('alert')).toBeVisible();
   expect(screen.queryByTestId('pq-app-confirm')).not.toBeInTheDocument();
 });
