@@ -6733,14 +6733,14 @@ __metadata:
   linkType: hard
 
 "@metamask/permission-log-controller@npm:^5.0.0":
-  version: 5.0.0
-  resolution: "@metamask/permission-log-controller@npm:5.0.0"
+  version: 5.1.0
+  resolution: "@metamask/permission-log-controller@npm:5.1.0"
   dependencies:
-    "@metamask/base-controller": "npm:^9.0.0"
-    "@metamask/json-rpc-engine": "npm:^10.1.1"
-    "@metamask/messenger": "npm:^0.3.0"
-    "@metamask/utils": "npm:^11.8.1"
-  checksum: 10/99d87eab0d2c35a3abdaaed5222af59b24f3a00091fa428b8fc0b8275a33d4e2ce085fc57c256bff9dc420fcefb8b7f1319749dd58a1919d89bf5fb38da29896
+    "@metamask/base-controller": "npm:^9.0.1"
+    "@metamask/json-rpc-engine": "npm:^10.2.4"
+    "@metamask/messenger": "npm:^1.0.0"
+    "@metamask/utils": "npm:^11.9.0"
+  checksum: 10/7eb7d356af44fad384cc85ab68e9d795794c1439ad0d00dc734b31681b5da04a4753902cb13a956df7853b3512fe1d1b669ae8deb2ee8555ad6bcdee2954d0e7
   languageName: node
   linkType: hard
 
